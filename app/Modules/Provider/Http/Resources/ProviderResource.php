@@ -30,7 +30,7 @@ class ProviderResource extends JsonResource
             'experiences_count' => $this->boats->sum(fn (Boat $boat): int => $boat->experiences->count()),
             'boats' => $this->boats->map(fn (Boat $boat): array => [
                 ...$boat->only(['id', 'name', 'max_capacity', 'online_seat_limit']),
-                'boat_type' => $boat->boatType->name,
+                'boat_type' => $boat->boatType?->name,
                 'is_active' => (bool) $boat->is_active,
                 'experiences' => $boat->experiences->map(fn (BoatExperience $experience): array => [
                     ...$experience->only(['id', 'title']),

@@ -74,25 +74,27 @@ class UserService
      */
     public function update(User $user, array $data): User
     {
-        $emailChanged = strcasecmp((string) $data['email'], $user->email) !== 0;
+        return DB::transaction(function () use ($user, $data): User {
+            $emailChanged = strcasecmp((string) $data['email'], $user->email) !== 0;
 
-        $this->users->update($user, [
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
-            'is_active' => $data['is_active'] ?? $user->is_active,
-            'is_platform_admin' => true,
-            'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
-        ]);
+            $this->users->update($user, [
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'is_active' => $data['is_active'] ?? $user->is_active,
+                'is_platform_admin' => true,
+                'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
+            ]);
 
-        $user->syncRoles([self::ADMIN_ROLE]);
+            $user->syncRoles([self::ADMIN_ROLE]);
 
-        if ($emailChanged) {
-            $user->sendEmailVerificationNotification();
-        }
+            if ($emailChanged) {
+                $user->sendEmailVerificationNotification();
+            }
 
-        return $user;
+            return $user;
+        });
     }
 
     /**

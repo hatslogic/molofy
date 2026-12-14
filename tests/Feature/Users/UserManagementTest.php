@@ -6,8 +6,12 @@ use App\Modules\Auth\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
+
+use function Pest\Laravel\mock;
 
 beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
@@ -333,6 +337,34 @@ describe('users edit', function () {
         $this->actingAs($admin)
             ->delete(route('users.destroy', $customer))
             ->assertNotFound();
+    });
+
+    test('a failed verification email rolls back the user email change', function () {
+        $admin = makePlatformAdmin();
+        $user = makePlatformAdmin([
+            'first_name' => 'Ada',
+            'last_name' => 'Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+        $verifiedAt = $user->email_verified_at;
+
+        mock(Dispatcher::class, function ($mock): void {
+            $mock->shouldReceive('send')->andThrow(new RuntimeException('SMTP down'));
+        });
+
+        $this->actingAs($admin)
+            ->put(route('users.update', $user), [
+                'first_name' => 'Ada',
+                'last_name' => 'Lovelace',
+                'email' => 'ada.updated@example.com',
+                'is_active' => true,
+            ])
+            ->assertServerError();
+
+        $user->refresh();
+
+        expect($user->email)->toBe('ada@example.com')
+            ->and($user->email_verified_at?->eq($verifiedAt))->toBeTrue();
     });
 
     test('updating a user keeps email verification when the email is unchanged', function () {
