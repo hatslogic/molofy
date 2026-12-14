@@ -1,4 +1,4 @@
-import { about, contact, gallery, home } from '@/routes';
+import { home } from '@/routes';
 import { index as boats } from '@/routes/boats';
 import { create as booking } from '@/routes/booking';
 
@@ -17,9 +17,9 @@ export type WebsiteLanguage = {
 export const websiteMenu: WebsiteMenuItem[] = [
     { label: 'Home', href: home.url(), exact: true },
     { label: 'Our boats', href: boats.url(), exact: false },
-    { label: 'About us', href: about.url(), exact: true },
-    { label: 'Gallery', href: gallery.url(), exact: true },
-    { label: 'Contact', href: contact.url(), exact: true },
+    { label: 'About us', href: `${home.url()}#about`, exact: true },
+    { label: 'Gallery', href: `${home.url()}#gallery`, exact: true },
+    { label: 'Contact', href: `${home.url()}#contact`, exact: true },
 ];
 
 export const websiteLanguages: WebsiteLanguage[] = [

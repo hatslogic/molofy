@@ -1,5 +1,6 @@
 export type WebsiteExperience = {
     id: number;
+    slug: string;
     title: string;
     short_description: string;
 };
@@ -16,4 +17,8 @@ export type WebsiteBoatIndexPageProps = {
 
 export type WebsiteBoatShowPageProps = {
     experience: WebsiteExperienceDetail;
+};
+
+export type WebsiteBookingPageProps = {
+    boat?: string | null;
 };

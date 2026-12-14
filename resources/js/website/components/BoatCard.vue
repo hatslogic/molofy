@@ -1,16 +1,32 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { show as boatShow } from '@/routes/boats';
+import { create as bookingCreate } from '@/routes/booking';
 import type { FeaturedBoat } from '@/website/data/home';
 
-defineProps<{
-    boat: FeaturedBoat;
-}>();
+const props = withDefaults(
+    defineProps<{
+        boat: FeaturedBoat;
+        book?: boolean;
+    }>(),
+    {
+        book: false,
+    },
+);
+
+const href = computed(() =>
+    props.book
+        ? bookingCreate.url({ query: { boat: props.boat.slug } })
+        : boatShow.url(props.boat.slug),
+);
+
+const actionLabel = computed(() => (props.book ? 'Book now' : 'View details'));
 </script>
 
 <template>
     <article class="boat-card">
-        <Link :href="boatShow(boat.id)" class="boat-card__media">
+        <Link :href="href" class="boat-card__media">
             <img :src="boat.image" :alt="boat.title" loading="lazy" />
             <span v-if="boat.isNew" class="chip chip--gold">New</span>
         </Link>
@@ -22,7 +38,7 @@ defineProps<{
             </p>
 
             <h3 class="boat-card__title">
-                <Link :href="boatShow(boat.id)">{{ boat.title }}</Link>
+                <Link :href="href">{{ boat.title }}</Link>
             </h3>
 
             <p class="boat-card__desc">{{ boat.description }}</p>
@@ -47,12 +63,11 @@ defineProps<{
 
             <div class="boat-card__foot">
                 <p class="price">
-                    <!-- <span class="price__from">From</span> -->
                     <strong>{{ boat.priceFrom }}</strong>
                     <span class="price__unit">/ Per person</span>
                 </p>
-                <Link :href="boatShow(boat.id)" class="btn-outline btn-sm">
-                    View details
+                <Link :href="href" class="btn-outline btn-sm">
+                    {{ actionLabel }}
                     <i class="icon icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>

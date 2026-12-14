@@ -1,22 +1,27 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { show } from '@/routes/boats';
+import { Head } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { home } from '@/routes';
 import type { WebsiteBoatIndexPageProps } from '@/types';
+import BoatsListSection from '@/website/components/BoatsListSection.vue';
+import Breadcrumbs from '@/website/components/Breadcrumbs.vue';
 
 defineProps<WebsiteBoatIndexPageProps>();
+
+const crumbs = computed(() => [
+    { label: 'Home', href: home.url() },
+    { label: 'Our boats' },
+]);
 </script>
 
 <template>
-    <div class="container py-4">
+    <div>
         <Head title="Our boats" />
 
-        <h1>Our boats</h1>
+        <div class="container">
+            <Breadcrumbs :items="crumbs" />
+        </div>
 
-        <ul>
-            <li v-for="experience in experiences" :key="experience.id">
-                <Link :href="show(experience.id)">{{ experience.title }}</Link>
-                - {{ experience.short_description }}
-            </li>
-        </ul>
+        <BoatsListSection />
     </div>
 </template>

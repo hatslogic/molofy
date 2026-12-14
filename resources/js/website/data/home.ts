@@ -11,6 +11,7 @@ export type AboutStat = {
 
 export type FeaturedBoat = {
     id: number;
+    slug: string;
     title: string;
     location: string;
     description: string;
@@ -81,6 +82,7 @@ export const aboutStats: AboutStat[] = [
 export const featuredBoats: FeaturedBoat[] = [
     {
         id: 1,
+        slug: 'discover-the-caribbean-of-europe',
         title: 'Discover the Caribbean of Europe',
         location: 'Port of Palau',
         description:
@@ -95,6 +97,7 @@ export const featuredBoats: FeaturedBoat[] = [
     },
     {
         id: 2,
+        slug: 'maddalena-sailing-day',
         title: 'Maddalena sailing day',
         location: 'Cannigione',
         description:
@@ -108,6 +111,7 @@ export const featuredBoats: FeaturedBoat[] = [
     },
     {
         id: 3,
+        slug: 'private-motor-yacht',
         title: 'Private motor yacht',
         location: 'Porto Cervo',
         description:

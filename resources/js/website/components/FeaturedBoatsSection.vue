@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BoatCard from './BoatCard.vue';
+import BoatGrid from './BoatGrid.vue';
 import SectionHead from './SectionHead.vue';
 import { featuredBoats } from '@/website/data/home';
 </script>
@@ -14,13 +14,7 @@ import { featuredBoats } from '@/website/data/home';
                 text="From full-day island trips to private yacht charters – find the right experience for your day."
             />
 
-            <div class="boat-grid" aria-live="polite">
-                <BoatCard
-                    v-for="boat in featuredBoats"
-                    :key="boat.id"
-                    :boat="boat"
-                />
-            </div>
+            <BoatGrid :boats="featuredBoats" />
         </div>
     </section>
 </template>
@@ -30,20 +24,5 @@ import { featuredBoats } from '@/website/data/home';
 
 .boats {
     background: linear-gradient(180deg, $cream 0%, $cream-200 100%);
-}
-
-.boat-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 32px;
-
-    @media (max-width: $tablet-lg) {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 24px;
-    }
-
-    @media (max-width: $tablet-md) {
-        grid-template-columns: 1fr;
-    }
 }
 </style>
