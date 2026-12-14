@@ -5,7 +5,11 @@ namespace App\Modules\Provider\Models;
 use App\Modules\Auth\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $renewed_at
+ */
 class BoatProviderScanAccess extends Model
 {
     protected $table = 'boat_provider_scan_access';
@@ -13,15 +17,16 @@ class BoatProviderScanAccess extends Model
     protected $guarded = [];
 
     protected $hidden = [
-        'scan_token_hash',
-        'scan_token_encrypted',
-        'pin_hash',
+        'pin_encrypted',
     ];
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
+            'pin_encrypted' => 'encrypted',
             'is_active' => 'boolean',
+            'credential_version' => 'integer',
             'renewed_at' => 'datetime',
         ];
     }

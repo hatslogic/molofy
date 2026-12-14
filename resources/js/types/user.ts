@@ -26,6 +26,10 @@ export type UserIndexPageProps = {
     users?: UserPaginator;
 };
 
+export type ProfileEditPageProps = {
+    profile: Pick<UserListItem, 'first_name' | 'last_name' | 'email' | 'phone'>;
+};
+
 export type UserEditPageProps = {
     user: UserFormData;
 };

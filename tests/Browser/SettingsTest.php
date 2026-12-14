@@ -2,7 +2,7 @@
 
 use App\Modules\Auth\Models\User;
 
-it('renders settings pages inside the app and settings layouts', function (): void {
+it('renders settings pages inside the app layout', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user);
@@ -13,11 +13,6 @@ it('renders settings pages inside the app and settings layouts', function (): vo
         ->assertSee('Einstellungen')
         ->assertSee('Profile')
         ->assertNoJavaScriptErrors();
-
-    $page->click('Appearance')
-        ->assertSee('Einstellungen')
-        ->assertSee('Darstellungseinstellungen')
-        ->assertNoJavaScriptErrors();
 });
 
 it('may update the profile from settings', function (): void {
@@ -27,10 +22,13 @@ it('may update the profile from settings', function (): void {
 
     $page = visit(route('profile.edit'));
 
-    $page->fill('name', 'Taylor Otwell')
+    $page->fill('first_name', 'Taylor')
+        ->fill('last_name', 'Otwell')
+        ->fill('phone', '+39 333 1234567')
         ->click('@update-profile-button')
         ->assertPathIs('/settings/profile')
         ->assertNoJavaScriptErrors();
 
     expect($user->fresh()?->name)->toBe('Taylor Otwell');
+    expect($user->fresh()?->phone)->toBe('+39 333 1234567');
 });

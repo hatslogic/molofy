@@ -42,6 +42,6 @@ class SecurityController extends Controller
             'password' => $request->password,
         ]);
 
-        return back();
+        return $this->redirectWithToast('security.edit', __('Password updated successfully.'));
     }
 }

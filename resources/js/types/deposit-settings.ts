@@ -8,6 +8,8 @@ export type DepositTargetOption = {
 export type DepositSettingPayload = {
     rule_type: string;
     value: string | null;
+    updated_by_name: string | null;
+    updated_at: string | null;
 };
 
 export type DepositSettingsPageProps = {

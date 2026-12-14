@@ -17,11 +17,11 @@ use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Models\ProviderAddress;
 use App\Modules\Provider\Models\ProviderType;
+use App\Modules\Provider\Services\ProviderScanAccessService;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use Database\Seeders\Concerns\SeedsTranslations;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Hash;
 
 class DemoProviderBoatSeeder extends Seeder
 {
@@ -58,8 +58,8 @@ class DemoProviderBoatSeeder extends Seeder
                 'email' => 'demo-boat-operator@example.test',
                 'phone' => '+390000000000',
                 'language' => 'de',
-                'scan_token' => 'demo-scan-token',
-                'pin' => '1234',
+                'pin' => '482913',
+                'payment_methods' => ['cash', 'card', 'bank_transfer'],
                 'address' => ['Via del Porto 1', 'Napoli', '80133'],
                 'boat' => [
                     'name' => ['de' => 'Molofy Demo-Boot', 'en' => 'Molofy Demo Boat', 'it' => 'Barca demo Molofy'],
@@ -99,8 +99,8 @@ class DemoProviderBoatSeeder extends Seeder
                 'email' => 'coast-charter@example.test',
                 'phone' => '+390000000010',
                 'language' => 'it',
-                'scan_token' => 'demo-scan-token-coast',
-                'pin' => '2345',
+                'pin' => '253614',
+                'payment_methods' => ['card', 'bank_transfer'],
                 'address' => ['Lungomare 12', 'Sorrento', '80067'],
                 'boat' => [
                     'name' => ['de' => 'Küstenstern', 'en' => 'Coastal Star', 'it' => 'Stella costiera'],
@@ -140,8 +140,8 @@ class DemoProviderBoatSeeder extends Seeder
                 'email' => 'island-trips@example.test',
                 'phone' => '+390000000020',
                 'language' => 'en',
-                'scan_token' => 'demo-scan-token-island',
-                'pin' => '3456',
+                'pin' => '371846',
+                'payment_methods' => ['cash', 'card'],
                 'address' => ['Via Mare 8', 'Capri', '80073'],
                 'boat' => [
                     'name' => ['de' => 'Inselwind', 'en' => 'Island Breeze', 'it' => 'Brezza dell\'isola'],
@@ -190,7 +190,7 @@ class DemoProviderBoatSeeder extends Seeder
                 'email' => $operator['email'],
                 'phone' => $operator['phone'],
                 'preferred_language' => $operator['language'],
-                'accepted_payment_methods' => ['card'],
+                'accepted_payment_methods' => $operator['payment_methods'],
                 'status' => 'active',
             ],
         );
@@ -200,9 +200,8 @@ class DemoProviderBoatSeeder extends Seeder
         BoatProviderScanAccess::query()->updateOrCreate(
             ['provider_id' => $provider->id],
             [
-                'scan_token_hash' => hash('sha256', $operator['scan_token']),
-                'scan_token_encrypted' => encrypt($operator['scan_token']),
-                'pin_hash' => Hash::make($operator['pin']),
+                'scan_link' => app(ProviderScanAccessService::class)->buildScanLink($provider->company_name),
+                'pin_encrypted' => $operator['pin'],
                 'is_active' => true,
                 'credential_version' => 1,
                 'renewed_at' => now(),

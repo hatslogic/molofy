@@ -5,6 +5,23 @@ import type { LocaleDirection, SupportedLocale, TranslationMap } from '@/types';
 
 type ReplacementValues = Record<string, string | number>;
 
+const fallbackLocale = 'en';
+
+const localeModules = import.meta.glob<TranslationMap>('../../../lang/*.json', {
+    eager: true,
+    import: 'default',
+});
+
+const translationsByLocale: Record<string, TranslationMap> = {};
+
+for (const [path, messages] of Object.entries(localeModules)) {
+    const match = /\/([^/]+)\.json$/.exec(path);
+
+    if (match?.[1]) {
+        translationsByLocale[match[1]] = messages;
+    }
+}
+
 function applyDocumentLocale(code: string, dir: LocaleDirection): void {
     if (typeof document === 'undefined') {
         return;
@@ -25,9 +42,15 @@ export function useTranslations() {
         () => (page.props.locales as SupportedLocale[] | undefined) ?? [],
     );
 
-    const translations = computed<TranslationMap>(
-        () => (page.props.translations as TranslationMap | undefined) ?? {},
-    );
+    const translations = computed<TranslationMap>(() => {
+        const fallback = translationsByLocale[fallbackLocale] ?? {};
+        const active =
+            locale.value === fallbackLocale
+                ? {}
+                : (translationsByLocale[locale.value] ?? {});
+
+        return { ...fallback, ...active };
+    });
 
     const direction = computed<LocaleDirection>(() => {
         const active = locales.value.find((item) => item.code === locale.value);
@@ -36,19 +59,26 @@ export function useTranslations() {
     });
 
     function t(key: string, replacements?: ReplacementValues): string {
-        let message = translations.value[key] ?? key;
+        const message = translations.value[key] ?? key;
 
         if (!replacements) {
             return message;
         }
 
-        for (const [param, value] of Object.entries(replacements)) {
-            message = message
-                .replaceAll(`:${param}`, String(value))
-                .replaceAll(`{${param}}`, String(value));
-        }
+        return message.replace(
+            /:([a-zA-Z0-9_]+)|\{([a-zA-Z0-9_]+)\}/g,
+            (
+                full,
+                colonKey: string | undefined,
+                braceKey: string | undefined,
+            ) => {
+                const param = colonKey ?? braceKey;
 
-        return message;
+                return param !== undefined && Object.hasOwn(replacements, param)
+                    ? String(replacements[param])
+                    : full;
+            },
+        );
     }
 
     function setLocale(targetLocale: string): void {
@@ -60,7 +90,7 @@ export function useTranslations() {
             update.url(),
             { locale: targetLocale },
             {
-                only: ['locale', 'locales', 'translations'],
+                only: ['locale'],
                 preserveState: true,
                 preserveScroll: true,
                 onSuccess: () => {

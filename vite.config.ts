@@ -13,7 +13,7 @@ export default defineConfig({
             input: [
                 'resources/js/theme/theme.scss',
                 'resources/js/app.ts',
-                'resources/js/website.css',
+                'resources/js/website/website.scss',
                 'resources/js/website.ts',
             ],
             refresh: true,
@@ -83,6 +83,7 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            'components.d.ts',
             'composer.json',
             'resources/views/mail/*',
             'resources/js/theme/**',

@@ -1,0 +1,58 @@
+@use '../variables' as *;
+
+// Emitted once from website.scss — keep out of Vue SFCs.
+:root {
+    --primary-950: #{$primary-950};
+    --primary-900: #{$primary-900};
+    --primary: #{$primary};
+    --primary-700: #{$primary-700};
+    --secondary: #{$secondary};
+    --secondary-500: #{$secondary-500};
+    --secondary-600: #{$secondary-600};
+    --secondary-300: #{$secondary-300};
+    --navy-950: #{$navy-950};
+    --navy-900: #{$navy-900};
+    --navy: #{$navy};
+    --navy-700: #{$navy-700};
+    --gold: #{$gold};
+    --gold-500: #{$gold-500};
+    --gold-600: #{$gold-600};
+    --gold-300: #{$gold-300};
+    --cream: #{$cream};
+    --cream-100: #{$cream-100};
+    --cream-200: #{$cream-200};
+    --cream-300: #{$cream-300};
+    --line: #{$line};
+    --line-strong: #{$line-strong};
+    --ink: #{$ink};
+    --text: #{$text};
+    --muted: #{$muted};
+    --white: #{$white};
+    --black: #{$black};
+    --ocean: #{$ocean};
+    --danger: #{$danger};
+    --danger-soft: #{$danger-soft};
+    --font-heading: #{$font-heading};
+    --font-body: #{$font-body};
+    --text-sm: #{$text-sm};
+    --text-md: #{$text-md};
+    --text-body: #{$text-body};
+    --text-lead: #{$text-lead};
+    --text-lead-lg: #{$text-lead-lg};
+    --text-h3: #{$text-h3};
+    --text-title-xs: #{$text-title-xs};
+    --text-title-sm: #{$text-title-sm};
+    --text-title-md: #{$text-title-md};
+    --text-title-lg: #{$text-title-lg};
+    --text-section: #{$text-section};
+    --text-hero: #{$text-hero};
+    --text-hero-sm: #{$text-hero-sm};
+    --text-icon: #{$text-icon};
+    --text-icon-md: #{$text-icon-md};
+    --text-icon-lg: #{$text-icon-lg};
+    --radius: #{$radius};
+    --radius-sm: #{$radius-sm};
+    --shadow: #{$shadow};
+    --top-h: #{$top-h};
+    --ease: #{$ease};
+}

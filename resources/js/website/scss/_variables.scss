@@ -1,0 +1,69 @@
+// Website design tokens.
+
+// Primary — navy brand colour
+$primary-950: #061426;
+$primary-900: #081b31;
+$primary: #0c2340;
+$primary-700: #163556;
+
+// Secondary — gold accent colour
+$secondary: #d4a63c;
+$secondary-500: #c99a2f;
+$secondary-600: #b88a22;
+$secondary-300: #e7c77c;
+
+// Palette aliases (use $primary / $secondary in new styles)
+$navy-950: $primary-950;
+$navy-900: $primary-900;
+$navy: $primary;
+$navy-700: $primary-700;
+$gold: $secondary;
+$gold-500: $secondary-500;
+$gold-600: $secondary-600;
+$gold-300: $secondary-300;
+
+$cream: #fcf8f1;
+$cream-100: #f7edd4;
+$cream-200: #f3ebe0;
+$cream-300: #e8dfd0;
+$line: #ebe2d2;
+$line-strong: #ddd2c0;
+$ink: $primary;
+$text: #46546a;
+$muted: #7c879a;
+$white: #ffffff;
+$black: #000000;
+$ocean: #3c78aa;
+$danger: #b42318;
+$danger-soft: #fef3f2;
+$font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
+$font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+// Type scale — use these instead of raw font-size values.
+$text-sm: 14px;
+$text-md: 15px;
+$text-body: 16px;
+$text-lead: 18px;
+$text-lead-lg: 18px;
+$text-h3: 20px;
+$text-title-xs: 18px;
+$text-title-sm: 22px;
+$text-title-md: 26px;
+$text-title-lg: 34px;
+$text-section: clamp(32px, 22px + 2.2vw, 49px);
+$text-hero: clamp(40px, 26px + 3.2vw, 64px);
+$text-hero-sm: 38px;
+$text-icon: 16px;
+$text-icon-md: 20px;
+$text-icon-lg: 24px;
+
+$radius: 12px;
+$radius-sm: 6px;
+$shadow: 0 14px 34px -14px rgba($primary, 0.22);
+$top-h: 112px;
+$ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+$desktop-md: 1100px;
+$tablet-lg: 980px;
+$tablet-md: 760px;
+$mobile-md: 560px;

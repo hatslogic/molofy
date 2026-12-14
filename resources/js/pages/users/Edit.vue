@@ -25,7 +25,7 @@ const { t } = useTranslations();
 
         <Form
             id="edit-user-form"
-            v-bind="UserController.update.form(props.user.id)"
+            :action="UserController.update(props.user.id)"
             #default="{ errors, processing }"
         >
             <BCard no-body>

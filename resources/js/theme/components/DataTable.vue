@@ -117,6 +117,10 @@ const cellSlots = () =>
             <template v-for="name in cellSlots()" :key="name" #[name]="slotProps">
                 <slot :name="name" v-bind="slotProps" />
             </template>
+
+            <template v-if="slots['row-expansion']" #row-expansion="slotProps">
+                <slot name="row-expansion" v-bind="slotProps" />
+            </template>
         </BTable>
 
         <BCardFooter class="border-0">

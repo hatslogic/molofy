@@ -3,6 +3,7 @@
 use App\Modules\Auth\Models\User;
 use App\Modules\Setting\Models\BoatCancellationSetting;
 use App\Modules\Setting\Services\BoatCancellationSettingService;
+use Database\Seeders\PermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -10,7 +11,9 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 beforeEach(function () {
     app()->setLocale('en');
+    $this->seed(PermissionSeeder::class);
     $this->user = User::factory()->create();
+    $this->user->givePermissionTo(['Settings View', 'Settings Edit']);
 });
 
 /**
@@ -38,6 +41,36 @@ test('guests cannot access cancellation settings', function () {
 });
 
 /**
+ * Users without Settings View or Settings Edit permissions receive 403 and nothing is saved.
+ */
+test('users without settings permissions are forbidden from viewing or updating cancellation settings', function () {
+    globalCancellationSetting();
+
+    $unauthorized = User::factory()->create();
+
+    $this->actingAs($unauthorized)
+        ->get(route('cancellation-settings.edit'))
+        ->assertForbidden();
+
+    $this->actingAs($unauthorized)
+        ->put(route('cancellation-settings.update'), ['free_cancellation_hours' => 48])
+        ->assertForbidden();
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('Settings View');
+
+    $this->actingAs($viewer)
+        ->get(route('cancellation-settings.edit'))
+        ->assertOk();
+
+    $this->actingAs($viewer)
+        ->put(route('cancellation-settings.update'), ['free_cancellation_hours' => 48])
+        ->assertForbidden();
+
+    expect(BoatCancellationSetting::query()->sole()->free_cancellation_hours)->toBe(24);
+});
+
+/**
  * The page returns the active hours and who last changed them.
  */
 test('the page shows the active setting', function () {
@@ -50,6 +83,20 @@ test('the page shows the active setting', function () {
             ->component('cancellation-settings/Index')
             ->where('setting.free_cancellation_hours', 24)
             ->where('setting.updated_by_name', $this->user->name)
+        );
+});
+
+/**
+ * A setting nobody has edited yet (for example the seeded one) still returns its update time, with no editor name.
+ */
+test('the page returns the update time when no user has edited the setting', function () {
+    globalCancellationSetting();
+
+    $this->actingAs($this->user)
+        ->get(route('cancellation-settings.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('setting.updated_by_name', null)
+            ->whereType('setting.updated_at', 'string')
         );
 });
 

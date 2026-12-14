@@ -32,6 +32,14 @@
                 <span class="align-middle">{{ t('Profile') }}</span>
             </Link>
 
+            <Link
+                :href="securityEdit.url()"
+                class="dropdown-item"
+            >
+                <Icon icon="shield-keyhole-line" class="me-1 fs-lg align-middle" />
+                <span class="align-middle">{{ t('Security') }}</span>
+            </Link>
+
             <BDropdownDivider />
 
             <Link
@@ -56,6 +64,7 @@ import { useTranslations } from '@/composables/useTranslations';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import { logout } from '@/routes';
 import { edit as profileEdit } from '@/routes/profile';
+import { edit as securityEdit } from '@/routes/security';
 
 const page = usePage();
 const { t } = useTranslations();

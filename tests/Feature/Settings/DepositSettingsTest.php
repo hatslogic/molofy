@@ -4,6 +4,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Setting\Models\BoatDepositSetting;
+use Database\Seeders\PermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
@@ -12,7 +13,9 @@ use Spatie\Activitylog\Models\Activity;
  */
 beforeEach(function () {
     app()->setLocale('en');
+    $this->seed(PermissionSeeder::class);
     $this->user = User::factory()->create();
+    $this->user->givePermissionTo(['Settings View', 'Settings Edit']);
 });
 
 /**
@@ -36,6 +39,34 @@ test('guests and unverified users cannot access deposit settings', function () {
     $this->actingAs(User::factory()->unverified()->create())
         ->get(route('deposit-settings.edit'))
         ->assertRedirect();
+
+    expect(BoatDepositSetting::query()->count())->toBe(0);
+});
+
+/**
+ * Users without Settings View or Settings Edit permissions receive 403 and nothing is saved.
+ */
+test('users without settings permissions are forbidden from viewing or updating deposit settings', function () {
+    $unauthorized = User::factory()->create();
+
+    $this->actingAs($unauthorized)
+        ->get(route('deposit-settings.edit'))
+        ->assertForbidden();
+
+    $this->actingAs($unauthorized)
+        ->put(route('deposit-settings.update'), depositRequest())
+        ->assertForbidden();
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('Settings View');
+
+    $this->actingAs($viewer)
+        ->get(route('deposit-settings.edit'))
+        ->assertOk();
+
+    $this->actingAs($viewer)
+        ->put(route('deposit-settings.update'), depositRequest())
+        ->assertForbidden();
 
     expect(BoatDepositSetting::query()->count())->toBe(0);
 });
@@ -70,10 +101,10 @@ test('the page lists targets and returns only active settings', function () {
             ->where('targets.2.value', 'experience-'.$experience->id)
             ->where('targets.2.label', 'Demo trip')
             ->where('selectedTarget', 'global')
-            ->where('settingsByTarget', [
-                'global' => ['rule_type' => 'percentage', 'value' => '15.00'],
-                'boat-'.$boat->id => ['rule_type' => 'fixed_per_seat', 'value' => '12.50'],
-            ])
+            ->has('settingsByTarget', 2)
+            ->where('settingsByTarget.global.value', '15.00')
+            ->where('settingsByTarget.boat-'.$boat->id.'.value', '12.50')
+            ->where('settingsByTarget.global.updated_by_name', null)
         );
 });
 
@@ -91,7 +122,10 @@ test('a deposit can be saved for each target type', function (string $rule, stri
             ->assertInertia(fn (Assert $page) => $page
                 ->where('selectedTarget', $target)
                 ->hasFlash('toast', ['type' => 'success', 'message' => 'Deposit settings saved.'])
-                ->where('settingsByTarget.'.$target, ['rule_type' => $rule, 'value' => number_format((float) $value, 2, '.', '')])
+                ->where('settingsByTarget.'.$target.'.rule_type', $rule)
+                ->where('settingsByTarget.'.$target.'.value', number_format((float) $value, 2, '.', ''))
+                ->where('settingsByTarget.'.$target.'.updated_by_name', $this->user->name)
+                ->whereType('settingsByTarget.'.$target.'.updated_at', 'string')
             );
     }
 

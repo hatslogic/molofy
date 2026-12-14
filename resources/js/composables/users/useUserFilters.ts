@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import UserController from '@/actions/App/Modules/User/Http/Controllers/UserController';
+import { useConfirm } from '@/composables/useConfirm';
 import { useTranslations } from '@/composables/useTranslations';
 import { filter as filterUsers } from '@/routes/users';
 import type { UserListItem } from '@/types/user';
@@ -12,6 +13,7 @@ type DefaultSort = { sortBy: string; sortOrder: 'asc' | 'desc' };
  */
 export function useUserFilters(defaultSort: DefaultSort) {
     const { t } = useTranslations();
+    const { confirmDelete } = useConfirm();
 
     const filters = ref<Record<string, string>>({ search: '', status: '' });
     const perPage = ref(10);
@@ -86,8 +88,13 @@ export function useUserFilters(defaultSort: DefaultSort) {
     /**
      * Confirm and delete the selected user, then reload the list.
      */
-    const destroyUser = (user: UserListItem): void => {
-        if (!window.confirm(t('Are you sure you want to delete this user?'))) {
+    const destroyUser = async (user: UserListItem): Promise<void> => {
+        const confirmed = await confirmDelete(
+            t('Are you sure you want to delete this user?'),
+            t('Delete user'),
+        );
+
+        if (!confirmed) {
             return;
         }
 

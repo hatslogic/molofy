@@ -5,6 +5,7 @@ namespace App\Modules\Auth\Http\Controllers\Settings;
 use App\Modules\Auth\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Modules\Auth\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Modules\Core\Http\Controllers\Controller;
+use App\Modules\User\Http\Resources\UserResource;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/Profile', [
+            'profile' => UserResource::make($request->user())->resolve(),
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
         ]);
@@ -30,14 +32,7 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-        $nameParts = explode(' ', trim((string) $validated['name']), 2);
-
-        $request->user()->fill([
-            'first_name' => $nameParts[0],
-            'last_name' => $nameParts[1] ?? '',
-            'email' => $validated['email'],
-        ]);
+        $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
@@ -45,7 +40,7 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return to_route('profile.edit');
+        return $this->redirectWithToast('profile.edit', __('Profile updated successfully.'));
     }
 
     /**
