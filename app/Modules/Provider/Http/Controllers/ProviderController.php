@@ -49,11 +49,13 @@ class ProviderController extends Controller
      */
     public function regenerateScanAccess(Request $request, Provider $provider): RedirectResponse
     {
-        $this->scanAccessService->regenerate($provider, $request->user());
+        $emailed = $this->scanAccessService->regenerate($provider, $request->user());
 
         return $this->redirectWithToast(
             'providers.index',
-            __('Scan link and PIN regenerated and emailed to the provider.'),
+            $emailed
+                ? __('Scan link and PIN regenerated and emailed to the provider.')
+                : __('Scan link and PIN regenerated, but the email could not be sent. Share them with the provider manually.'),
         );
     }
 }
