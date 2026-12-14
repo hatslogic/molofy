@@ -110,7 +110,7 @@ const handleNext = () => {
             </div>
 
             <div class="d-grid mb-3">
-                <BButton variant="primary" @click="handleNext">
+                <BButton variant="brand" @click="handleNext">
                     {{ t('Continue') }}
                 </BButton>
             </div>
@@ -162,7 +162,7 @@ const handleNext = () => {
                 </BButton>
                 <BButton
                     type="submit"
-                    variant="primary"
+                    variant="brand"
                     class="flex-fill"
                     :disabled="processing || code.length < 6"
                 >

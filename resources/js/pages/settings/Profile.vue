@@ -130,7 +130,7 @@ const phone = ref(props.profile.phone ?? '');
 
                     <BButton
                         type="submit"
-                        variant="primary"
+                        variant="brand"
                         :disabled="processing"
                         data-test="update-profile-button"
                     >

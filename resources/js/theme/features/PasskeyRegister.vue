@@ -88,7 +88,7 @@ const handleSubmit = async (event: Event) => {
         <div class="d-flex gap-2">
             <BButton
                 type="submit"
-                variant="primary"
+                variant="brand"
                 :disabled="isLoading || !name.trim()"
             >
                 {{ isLoading ? t('Registering...') : t('Register passkey') }}
