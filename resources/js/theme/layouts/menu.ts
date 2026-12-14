@@ -1,6 +1,7 @@
 import type { MenuItemType } from '@/theme/types';
 import { edit as appearanceEdit } from '@/routes/appearance';
 import { edit as cancellationSettingsEdit } from '@/routes/cancellation-settings';
+import { index as departuresIndex } from '@/routes/departures';
 import { edit as depositSettingsEdit } from '@/routes/deposit-settings';
 import { dashboard } from '@/routes';
 import { edit as profileEdit } from '@/routes/profile';
@@ -18,6 +19,12 @@ export const menuItems: MenuItemType[] = [
         label: 'Dashboard',
         icon: 'dashboard-line',
         url: dashboard.url(),
+    },
+    {
+        slug: 'departures',
+        label: 'Departures & Availability',
+        icon: 'calendar-event-line',
+        url: departuresIndex.url(),
     },
     {
         slug: 'users',
