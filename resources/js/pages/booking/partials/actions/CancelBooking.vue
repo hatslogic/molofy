@@ -1,97 +1,95 @@
-
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref } from 'vue';
 
 const props = defineProps<{
     booking: {
-        reference: string
+        reference: string;
         payment: {
-            total: number
-            deposit: number
-            balance: number
-        }
+            total: number;
+            deposit: number;
+            balance: number;
+        };
         passengers: {
-            adults: number
-            children: number
-        }
+            adults: number;
+            children: number;
+        };
         experience: {
-            adultPrice: number
-            childPrice: number
-        }
-    }
-}>()
+            adultPrice: number;
+            childPrice: number;
+        };
+    };
+}>();
 
-type CancellationType = 'complete' | 'partial'
+type CancellationType = 'complete' | 'partial';
 
-const cancellationType = ref<CancellationType>('partial')
+const cancellationType = ref<CancellationType>('partial');
 
-const adultsToCancel = ref(0)
-const childrenToCancel = ref(0)
+const adultsToCancel = ref(0);
+const childrenToCancel = ref(0);
 
-const depositPercentage = ref(10)
-const freeCancellation = ref(true)
+const depositPercentage = ref(10);
+const freeCancellation = ref(true);
 
-const cancellationReason = ref('')
-const error = ref('')
-const showSuccess = ref(false)
+const cancellationReason = ref('');
+const error = ref('');
+const showSuccess = ref(false);
 
-const originalAdults = props.booking.passengers.adults
-const originalChildren = props.booking.passengers.children
+const originalAdults = props.booking.passengers.adults;
+const originalChildren = props.booking.passengers.children;
 
-const originalTotal = computed(() => props.booking.payment.total)
-const originallyPaidDeposit = computed(() => props.booking.payment.deposit)
+const originalTotal = computed(() => props.booking.payment.total);
+const originallyPaidDeposit = computed(() => props.booking.payment.deposit);
 
-const remainingAdults = computed(() =>
-    originalAdults - adultsToCancel.value
-)
+const remainingAdults = computed(() => originalAdults - adultsToCancel.value);
 
-const remainingChildren = computed(() =>
-    originalChildren - childrenToCancel.value
-)
+const remainingChildren = computed(
+    () => originalChildren - childrenToCancel.value,
+);
 
-const cancelledTicketValue = computed(() =>
-    adultsToCancel.value * props.booking.experience.adultPrice
-    + childrenToCancel.value * props.booking.experience.childPrice
-)
+const cancelledTicketValue = computed(
+    () =>
+        adultsToCancel.value * props.booking.experience.adultPrice +
+        childrenToCancel.value * props.booking.experience.childPrice,
+);
 
-const adjustedBookingValue = computed(() =>
-    originalTotal.value - cancelledTicketValue.value
-)
+const adjustedBookingValue = computed(
+    () => originalTotal.value - cancelledTicketValue.value,
+);
 
-const depositForRemainingTickets = computed(() =>
-    adjustedBookingValue.value * (depositPercentage.value / 100)
-)
+const depositForRemainingTickets = computed(
+    () => adjustedBookingValue.value * (depositPercentage.value / 100),
+);
 
 const depositRefund = computed(() => {
-    if (!freeCancellation.value) return 0
+    if (!freeCancellation.value) return 0;
 
     return Math.max(
         0,
-        originallyPaidDeposit.value - depositForRemainingTickets.value
-    )
-})
+        originallyPaidDeposit.value - depositForRemainingTickets.value,
+    );
+});
 
 const adjustedRemainingBalance = computed(() =>
-    Math.max(0, adjustedBookingValue.value - depositForRemainingTickets.value)
-)
+    Math.max(0, adjustedBookingValue.value - depositForRemainingTickets.value),
+);
 
-const totalCancelledTickets = computed(() =>
-    adultsToCancel.value + childrenToCancel.value
-)
+const totalCancelledTickets = computed(
+    () => adultsToCancel.value + childrenToCancel.value,
+);
 
-const availableSpaces = computed(() => totalCancelledTickets.value)
+const availableSpaces = computed(() => totalCancelledTickets.value);
 
 const bookingStatus = computed(() => {
     if (remainingAdults.value === 0 && remainingChildren.value === 0) {
-        return 'Cancelled'
+        return 'Cancelled';
     }
 
     if (totalCancelledTickets.value > 0) {
-        return 'Partially cancelled'
+        return 'Partially cancelled';
     }
 
-    return 'Confirmed'
-})
+    return 'Confirmed';
+});
 
 const reasonOptions = [
     { value: 'guest_request', label: 'Guest request' },
@@ -99,57 +97,56 @@ const reasonOptions = [
     { value: 'operator_request', label: 'Operator request' },
     { value: 'operational', label: 'Operational reasons' },
     { value: 'other', label: 'Other' },
-]
+];
 
 function formatCurrency(amount: number) {
     return new Intl.NumberFormat('en-DE', {
         style: 'currency',
         currency: 'EUR',
-    }).format(amount)
+    }).format(amount);
 }
 
 function updateCancellationType(type: CancellationType) {
-    cancellationType.value = type
+    cancellationType.value = type;
 
     if (type === 'complete') {
-        adultsToCancel.value = originalAdults
-        childrenToCancel.value = originalChildren
+        adultsToCancel.value = originalAdults;
+        childrenToCancel.value = originalChildren;
     } else {
-        adultsToCancel.value = 0
-        childrenToCancel.value = 0
+        adultsToCancel.value = 0;
+        childrenToCancel.value = 0;
     }
 }
 
 function resetForm() {
-    cancellationType.value = 'partial'
-    adultsToCancel.value = 0
-    childrenToCancel.value = 0
-    depositPercentage.value = 10
-    freeCancellation.value = true
-    cancellationReason.value = ''
-    error.value = ''
-    showSuccess.value = false
+    cancellationType.value = 'partial';
+    adultsToCancel.value = 0;
+    childrenToCancel.value = 0;
+    depositPercentage.value = 10;
+    freeCancellation.value = true;
+    cancellationReason.value = '';
+    error.value = '';
+    showSuccess.value = false;
 }
 
 function confirmCancellation() {
     if (!totalCancelledTickets.value) {
-        error.value = 'Please select at least one ticket to cancel.'
-        return
+        error.value = 'Please select at least one ticket to cancel.';
+        return;
     }
 
     if (!cancellationReason.value.trim()) {
-        error.value = 'Please enter a reason for cancellation.'
-        return
+        error.value = 'Please enter a reason for cancellation.';
+        return;
     }
 
-    error.value = ''
-    showSuccess.value = true
+    error.value = '';
+    showSuccess.value = true;
 }
 </script>
 
 <template>
     <div class="cancel-booking-form">
-
         <!-- Heading -->
         <div class="mb-3">
             <h6 class="mb-1">Cancel booking</h6>
@@ -166,7 +163,10 @@ function confirmCancellation() {
                 <div class="col-md-6">
                     <label
                         class="border rounded p-3 d-flex gap-2 h-100"
-                        :class="{ 'border-primary bg-light': cancellationType === 'complete' }"
+                        :class="{
+                            'border-primary bg-light':
+                                cancellationType === 'complete',
+                        }"
                     >
                         <input
                             type="radio"
@@ -177,7 +177,9 @@ function confirmCancellation() {
                         />
 
                         <span>
-                            <strong class="d-block">Complete cancellation</strong>
+                            <strong class="d-block"
+                                >Complete cancellation</strong
+                            >
                             <small class="text-muted">
                                 Cancel all tickets for this booking.
                             </small>
@@ -188,7 +190,10 @@ function confirmCancellation() {
                 <div class="col-md-6">
                     <label
                         class="border rounded p-3 d-flex gap-2 h-100"
-                        :class="{ 'border-primary bg-light': cancellationType === 'partial' }"
+                        :class="{
+                            'border-primary bg-light':
+                                cancellationType === 'partial',
+                        }"
                     >
                         <input
                             type="radio"
@@ -199,9 +204,12 @@ function confirmCancellation() {
                         />
 
                         <span>
-                            <strong class="d-block">Partial cancellation</strong>
+                            <strong class="d-block"
+                                >Partial cancellation</strong
+                            >
                             <small class="text-muted">
-                                Cancel selected ticket quantities and keep the remaining tickets.
+                                Cancel selected ticket quantities and keep the
+                                remaining tickets.
                             </small>
                         </span>
                     </label>
@@ -210,7 +218,8 @@ function confirmCancellation() {
         </div>
 
         <p class="text-muted small">
-            Example prices and deposit amounts. Change the quantities to simulate a cancellation.
+            Example prices and deposit amounts. Change the quantities to
+            simulate a cancellation.
         </p>
 
         <!-- Ticket quantities -->
@@ -227,7 +236,11 @@ function confirmCancellation() {
 
                 <tbody>
                     <tr>
-                        <td>Adults ({{ formatCurrency(booking.experience.adultPrice) }})</td>
+                        <td>
+                            Adults ({{
+                                formatCurrency(booking.experience.adultPrice)
+                            }})
+                        </td>
 
                         <td class="text-center">{{ originalAdults }}</td>
 
@@ -252,7 +265,11 @@ function confirmCancellation() {
                     </tr>
 
                     <tr>
-                        <td>Children ({{ formatCurrency(booking.experience.childPrice) }})</td>
+                        <td>
+                            Children ({{
+                                formatCurrency(booking.experience.childPrice)
+                            }})
+                        </td>
 
                         <td class="text-center">{{ originalChildren }}</td>
 
@@ -347,22 +364,32 @@ function confirmCancellation() {
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">Adjusted booking value</dt>
-                <dd class="fw-semibold">{{ formatCurrency(adjustedBookingValue) }}</dd>
+                <dd class="fw-semibold">
+                    {{ formatCurrency(adjustedBookingValue) }}
+                </dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
-                <dt class="text-muted fw-normal">Deposit for remaining tickets</dt>
+                <dt class="text-muted fw-normal">
+                    Deposit for remaining tickets
+                </dt>
                 <dd>{{ formatCurrency(depositForRemainingTickets) }}</dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">Deposit refund</dt>
-                <dd class="text-success">{{ formatCurrency(depositRefund) }}</dd>
+                <dd class="text-success">
+                    {{ formatCurrency(depositRefund) }}
+                </dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
-                <dt class="text-muted fw-normal">Adjusted remaining balance before boarding</dt>
-                <dd class="fw-semibold">{{ formatCurrency(adjustedRemainingBalance) }}</dd>
+                <dt class="text-muted fw-normal">
+                    Adjusted remaining balance before boarding
+                </dt>
+                <dd class="fw-semibold">
+                    {{ formatCurrency(adjustedRemainingBalance) }}
+                </dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
@@ -419,17 +446,16 @@ function confirmCancellation() {
         >
             Cancellation confirmed successfully.
             <small class="d-block">
-                Frontend demonstration only. No actual cancellation or refund has occurred.
+                Frontend demonstration only. No actual cancellation or refund
+                has occurred.
             </small>
         </div>
 
         <!-- Actions -->
-        <div class="d-flex justify-content-end gap-2 border-top border-dashed pt-3">
-            <button
-                type="button"
-                class="btn btn-default"
-                @click="resetForm"
-            >
+        <div
+            class="d-flex justify-content-end gap-2 border-top border-dashed pt-3"
+        >
+            <button type="button" class="btn btn-default" @click="resetForm">
                 Reset
             </button>
 
@@ -441,6 +467,5 @@ function confirmCancellation() {
                 Confirm cancellation
             </button>
         </div>
-
     </div>
 </template>

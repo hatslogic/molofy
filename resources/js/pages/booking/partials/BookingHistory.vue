@@ -1,34 +1,33 @@
-
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from 'vue';
 
 const props = defineProps<{
     booking: {
-        reference: string
+        reference: string;
         guest: {
-            firstName: string
-            lastName: string
-            email: string
-        }
+            firstName: string;
+            lastName: string;
+            email: string;
+        };
         experience: {
-            name: string
-            operator: string
-        }
+            name: string;
+            operator: string;
+        };
         payment: {
-            deposit: number
-        }
+            deposit: number;
+        };
         passengers: {
-            adults: number
-            children: number
-        }
-    }
-}>()
+            adults: number;
+            children: number;
+        };
+    };
+}>();
 
 // Temporary activity data.
 // Later, this will come from Laravel.
 const guestName = computed(
     () => `${props.booking.guest.firstName} ${props.booking.guest.lastName}`,
-)
+);
 
 const activities = computed(() => [
     {
@@ -76,11 +75,9 @@ const activities = computed(() => [
         name: guestName.value,
         className: 'bg-secondary',
     },
-])
+]);
 
-const internalNote =
-    'The guest requested boarding in the morning if possible.'
-
+const internalNote = 'The guest requested boarding in the morning if possible.';
 </script>
 
 <template>
@@ -93,8 +90,8 @@ const internalNote =
 
         <div class="card-body">
             <p class="text-muted">
-                Chronological sequence of booking, payment, email,
-                boarding and administrator actions.
+                Chronological sequence of booking, payment, email, boarding and
+                administrator actions.
             </p>
 
             <div class="timeline">
@@ -107,18 +104,17 @@ const internalNote =
                         <div>{{ activity.startTime }}</div>
                         <div class="text-muted">to {{ activity.endTime }}</div>
                     </div>
-            
-                    <div
-                        class="timeline-dot"
-                        :class="activity.className"
-                    ></div>
-            
+
+                    <div class="timeline-dot" :class="activity.className"></div>
+
                     <div
                         class="timeline-content ps-3"
                         :class="{ 'pb-4': index < activities.length - 1 }"
                     >
                         <h5 class="mb-1">{{ activity.title }}</h5>
-                        <p class="mb-1 text-muted">{{ activity.description }}</p>
+                        <p class="mb-1 text-muted">
+                            {{ activity.description }}
+                        </p>
                         <span class="text-primary fw-semibold">
                             By {{ activity.name }}
                         </span>
@@ -130,10 +126,7 @@ const internalNote =
                 class="alert alert-info d-flex align-items-center gap-2 mb-0"
                 role="note"
             >
-                <i
-                    class="ri ri-information-line fs-xl"
-                    aria-hidden="true"
-                ></i>
+                <i class="ri ri-information-line fs-xl" aria-hidden="true"></i>
 
                 <div>
                     <strong class="d-block">Internal note</strong>

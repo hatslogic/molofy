@@ -1,46 +1,45 @@
-
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-import Icon from '@/theme/components/wrappers/Icon.vue'
+import { reactive, ref } from 'vue';
+import Icon from '@/theme/components/wrappers/Icon.vue';
 
 interface Guest {
-    firstName: string
-    lastName: string
-    email: string
-    phone: string
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
 }
 
 interface Booking {
-    reference: string
-    guest: Guest
+    reference: string;
+    guest: Guest;
 }
 
 interface GuestForm {
-    firstName: string
-    lastName: string
-    email: string
-    countryCode: string
-    phoneNumber: string
+    firstName: string;
+    lastName: string;
+    email: string;
+    countryCode: string;
+    phoneNumber: string;
 }
 
-type GuestErrors = Partial<Record<keyof GuestForm, string>>
+type GuestErrors = Partial<Record<keyof GuestForm, string>>;
 
 const props = defineProps<{
-    booking: Booking
-}>()
+    booking: Booking;
+}>();
 
 // Extract the country code from the existing phone number.
 function getInitialPhone(phone: string) {
-    const match = phone.match(/^(\+\d{1,3})\s*(.*)$/)
+    const match = phone.match(/^(\+\d{1,3})\s*(.*)$/);
 
     return {
         countryCode: match?.[1] ?? '+49',
         phoneNumber: match?.[2] ?? phone,
-    }
+    };
 }
 
 function createInitialForm(): GuestForm {
-    const phone = getInitialPhone(props.booking.guest.phone)
+    const phone = getInitialPhone(props.booking.guest.phone);
 
     return {
         firstName: props.booking.guest.firstName,
@@ -48,65 +47,61 @@ function createInitialForm(): GuestForm {
         email: props.booking.guest.email,
         countryCode: phone.countryCode,
         phoneNumber: phone.phoneNumber,
-    }
+    };
 }
 
 // Independent editable form state.
-const form = reactive<GuestForm>(createInitialForm())
+const form = reactive<GuestForm>(createInitialForm());
 
-const errors = reactive<GuestErrors>({})
+const errors = reactive<GuestErrors>({});
 
-const formMessage = ref('')
+const formMessage = ref('');
 
 // References for focusing the first invalid field.
-const firstNameInput = ref<HTMLInputElement | null>(null)
-const lastNameInput = ref<HTMLInputElement | null>(null)
-const emailInput = ref<HTMLInputElement | null>(null)
-const phoneInput = ref<HTMLInputElement | null>(null)
+const firstNameInput = ref<HTMLInputElement | null>(null);
+const lastNameInput = ref<HTMLInputElement | null>(null);
+const emailInput = ref<HTMLInputElement | null>(null);
+const phoneInput = ref<HTMLInputElement | null>(null);
 
 function clearError(field: keyof GuestForm) {
-    delete errors[field]
-    formMessage.value = ''
+    delete errors[field];
+    formMessage.value = '';
 }
 
 function validate(): boolean {
     Object.keys(errors).forEach((key) => {
-        delete errors[key as keyof GuestForm]
-    })
+        delete errors[key as keyof GuestForm];
+    });
 
-    formMessage.value = ''
+    formMessage.value = '';
 
     if (!form.firstName.trim()) {
-        errors.firstName = 'First name is required.'
+        errors.firstName = 'First name is required.';
     } else if (form.firstName.trim().length > 100) {
-        errors.firstName = 'First name cannot exceed 100 characters.'
+        errors.firstName = 'First name cannot exceed 100 characters.';
     }
 
     if (!form.lastName.trim()) {
-        errors.lastName = 'Last name is required.'
+        errors.lastName = 'Last name is required.';
     } else if (form.lastName.trim().length > 100) {
-        errors.lastName = 'Last name cannot exceed 100 characters.'
+        errors.lastName = 'Last name cannot exceed 100 characters.';
     }
 
     if (!form.email.trim()) {
-        errors.email = 'Email address is required.'
-    } else if (
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
-    ) {
-        errors.email = 'Please enter a valid email address.'
+        errors.email = 'Email address is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+        errors.email = 'Please enter a valid email address.';
     } else if (form.email.length > 254) {
-        errors.email = 'Email address is too long.'
+        errors.email = 'Email address is too long.';
     }
 
-    const phoneDigits = form.phoneNumber.replace(/\D/g, '')
+    const phoneDigits = form.phoneNumber.replace(/\D/g, '');
 
     if (phoneDigits.length < 6 || phoneDigits.length > 15) {
-        errors.phoneNumber = 'Enter a valid phone number.'
+        errors.phoneNumber = 'Enter a valid phone number.';
     }
 
-    const firstInvalidField = (
-        Object.keys(errors) as (keyof GuestForm)[]
-    )[0]
+    const firstInvalidField = (Object.keys(errors) as (keyof GuestForm)[])[0];
 
     if (firstInvalidField) {
         const fieldRefs = {
@@ -115,41 +110,37 @@ function validate(): boolean {
             email: emailInput,
             countryCode: phoneInput,
             phoneNumber: phoneInput,
-        }
+        };
 
-        fieldRefs[firstInvalidField].value?.focus()
-        return false
+        fieldRefs[firstInvalidField].value?.focus();
+        return false;
     }
 
-    return true
+    return true;
 }
 
 function handleSubmit() {
     if (!validate()) {
-        return
+        return;
     }
 
     formMessage.value =
-        'Validation passed. The save request will be connected when the Laravel endpoint is ready.'
+        'Validation passed. The save request will be connected when the Laravel endpoint is ready.';
 }
 
 function resetForm() {
-    Object.assign(form, createInitialForm())
+    Object.assign(form, createInitialForm());
 
     Object.keys(errors).forEach((key) => {
-        delete errors[key as keyof GuestForm]
-    })
+        delete errors[key as keyof GuestForm];
+    });
 
-    formMessage.value = ''
+    formMessage.value = '';
 }
 </script>
 
 <template>
-    <form
-        novalidate
-        @submit.prevent="handleSubmit"
-        @reset.prevent="resetForm"
-    >
+    <form novalidate @submit.prevent="handleSubmit" @reset.prevent="resetForm">
         <div class="mb-3">
             <h3 class="h6 mb-1">Edit guest details</h3>
 
@@ -159,11 +150,11 @@ function resetForm() {
         </div>
 
         <div class="row g-3">
-
             <!-- First name -->
             <div class="col-12 col-md-6">
                 <label for="guest-first-name" class="form-label">
-                    First name <span class="text-danger" aria-hidden="true">*</span>
+                    First name
+                    <span class="text-danger" aria-hidden="true">*</span>
                 </label>
 
                 <input
@@ -177,7 +168,9 @@ function resetForm() {
                     maxlength="100"
                     required
                     :aria-invalid="!!errors.firstName"
-                    :aria-describedby="errors.firstName ? 'guest-first-name-error' : undefined"
+                    :aria-describedby="
+                        errors.firstName ? 'guest-first-name-error' : undefined
+                    "
                     @input="clearError('firstName')"
                 />
 
@@ -193,7 +186,8 @@ function resetForm() {
             <!-- Last name -->
             <div class="col-12 col-md-6">
                 <label for="guest-last-name" class="form-label">
-                    Last name <span class="text-danger" aria-hidden="true">*</span>
+                    Last name
+                    <span class="text-danger" aria-hidden="true">*</span>
                 </label>
 
                 <input
@@ -207,7 +201,9 @@ function resetForm() {
                     maxlength="100"
                     required
                     :aria-invalid="!!errors.lastName"
-                    :aria-describedby="errors.lastName ? 'guest-last-name-error' : undefined"
+                    :aria-describedby="
+                        errors.lastName ? 'guest-last-name-error' : undefined
+                    "
                     @input="clearError('lastName')"
                 />
 
@@ -223,7 +219,8 @@ function resetForm() {
             <!-- Email -->
             <div class="col-12 col-md-6">
                 <label for="guest-email" class="form-label">
-                    Email address <span class="text-danger" aria-hidden="true">*</span>
+                    Email address
+                    <span class="text-danger" aria-hidden="true">*</span>
                 </label>
 
                 <input
@@ -237,7 +234,9 @@ function resetForm() {
                     maxlength="254"
                     required
                     :aria-invalid="!!errors.email"
-                    :aria-describedby="errors.email ? 'guest-email-error' : undefined"
+                    :aria-describedby="
+                        errors.email ? 'guest-email-error' : undefined
+                    "
                     @input="clearError('email')"
                 />
 
@@ -286,7 +285,9 @@ function resetForm() {
                         inputmode="tel"
                         maxlength="20"
                         :aria-invalid="!!errors.phoneNumber"
-                        :aria-describedby="errors.phoneNumber ? 'guest-phone-error' : undefined"
+                        :aria-describedby="
+                            errors.phoneNumber ? 'guest-phone-error' : undefined
+                        "
                         @input="clearError('phoneNumber')"
                     />
                 </div>
@@ -325,20 +326,12 @@ function resetForm() {
         </div>
 
         <!-- Actions -->
-        <div class="d-flex justify-content-end gap-2 border-top border-dashed pt-3">
-            <button
-                type="reset"
-                class="btn btn-default"
-            >
-                Reset
-            </button>
+        <div
+            class="d-flex justify-content-end gap-2 border-top border-dashed pt-3"
+        >
+            <button type="reset" class="btn btn-default">Reset</button>
 
-            <button
-                type="submit"
-                class="btn btn-primary"
-            >
-                Save changes
-            </button>
+            <button type="submit" class="btn btn-primary">Save changes</button>
         </div>
     </form>
 </template>

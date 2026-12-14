@@ -1,40 +1,39 @@
-
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue';
 
 interface Booking {
-    reference: string
+    reference: string;
 
     guest: {
-        firstName: string
-        lastName: string
-    }
+        firstName: string;
+        lastName: string;
+    };
 
     experience: {
-        name: string
-        operator: string
-        departureDate: string
-        departureTime: string
-        endTime: string
-        adultPrice: number
-        childPrice: number
-    }
+        name: string;
+        operator: string;
+        departureDate: string;
+        departureTime: string;
+        endTime: string;
+        adultPrice: number;
+        childPrice: number;
+    };
 
     payment: {
-        total: number
-        deposit: number
-        balance: number
-    }
+        total: number;
+        deposit: number;
+        balance: number;
+    };
 
     passengers: {
-        adults: number
-        children: number
-    }
+        adults: number;
+        children: number;
+    };
 }
 
 const props = defineProps<{
-    booking: Booking
-}>()
+    booking: Booking;
+}>();
 
 // Temporary experience options.
 // Later these will come from Laravel through Inertia.
@@ -45,7 +44,7 @@ const experienceOptions = computed(() => [
         adultPrice: props.booking.experience.adultPrice,
         childPrice: props.booking.experience.childPrice,
     },
-])
+]);
 
 // Temporary departure availability.
 const departureOptions = [
@@ -70,7 +69,7 @@ const departureOptions = [
         endTime: '16:30',
         availableSeats: 15,
     },
-]
+];
 
 const reasons = [
     { value: 'guest_request', label: 'Guest request' },
@@ -78,7 +77,7 @@ const reasons = [
     { value: 'operator_request', label: 'Operator request' },
     { value: 'operational', label: 'Operational reasons' },
     { value: 'other', label: 'Other' },
-]
+];
 
 const form = reactive({
     experienceId: 'experience-1',
@@ -87,76 +86,72 @@ const form = reactive({
     reason: '',
     notes: '',
     sendConfirmation: true,
-})
+});
 
 const errors = reactive({
     experienceId: '',
     departureDate: '',
     departureId: '',
     reason: '',
-})
+});
 
-const formMessage = ref('')
+const formMessage = ref('');
 
 // Passenger and seat calculations.
 const totalSeats = computed(
-    () => props.booking.passengers.adults +
-        props.booking.passengers.children
-)
+    () => props.booking.passengers.adults + props.booking.passengers.children,
+);
 
 // Find the selected experience.
 const selectedExperience = computed(() =>
     experienceOptions.value.find(
-        experience => experience.id === form.experienceId
-    )
-)
+        (experience) => experience.id === form.experienceId,
+    ),
+);
 
 // Only show departures belonging to the selected date.
 const availableDepartures = computed(() =>
     departureOptions.filter(
-        departure => departure.date === form.departureDate
-    )
-)
+        (departure) => departure.date === form.departureDate,
+    ),
+);
 
 // Find the selected departure.
 const selectedDeparture = computed(() =>
     availableDepartures.value.find(
-        departure => departure.id === form.departureId
-    )
-)
+        (departure) => departure.id === form.departureId,
+    ),
+);
 
 // Seats remaining after moving this booking.
 const remainingSeats = computed(() =>
     selectedDeparture.value
         ? selectedDeparture.value.availableSeats - totalSeats.value
-        : 0
-)
+        : 0,
+);
 
 // Calculate the new booking total.
 const newBookingTotal = computed(() => {
-    if (!selectedExperience.value) return 0
+    if (!selectedExperience.value) return 0;
 
     return (
-        props.booking.passengers.adults *
-            selectedExperience.value.adultPrice
-        +
-        props.booking.passengers.children *
-            selectedExperience.value.childPrice
-    )
-})
+        props.booking.passengers.adults * selectedExperience.value.adultPrice +
+        props.booking.passengers.children * selectedExperience.value.childPrice
+    );
+});
 
 // Payment preview.
 const additionalPayment = computed(() =>
-    Math.max(0, newBookingTotal.value - props.booking.payment.total)
-)
+    Math.max(0, newBookingTotal.value - props.booking.payment.total),
+);
 
 const currency = new Intl.NumberFormat('en-IE', {
     style: 'currency',
     currency: 'EUR',
-})
+});
 
 function formatCurrency(amount: number) {
-    return currency.format(amount)
+    return currency.format(amount);
 }
 
 function formatDate(date: string) {
@@ -164,78 +159,74 @@ function formatDate(date: string) {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
-    }).format(new Date(`${date}T12:00:00`))
+    }).format(new Date(`${date}T12:00:00`));
 }
 
 // Update the departure when the date changes.
 function handleDateChange() {
-    form.departureId = availableDepartures.value[0]?.id ?? ''
-    errors.departureId = ''
-    formMessage.value = ''
+    form.departureId = availableDepartures.value[0]?.id ?? '';
+    errors.departureId = '';
+    formMessage.value = '';
 }
 
 function clearError(field: keyof typeof errors) {
-    errors[field] = ''
-    formMessage.value = ''
+    errors[field] = '';
+    formMessage.value = '';
 }
 
 function validate(): boolean {
     Object.keys(errors).forEach((key) => {
-        errors[key as keyof typeof errors] = ''
-    })
+        errors[key as keyof typeof errors] = '';
+    });
 
-    formMessage.value = ''
+    formMessage.value = '';
 
     if (!selectedExperience.value) {
-        errors.experienceId = 'Please select an experience.'
+        errors.experienceId = 'Please select an experience.';
     }
 
     if (!form.departureDate) {
-        errors.departureDate = 'Please select a departure date.'
+        errors.departureDate = 'Please select a departure date.';
     }
 
     if (!selectedDeparture.value) {
-        errors.departureId = 'Please select an available departure.'
+        errors.departureId = 'Please select an available departure.';
     } else if (remainingSeats.value < 0) {
-        errors.departureId = 'There are not enough seats available.'
+        errors.departureId = 'There are not enough seats available.';
     }
 
     if (!form.reason) {
-        errors.reason = 'Please select a reason for moving.'
+        errors.reason = 'Please select a reason for moving.';
     }
 
-    return !Object.values(errors).some(Boolean)
+    return !Object.values(errors).some(Boolean);
 }
 
 function handleSubmit() {
-    if (!validate()) return
+    if (!validate()) return;
 
     formMessage.value =
-        'Validation passed. The booking move will be submitted when the Laravel endpoint is connected.'
+        'Validation passed. The booking move will be submitted when the Laravel endpoint is connected.';
 }
 
 function resetForm() {
-    form.experienceId = 'experience-1'
-    form.departureDate = '2026-12-13'
-    form.departureId = 'departure-13-0900'
-    form.reason = ''
-    form.notes = ''
-    form.sendConfirmation = true
+    form.experienceId = 'experience-1';
+    form.departureDate = '2026-12-13';
+    form.departureId = 'departure-13-0900';
+    form.reason = '';
+    form.notes = '';
+    form.sendConfirmation = true;
 
     Object.keys(errors).forEach((key) => {
-        errors[key as keyof typeof errors] = ''
-    })
+        errors[key as keyof typeof errors] = '';
+    });
 
-    formMessage.value = ''
+    formMessage.value = '';
 }
 </script>
 
 <template>
-    <form
-        novalidate
-        @submit.prevent="handleSubmit"
-        @reset.prevent="resetForm"
-    >
+    <form novalidate @submit.prevent="handleSubmit" @reset.prevent="resetForm">
         <div class="mb-4">
             <h3 class="h6 mb-1">Move booking</h3>
 
@@ -246,10 +237,7 @@ function resetForm() {
         </div>
 
         <!-- Current booking -->
-        <section
-            class="mb-4"
-            aria-labelledby="current-booking-heading"
-        >
+        <section class="mb-4" aria-labelledby="current-booking-heading">
             <h4 id="current-booking-heading" class="h6 mb-3">
                 Current booking
             </h4>
@@ -293,7 +281,9 @@ function resetForm() {
                 </div>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
-                    <dt class="text-muted fw-normal mb-0">Total seats required</dt>
+                    <dt class="text-muted fw-normal mb-0">
+                        Total seats required
+                    </dt>
                     <dd class="mb-0 text-end">{{ totalSeats }}</dd>
                 </div>
 
@@ -312,7 +302,8 @@ function resetForm() {
         <!-- New experience -->
         <div class="mb-3">
             <label for="move-experience" class="form-label">
-                New experience <span class="text-danger" aria-hidden="true">*</span>
+                New experience
+                <span class="text-danger" aria-hidden="true">*</span>
             </label>
 
             <select
@@ -328,16 +319,21 @@ function resetForm() {
                     :value="experience.id"
                 >
                     {{ experience.name }} · adult
-                    {{ formatCurrency(experience.adultPrice) }} /
-                    child {{ formatCurrency(experience.childPrice) }}
+                    {{ formatCurrency(experience.adultPrice) }} / child
+                    {{ formatCurrency(experience.childPrice) }}
                 </option>
             </select>
 
             <p class="form-text">
-                Only experiences with the same adult and child ticket prices are listed.
+                Only experiences with the same adult and child ticket prices are
+                listed.
             </p>
 
-            <p v-if="errors.experienceId" class="text-danger small" role="alert">
+            <p
+                v-if="errors.experienceId"
+                class="text-danger small"
+                role="alert"
+            >
                 {{ errors.experienceId }}
             </p>
         </div>
@@ -345,7 +341,8 @@ function resetForm() {
         <!-- New departure date -->
         <div class="mb-3">
             <label for="move-date" class="form-label">
-                New departure date <span class="text-danger" aria-hidden="true">*</span>
+                New departure date
+                <span class="text-danger" aria-hidden="true">*</span>
             </label>
 
             <select
@@ -359,21 +356,20 @@ function resetForm() {
                 <option value="2026-12-14">14 Dec 2026</option>
             </select>
 
-            <p v-if="errors.departureDate" class="text-danger small" role="alert">
+            <p
+                v-if="errors.departureDate"
+                class="text-danger small"
+                role="alert"
+            >
                 {{ errors.departureDate }}
             </p>
         </div>
 
         <!-- Departure selection -->
         <fieldset class="mb-3">
-            <legend class="form-label">
-                Available departures
-            </legend>
+            <legend class="form-label">Available departures</legend>
 
-            <p
-                v-if="availableDepartures.length === 0"
-                class="text-muted small"
-            >
+            <p v-if="availableDepartures.length === 0" class="text-muted small">
                 No departures are available for this date.
             </p>
 
@@ -382,7 +378,8 @@ function resetForm() {
                 :key="departure.id"
                 class="border rounded p-3 mb-2 d-flex align-items-center gap-3"
                 :class="{
-                    'border-primary bg-light': form.departureId === departure.id
+                    'border-primary bg-light':
+                        form.departureId === departure.id,
                 }"
             >
                 <input
@@ -400,7 +397,8 @@ function resetForm() {
                     </strong>
 
                     <span class="text-muted small">
-                        {{ departure.availableSeats - totalSeats }} seats remaining after moving
+                        {{ departure.availableSeats - totalSeats }} seats
+                        remaining after moving
                     </span>
                 </span>
 
@@ -409,11 +407,7 @@ function resetForm() {
                 </span>
             </label>
 
-            <p
-                v-if="errors.departureId"
-                class="text-danger small"
-                role="alert"
-            >
+            <p v-if="errors.departureId" class="text-danger small" role="alert">
                 {{ errors.departureId }}
             </p>
         </fieldset>
@@ -421,7 +415,8 @@ function resetForm() {
         <!-- Reason -->
         <div class="mb-3">
             <label for="move-reason" class="form-label">
-                Reason for moving <span class="text-danger" aria-hidden="true">*</span>
+                Reason for moving
+                <span class="text-danger" aria-hidden="true">*</span>
             </label>
 
             <select
@@ -464,22 +459,23 @@ function resetForm() {
         </div>
 
         <!-- Payment summary -->
-        <section
-            class="mb-4"
-            aria-labelledby="move-payment-heading"
-        >
-            <h4 id="move-payment-heading" class="h6 mb-3">
-                Payment summary
-            </h4>
+        <section class="mb-4" aria-labelledby="move-payment-heading">
+            <h4 id="move-payment-heading" class="h6 mb-3">Payment summary</h4>
 
             <dl class="mb-0">
                 <div class="d-flex justify-content-between py-2 gap-3">
-                    <dt class="text-muted fw-normal mb-0">Original booking total</dt>
-                    <dd class="mb-0">{{ formatCurrency(booking.payment.total) }}</dd>
+                    <dt class="text-muted fw-normal mb-0">
+                        Original booking total
+                    </dt>
+                    <dd class="mb-0">
+                        {{ formatCurrency(booking.payment.total) }}
+                    </dd>
                 </div>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
-                    <dt class="text-muted fw-normal mb-0">Deposit already paid</dt>
+                    <dt class="text-muted fw-normal mb-0">
+                        Deposit already paid
+                    </dt>
                     <dd class="mb-0 text-success">
                         {{ formatCurrency(booking.payment.deposit) }}
                     </dd>
@@ -493,7 +489,9 @@ function resetForm() {
                 </div>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
-                    <dt class="text-muted fw-normal mb-0">Additional payment</dt>
+                    <dt class="text-muted fw-normal mb-0">
+                        Additional payment
+                    </dt>
                     <dd class="mb-0">
                         {{ formatCurrency(additionalPayment) }}
                     </dd>
@@ -502,11 +500,14 @@ function resetForm() {
         </section>
 
         <!-- Information -->
-        <div class="alert alert-success alert-bordered border-start border-success small" role="note">
+        <div
+            class="alert alert-success alert-bordered border-start border-success small"
+            role="note"
+        >
             <i class="ri-check-line me-2" aria-hidden="true"></i>
-            Existing deposit and booking price will be retained.
-            Moving is only allowed to experiences with the same ticket prices
-            and when enough seats are available.
+            Existing deposit and booking price will be retained. Moving is only
+            allowed to experiences with the same ticket prices and when enough
+            seats are available.
         </div>
 
         <!-- Send confirmation -->
@@ -518,10 +519,7 @@ function resetForm() {
                 type="checkbox"
             />
 
-            <label
-                for="send-move-confirmation"
-                class="form-check-label"
-            >
+            <label for="send-move-confirmation" class="form-check-label">
                 Send updated booking confirmation and e-ticket to the guest
             </label>
         </div>
@@ -551,7 +549,11 @@ function resetForm() {
                     <strong>{{ selectedExperience?.name ?? '—' }}</strong>
 
                     <span class="d-block small">
-                        {{ selectedDeparture ? formatDate(selectedDeparture.date) : 'Select departure' }},
+                        {{
+                            selectedDeparture
+                                ? formatDate(selectedDeparture.date)
+                                : 'Select departure'
+                        }},
                         {{ selectedDeparture?.startTime ?? '—' }}
                     </span>
                 </div>
@@ -569,10 +571,10 @@ function resetForm() {
         </div>
 
         <!-- Actions -->
-        <div class="d-flex justify-content-end gap-2 border-top border-dashed pt-3">
-            <button type="reset" class="btn btn-default">
-                Reset
-            </button>
+        <div
+            class="d-flex justify-content-end gap-2 border-top border-dashed pt-3"
+        >
+            <button type="reset" class="btn btn-default">Reset</button>
 
             <button type="submit" class="btn btn-primary">
                 Confirm &amp; move booking

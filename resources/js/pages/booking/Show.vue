@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import BookingDetails from './partials/BookingDetails.vue'
-import BookingActions from './partials/BookingActions.vue'
-import BookingHistory from './partials/BookingHistory.vue'
+import BookingDetails from './partials/BookingDetails.vue';
+import BookingActions from './partials/BookingActions.vue';
+import BookingHistory from './partials/BookingHistory.vue';
 
 const booking = {
     reference: 'MLF-2026-00001',
@@ -14,21 +14,21 @@ const booking = {
     },
 
     experience: {
-    name: 'Discover the Caribbean of Europe',
-    operator: 'Maddalena Sea Tours',
+        name: 'Discover the Caribbean of Europe',
+        operator: 'Maddalena Sea Tours',
 
-    // Existing display value
-    departure: '12 December 2026, 09:00',
+        // Existing display value
+        departure: '12 December 2026, 09:00',
 
-    // Additional structured values
-    departureDate: '2026-12-12',
-    departureTime: '09:00',
-    endTime: '16:30',
+        // Additional structured values
+        departureDate: '2026-12-12',
+        departureTime: '09:00',
+        endTime: '16:30',
 
-    adultPrice: 150,
-    childPrice: 130,
+        adultPrice: 150,
+        childPrice: 130,
 
-    ticketCount: 4,
+        ticketCount: 4,
     },
 
     payment: {
@@ -48,7 +48,7 @@ const booking = {
         adults: 3,
         children: 1,
     },
-}
+};
 </script>
 
 <template>

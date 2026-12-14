@@ -1,47 +1,49 @@
-
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue'
+import { ref, onUnmounted } from 'vue';
 
 const props = defineProps<{
     booking: {
-        reference: string
+        reference: string;
         guest: {
-            firstName: string
-            lastName: string
-        }
+            firstName: string;
+            lastName: string;
+        };
         experience: {
-            name: string
-        }
+            name: string;
+        };
         passengers: {
-            adults: number
-            children: number
-        }
+            adults: number;
+            children: number;
+        };
         boarding: {
-            status: string
-            checkedInAt: string | null
-        }
-    }
-}>()
+            status: string;
+            checkedInAt: string | null;
+        };
+    };
+}>();
 
-const reason = ref('')
-const internalNotes = ref('')
-const error = ref('')
-const showSuccess = ref(false)
+const reason = ref('');
+const internalNotes = ref('');
+const error = ref('');
+const showSuccess = ref(false);
 
-let successTimer: ReturnType<typeof setTimeout> | undefined
+let successTimer: ReturnType<typeof setTimeout> | undefined;
 
-const totalPassengers = props.booking.passengers.adults
-    + props.booking.passengers.children
+const totalPassengers =
+    props.booking.passengers.adults + props.booking.passengers.children;
 
-    const reasonOptions = [
+const reasonOptions = [
     { value: 'checked_in_by_mistake', label: 'Checked in by mistake' },
-    { value: 'guest_left_boarding_area', label: 'Guest has left boarding area' },
+    {
+        value: 'guest_left_boarding_area',
+        label: 'Guest has left boarding area',
+    },
     { value: 'incorrect_booking_scanned', label: 'Incorrect booking scanned' },
     { value: 'miscellaneous', label: 'Miscellaneous' },
-]
+];
 
 function formatDate(date: string | null) {
-    if (!date) return 'Not available'
+    if (!date) return 'Not available';
 
     return new Intl.DateTimeFormat('en-GB', {
         day: '2-digit',
@@ -49,50 +51,47 @@ function formatDate(date: string | null) {
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-    }).format(new Date(date))
+    }).format(new Date(date));
 }
 
 function resetForm() {
-    reason.value = ''
-    internalNotes.value = ''
-    error.value = ''
-    showSuccess.value = false
+    reason.value = '';
+    internalNotes.value = '';
+    error.value = '';
+    showSuccess.value = false;
 }
 
 function confirmCancellation() {
     if (!reason.value) {
-        error.value = 'Please select a reason for cancelling the check-in.'
-        return
+        error.value = 'Please select a reason for cancelling the check-in.';
+        return;
     }
 
-    error.value = ''
-    showSuccess.value = true
+    error.value = '';
+    showSuccess.value = true;
 
     if (successTimer) {
-        clearTimeout(successTimer)
+        clearTimeout(successTimer);
     }
 
     successTimer = setTimeout(() => {
-        showSuccess.value = false
-    }, 3000)
+        showSuccess.value = false;
+    }, 3000);
 }
 
 onUnmounted(() => {
     if (successTimer) {
-        clearTimeout(successTimer)
+        clearTimeout(successTimer);
     }
-})
+});
 </script>
 
 <template>
     <div class="cancel-checkin-form">
-
         <!-- Form heading -->
         <div class="mb-3">
             <h6 class="mb-1">Cancel check-in</h6>
-            <p class="text-muted mb-0">
-                Booking #{{ booking.reference }}
-            </p>
+            <p class="text-muted mb-0">Booking #{{ booking.reference }}</p>
         </div>
 
         <p class="mb-3">
@@ -117,7 +116,9 @@ onUnmounted(() => {
                 {{ booking.passengers.children }} children
             </dd>
 
-            <dt class="col-5 col-md-4 text-muted fw-normal">Total passengers</dt>
+            <dt class="col-5 col-md-4 text-muted fw-normal">
+                Total passengers
+            </dt>
             <dd class="col-7 col-md-8 text-end">
                 {{ totalPassengers }}
             </dd>
@@ -179,7 +180,10 @@ onUnmounted(() => {
         </div>
 
         <!-- Notice -->
-        <div class="alert alert-warning alert-bordered border-start border-warning mb-3" role="note">
+        <div
+            class="alert alert-warning alert-bordered border-start border-warning mb-3"
+            role="note"
+        >
             <div class="d-flex gap-2">
                 <i class="ri-alert-line" aria-hidden="true"></i>
 
@@ -187,8 +191,8 @@ onUnmounted(() => {
                     <strong>Notice</strong>
                     <p class="mb-0">
                         Check-in is cancelled for all {{ totalPassengers }}
-                        passengers. The QR ticket can be scanned again.
-                        Booking and payment details remain unchanged.
+                        passengers. The QR ticket can be scanned again. Booking
+                        and payment details remain unchanged.
                     </p>
                 </div>
             </div>
@@ -209,12 +213,10 @@ onUnmounted(() => {
         </div>
 
         <!-- Form actions -->
-        <div class="d-flex justify-content-end gap-2 border-top border-dashed pt-3">
-            <button
-                type="button"
-                class="btn btn-default"
-                @click="resetForm"
-            >
+        <div
+            class="d-flex justify-content-end gap-2 border-top border-dashed pt-3"
+        >
+            <button type="button" class="btn btn-default" @click="resetForm">
                 Reset
             </button>
 
@@ -226,6 +228,5 @@ onUnmounted(() => {
                 Confirm check-in cancellation
             </button>
         </div>
-
     </div>
 </template>

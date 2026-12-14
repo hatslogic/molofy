@@ -1,52 +1,50 @@
-
 <script setup lang="ts">
-import BookingInfoCard from '@/theme/components/booking/BookingInfoCard.vue'
-import BookingInfoRow from '@/theme/components/booking/BookingInfoRow.vue'
+import BookingInfoCard from '@/theme/components/booking/BookingInfoCard.vue';
+import BookingInfoRow from '@/theme/components/booking/BookingInfoRow.vue';
 // Temporary booking data for UI development.
 // Later, this will come from Laravel through Inertia props.
 defineProps<{
     booking: {
-        reference: string
+        reference: string;
 
         guest: {
-            firstName: string
-            lastName: string
-            email: string
-            phone: string
-        }
+            firstName: string;
+            lastName: string;
+            email: string;
+            phone: string;
+        };
 
         experience: {
-            name: string
-            operator: string
-            departure: string
-            ticketCount: number
-        }
+            name: string;
+            operator: string;
+            departure: string;
+            ticketCount: number;
+        };
 
         payment: {
-            total: number
-            deposit: number
-            balance: number
-            status: string
-        }
+            total: number;
+            deposit: number;
+            balance: number;
+            status: string;
+        };
 
         boarding: {
-            status: string
-            checkedInAt: string | null
-            ticketStatus: string
-        }
+            status: string;
+            checkedInAt: string | null;
+            ticketStatus: string;
+        };
 
         passengers: {
-            adults: number
-            children: number
-        }
-    }
-}>()
+            adults: number;
+            children: number;
+        };
+    };
+}>();
 </script>
 
 <template>
     <section aria-label="Booking information">
         <div class="row g-3">
-
             <!-- Guest details -->
             <div class="col-12 col-md-6">
                 <BookingInfoCard
@@ -161,7 +159,6 @@ defineProps<{
                     </dl>
                 </BookingInfoCard>
             </div>
-
         </div>
     </section>
 </template>

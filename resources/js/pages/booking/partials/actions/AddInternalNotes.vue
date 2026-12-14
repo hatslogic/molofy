@@ -1,69 +1,67 @@
-
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue'
+import { ref, onUnmounted } from 'vue';
 
 const props = defineProps<{
     booking: {
-        reference: string
-    }
-}>()
+        reference: string;
+    };
+}>();
 
-const note = ref('')
-const error = ref('')
-const showSuccess = ref(false)
+const note = ref('');
+const error = ref('');
+const showSuccess = ref(false);
 
 const savedNotes = ref<
     {
-        id: number
-        content: string
-        createdAt: string
+        id: number;
+        content: string;
+        createdAt: string;
     }[]
->([])
+>([]);
 
-let successTimer: ReturnType<typeof setTimeout> | undefined
+let successTimer: ReturnType<typeof setTimeout> | undefined;
 
 function saveNote() {
-    const trimmedNote = note.value.trim()
+    const trimmedNote = note.value.trim();
 
     if (!trimmedNote) {
-        error.value = 'Please enter an internal note.'
-        return
+        error.value = 'Please enter an internal note.';
+        return;
     }
 
     savedNotes.value.unshift({
         id: Date.now(),
         content: trimmedNote,
         createdAt: new Date().toLocaleString(),
-    })
+    });
 
-    note.value = ''
-    error.value = ''
-    showSuccess.value = true
+    note.value = '';
+    error.value = '';
+    showSuccess.value = true;
 
     if (successTimer) {
-        clearTimeout(successTimer)
+        clearTimeout(successTimer);
     }
 
     successTimer = setTimeout(() => {
-        showSuccess.value = false
-    }, 3000)
+        showSuccess.value = false;
+    }, 3000);
 }
 
 function resetNote() {
-    note.value = ''
-    error.value = ''
+    note.value = '';
+    error.value = '';
 }
 
 onUnmounted(() => {
     if (successTimer) {
-        clearTimeout(successTimer)
+        clearTimeout(successTimer);
     }
-})
+});
 </script>
 
 <template>
     <div class="booking-notes-form">
-
         <!-- Form heading -->
         <div class="mb-3">
             <h6 class="mb-1">Add internal notes</h6>
@@ -100,20 +98,14 @@ onUnmounted(() => {
         </div>
 
         <!-- Form actions -->
-        <div class="d-flex justify-content-end gap-2 border-top border-dashed pt-3">
-            <button
-                type="button"
-                class="btn btn-default"
-                @click="resetNote"
-            >
+        <div
+            class="d-flex justify-content-end gap-2 border-top border-dashed pt-3"
+        >
+            <button type="button" class="btn btn-default" @click="resetNote">
                 Reset
             </button>
 
-            <button
-                type="button"
-                class="btn btn-primary"
-                @click="saveNote"
-            >
+            <button type="button" class="btn btn-primary" @click="saveNote">
                 Save note
             </button>
         </div>
@@ -144,6 +136,5 @@ onUnmounted(() => {
                 </small>
             </div>
         </div>
-
     </div>
 </template>
