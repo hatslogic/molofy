@@ -5,6 +5,16 @@
 @if $theme-default ==true {
 
     // Background Light left-sidebar
+    html[data-menu-color='navy'] {
+        --#{$prefix}sidenav-bg: #0c2340;
+        --#{$prefix}sidenav-border-color: #0c2340;
+        --#{$prefix}sidenav-item-color: #c5d0dc;
+        --#{$prefix}sidenav-item-hover-color: #ffffff;
+        --#{$prefix}sidenav-item-hover-bg: #2a3e57;
+        --#{$prefix}sidenav-item-active-color: #ffffff;
+        --#{$prefix}sidenav-item-active-bg: #2a3e57;
+    }
+
     html[data-menu-color='light'] {
         --#{$prefix}sidenav-bg: #{$white};
         --#{$prefix}sidenav-border-color: #{$gray-300};
@@ -40,7 +50,8 @@
     // Dark Mode
     html[data-bs-theme='dark'][data-menu-color='dark'],
     html[data-bs-theme='dark'][data-menu-color='gray'],
-    html[data-bs-theme='dark'][data-menu-color='light'] {
+    html[data-bs-theme='dark'][data-menu-color='light'],
+    html[data-bs-theme='dark'][data-menu-color='navy']  {
         --#{$prefix}sidenav-bg: #1e1f27;
         --#{$prefix}sidenav-border-color: #2c2d38;
         --#{$prefix}sidenav-item-color: #8495ab;
