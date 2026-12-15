@@ -1,6 +1,8 @@
-# Molofy — Local Setup (Without Docker)
+# Molofy — Setup Guide
 
-This guide explains how to set up and run the project directly on your machine without Docker/Sail.
+This guide explains how to set up and run the project directly without Docker/Sail, both locally and on a production server.
+
+## Local Setup (Without Docker)
 
 ## Prerequisites
 
@@ -96,3 +98,119 @@ Once running, open `http://localhost:8000` in your browser.
 | `npm run types:check` | Run `vue-tsc` type checking |
 | `npm run playwright:install` | Install Chromium for browser tests |
 | `composer test:browser` | Run Pest browser tests |
+
+## Server Setup (Production)
+
+### 1. Server Requirements
+
+- **PHP** `8.4` with **PHP-FPM** and extensions: `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`
+- **Web Server**: Nginx (or Apache) configured with the document root pointing to `public/`
+- **Composer** & **Node.js / npm** (for building assets)
+- **PostgreSQL**
+- **Supervisor** (or `systemd`) for queue workers
+
+### 2. Install & Build
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+```
+
+### 3. Configure `.env`
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Update `.env` for production:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain.com
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=molofy
+DB_USERNAME=your_db_user
+DB_PASSWORD=your_db_password
+
+MOLOFY_ADMIN_EMAIL=admin@your-domain.com
+MOLOFY_ADMIN_PASSWORD=strong_password
+MOLOFY_ADMIN_NAME="Admin"
+```
+
+### 4. Database, Storage & Permissions
+
+Run migrations and initial seeders (in non-local environments `DatabaseSeeder` only seeds core data, not demo records):
+
+```bash
+php artisan migrate --force
+php artisan db:seed --force
+php artisan storage:link
+```
+
+Ensure the web server user (e.g. `www-data`) owns or can write to `storage/` and `bootstrap/cache/`:
+
+```bash
+chown -R www-data:www-data storage bootstrap/cache
+chmod -R 775 storage bootstrap/cache
+```
+
+### 5. Cache Optimization
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+```
+
+### 6. Nginx Example
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+    root /var/www/molofy/public;
+
+    index index.php;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+```
+
+### 7. Queue Worker & Scheduler
+
+Since `QUEUE_CONNECTION=database` is used by default, run a persistent queue worker (e.g. via Supervisor):
+
+```ini
+[program:molofy-worker]
+command=php /var/www/molofy/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+autostart=true
+autorestart=true
+user=www-data
+redirect_stderr=true
+stdout_logfile=/var/www/molofy/storage/logs/worker.log
+```
+
+Add the Laravel scheduler cron entry (`crontab -e`):
+
+```cron
+* * * * * cd /var/www/molofy && php artisan schedule:run >> /dev/null 2>&1
+```
