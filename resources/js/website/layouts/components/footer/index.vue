@@ -35,15 +35,15 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
     <footer class="site-footer">
         <div class="container footer-grid">
             <div class="footer-brand">
-                <Link :href="home()" class="brand" aria-label="MOLOFY – Home">
+                <Link :href="home()" class="brand" aria-label="Molofy – Home">
                     <img
-                        class="brand-mark"
-                        src="/images/logo/molofy-mark.svg"
-                        alt=""
-                        width="26"
-                        height="33"
+                        class="brand-logo"
+                        src="/images/logo.png"
+                        alt="Molofy"
+                        width="160"
+                        height="40"
+                        decoding="async"
                     />
-                    <span class="brand-name">MOLOFY</span>
                 </Link>
                 <p>{{ footerBlurb }}</p>
                 <ul class="social" aria-label="Social media">
@@ -114,25 +114,15 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    color: $white;
 }
 
-.brand-mark {
-    width: 26px;
-    height: auto;
+.brand-logo {
     display: block;
-}
-
-.brand-name {
-    font-family: $font-heading;
-    font-size: $text-title-md;
-    font-weight: 700;
-    letter-spacing: 2.5px;
-    color: $white;
+    width: auto;
+    height: 40px;
 
     @media (max-width: $mobile-md) {
-        font-size: $text-title-sm;
+        height: 32px;
     }
 }
 
