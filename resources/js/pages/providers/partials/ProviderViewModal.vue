@@ -137,7 +137,7 @@ const copyScanLink = (): void => {
             </BButton>
             <BButton
                 v-if="provider?.scan_access?.scan_link"
-                variant="brand"
+                variant="primary"
                 @click="copyScanLink"
             >
                 {{ copied ? t('Copied') : t('Copy scan link') }}

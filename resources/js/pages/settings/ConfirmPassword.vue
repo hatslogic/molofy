@@ -63,7 +63,7 @@ const { t } = useTranslations();
 
                     <BButton
                         type="submit"
-                        variant="brand"
+                        variant="primary"
                         class="mt-3"
                         :disabled="processing"
                     >
