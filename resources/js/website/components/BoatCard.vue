@@ -3,11 +3,11 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { show as boatShow } from '@/routes/boats';
 import { create as bookingCreate } from '@/routes/booking';
-import type { FeaturedBoat } from '@/website/data/home';
+import type { WebsiteExperienceCard } from '@/types';
 
 const props = withDefaults(
     defineProps<{
-        boat: FeaturedBoat;
+        boat: WebsiteExperienceCard;
         book?: boolean;
     }>(),
     {
@@ -28,7 +28,6 @@ const actionLabel = computed(() => (props.book ? 'Book now' : 'View details'));
     <article class="boat-card">
         <Link :href="href" class="boat-card__media">
             <img :src="boat.image" :alt="boat.title" loading="lazy" />
-            <span v-if="boat.isNew" class="chip chip--gold">New</span>
         </Link>
 
         <div class="boat-card__body">

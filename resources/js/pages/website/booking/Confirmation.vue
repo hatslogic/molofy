@@ -3,10 +3,9 @@ import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
+import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import { demoVisitor } from '@/website/data/booking';
-import { getBoatDetail } from '@/website/data/boats';
-import { firstAvailableDate, toISODate } from '@/website/utils/availability';
 import {
     boardingQrPng,
     boardingQrSvg,
@@ -18,42 +17,36 @@ import {
     formatBookingDateShort,
     formatMoney,
     guestText,
-    type BookingDraft,
 } from '@/website/utils/bookingPrice';
+import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
-const props = withDefaults(
-    defineProps<{
-        boat?: string | null;
-        reference?: string | null;
-    }>(),
-    {
-        boat: null,
-        reference: null,
-    },
-);
-
-const boat = computed(() =>
-    props.boat ? getBoatDetail(props.boat) : getBoatDetail(1),
-);
-
-const draft = computed<BookingDraft>(() => {
-    if (!boat.value) {
-        return { date: null, adults: 2, children: 0 };
-    }
-
-    return {
-        date: toISODate(firstAvailableDate(boat.value.id, boat.value.capacity)),
-        adults: 2,
-        children: 0,
-    };
+const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
+    boat: null,
+    experience: null,
+    experiences: () => [],
+    availability: () => ({}),
+    date: null,
+    adults: null,
+    children: null,
+    reference: null,
 });
+
+const boat = computed(() => props.experience ?? undefined);
+
+const draft = computed(() => draftFromProps(props));
 
 const price = computed(() => {
     if (!boat.value) {
         return null;
     }
 
-    return calcPrice(boat.value.priceAdult, boat.value.priceChild, draft.value);
+    return calcPrice(
+        boat.value.priceAdult,
+        boat.value.priceChild,
+        draft.value,
+        boat.value.deposit,
+        boat.value,
+    );
 });
 
 const visitor = demoVisitor;
@@ -86,7 +79,7 @@ const qrPayload = computed(() => {
         `Booking reference: ${bookingReference.value}`,
         `Boat: ${boat.value.name}`,
         `Date and time: ${formatBookingDate(draft.value.date)}, ${boardingTime.value}`,
-        `Guests: ${guestText(draft.value)}`,
+        `Guests: ${guestText(draft.value, boat.value)}`,
         `Lead guest: ${leadGuest.value}`,
     ].join('\n');
 });
@@ -292,7 +285,7 @@ const printSummary = (): void => {
                             <div class="info-row">
                                 <dt>Guests</dt>
                                 <dd>
-                                    {{ guestText(draft) }}
+                                    {{ guestText(draft, boat) }}
                                     <span class="muted"
                                         >· {{ price.guests }} in total</span
                                     >

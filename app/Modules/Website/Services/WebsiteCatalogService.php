@@ -1,0 +1,695 @@
+<?php
+
+namespace App\Modules\Website\Services;
+
+use App\Modules\Boat\Models\Boat;
+use App\Modules\Boat\Models\BoatAmenityCatalog;
+use App\Modules\Boat\Models\BoatImage;
+use App\Modules\Experience\Models\BoatDeparture;
+use App\Modules\Experience\Models\BoatExperience;
+use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Models\BoatExperienceImage;
+use App\Modules\Experience\Services\DepartureAvailabilityService;
+use App\Modules\Setting\Services\BoatDepositSettingService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Build public website catalog payloads from active experiences and boats.
+ *
+ * @phpstan-type WebsiteExperienceCard array{id: int, slug: string, title: string, location: string, description: string, image: string, duration: string, capacity: string, vessel: string, vesselIcon: string, priceFrom: string}
+ * @phpstan-type WebsiteBoatAmenity array{icon: string, label: string}
+ * @phpstan-type WebsiteDeposit array{rule_type: string, percentage: float|null, fixed_amount: float|null}
+ * @phpstan-type WebsiteExperienceDetail array{id: int, slug: string, name: string, headline: string, typeLabel: string, vessel: string, location: string, departure: string, capacity: int, priceAdult: string, priceChild: string, adultLabel: string, childLabel: string, adultAgeRange: string|null, childAgeRange: string|null, languages: list<string>, included: list<string>, bring: list<string>, itinerary: list<string>, requirements: list<string>, gallery: list<string>, intro: string, description: list<string>, specs: array<string, string>, amenities: list<WebsiteBoatAmenity>, time: string, duration: string, guidelines: list<string>, policy: list<string>, deposit: WebsiteDeposit}
+ * @phpstan-type WebsiteAvailabilityDay array{free: int, status: string}
+ */
+class WebsiteCatalogService
+{
+    /** Days ahead to expose departure availability on the public site. */
+    private const AVAILABILITY_WINDOW_MONTHS = 12;
+
+    /** Remaining seats at or below this count are shown as limited. */
+    private const FEW_PLACES_THRESHOLD = 3;
+
+    /** Fallback online deposit percentage when no active setting exists. */
+    private const DEFAULT_DEPOSIT_PERCENTAGE = 10.0;
+
+    /** @var list<string> */
+    private const GUIDELINES = [
+        'Please arrive at the meeting point 20 minutes before departure. The boat cannot wait for late guests.',
+        'Bring a valid photo ID, swimwear, a towel, sun protection and a light jacket for the return trip.',
+        'Children are welcome; child life jackets are on board. Please share their age in your special requests.',
+        'The skipper may adjust the route on the day based on wind, sea conditions and National Park rules.',
+        'The La Maddalena Archipelago is a National Park: please leave no litter and do not collect sand, shells or stones.',
+    ];
+
+    /** @var list<string> */
+    private const POLICY = [
+        'Free cancellation: cancel at least 24 hours before departure for a full refund of your online deposit.',
+        'Late cancellation or no-show: the online deposit is non-refundable.',
+        'Weather cancellation: if the provider cancels because of bad weather, MOLOFY helps with a refund or rebooking.',
+        'Cancellation or booking changes: please contact MOLOFY for support.',
+    ];
+
+    /**
+     * Create a catalog service that reuses departure seat and deposit settings.
+     */
+    public function __construct(
+        private readonly DepartureAvailabilityService $departureAvailability,
+        private readonly BoatDepositSettingService $depositSettings,
+    ) {}
+
+    /**
+     * List active experiences as card payloads for grids and featured sections.
+     *
+     * When $date is provided, only experiences with enough free seats on that
+     * local calendar day are returned.
+     *
+     * @return list<WebsiteExperienceCard>
+     */
+    public function listCards(?string $date = null, ?int $guests = null): array
+    {
+        $query = $this->publicExperiences()->with($this->cardRelations());
+
+        if ($date !== null) {
+            $matchingIds = $this->experienceIdsAvailableOn($date, max(1, $guests ?? 1));
+
+            if ($matchingIds === []) {
+                return [];
+            }
+
+            $query->whereIn('id', $matchingIds);
+        }
+
+        return $query
+            ->get()
+            ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Experience IDs that have an open departure with enough free seats on a local date.
+     *
+     * @return list<int>
+     */
+    private function experienceIdsAvailableOn(string $date, int $guestsNeeded): array
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return [];
+        }
+
+        $departures = BoatDeparture::query()
+            ->where('status', 'open')
+            ->where('departure_at', '>=', Carbon::parse($date.' 00:00:00', 'UTC')->subDay())
+            ->where('departure_at', '<=', Carbon::parse($date.' 23:59:59', 'UTC')->addDay())
+            ->whereIn('experience_id', $this->publicExperiences()->select('id'))
+            ->with('boat:id,timezone')
+            ->get(['id', 'experience_id', 'boat_id', 'departure_at']);
+
+        if ($departures->isEmpty()) {
+            return [];
+        }
+
+        /** @var list<int> $ids */
+        $ids = $departures->modelKeys();
+        $remainingById = $this->departureAvailability->remainingSeats($ids);
+        $matching = [];
+
+        foreach ($departures as $departure) {
+            $timezone = (string) ($departure->boat?->timezone ?: config('app.timezone'));
+
+            if ($departure->departure_at->copy()->setTimezone($timezone)->toDateString() !== $date) {
+                continue;
+            }
+
+            if ((int) ($remainingById[$departure->id] ?? 0) >= $guestsNeeded) {
+                $matching[(int) $departure->experience_id] = true;
+            }
+        }
+
+        return array_keys($matching);
+    }
+
+    /**
+     * Global online deposit percentage for marketing copy on the public site.
+     */
+    public function publicDepositPercentage(): float
+    {
+        $setting = $this->depositSettings->findActive(null, null);
+
+        if (
+            $setting !== null
+            && $setting->rule_type === 'percentage'
+            && $setting->percentage !== null
+        ) {
+            return (float) $setting->percentage;
+        }
+
+        return self::DEFAULT_DEPOSIT_PERCENTAGE;
+    }
+
+    /**
+     * Related experience cards excluding the current experience.
+     *
+     * @return list<WebsiteExperienceCard>
+     */
+    public function relatedCards(int $excludeId): array
+    {
+        return $this->publicExperiences()
+            ->whereKeyNot($excludeId)
+            ->with($this->cardRelations())
+            ->limit(3)
+            ->get()
+            ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Load one public experience detail by slug, or null when missing.
+     *
+     * @return WebsiteExperienceDetail|null
+     */
+    public function findDetailBySlug(string $slug): ?array
+    {
+        $experience = $this->publicExperiences()
+            ->where('slug', $slug)
+            ->with($this->detailRelations())
+            ->first();
+
+        return $experience === null ? null : $this->toDetail($experience);
+    }
+
+    /**
+     * Departure availability keyed by local Y-m-d for the next year.
+     *
+     * @return array<string, WebsiteAvailabilityDay>
+     */
+    public function availabilityBySlug(string $slug): array
+    {
+        $experience = $this->publicExperiences()
+            ->where('slug', $slug)
+            ->with('boat:id,timezone')
+            ->first();
+
+        if ($experience === null || $experience->boat === null) {
+            return [];
+        }
+
+        $timezone = (string) ($experience->boat->timezone ?: config('app.timezone'));
+        $from = now($timezone)->startOfDay();
+        $to = $from->copy()->addMonths(self::AVAILABILITY_WINDOW_MONTHS);
+
+        $departures = BoatDeparture::query()
+            ->where('experience_id', $experience->id)
+            ->where('status', 'open')
+            ->where('departure_at', '>=', $from->copy()->utc())
+            ->where('departure_at', '<', $to->copy()->utc())
+            ->orderBy('departure_at')
+            ->get(['id', 'departure_at', 'seat_limit', 'status']);
+
+        if ($departures->isEmpty()) {
+            return [];
+        }
+
+        /** @var list<int> $ids */
+        $ids = $departures->map(fn (BoatDeparture $departure): int => (int) $departure->id)->all();
+        $remainingById = $this->departureAvailability->remainingSeats($ids);
+
+        $availability = [];
+
+        foreach ($departures as $departure) {
+            $date = $departure->departure_at->copy()->setTimezone($timezone)->toDateString();
+            $free = (int) ($remainingById[$departure->id] ?? 0);
+            $status = $this->publicAvailabilityStatus($free);
+
+            if (! isset($availability[$date]) || $free > $availability[$date]['free']) {
+                $availability[$date] = [
+                    'free' => $free,
+                    'status' => $status,
+                ];
+            }
+        }
+
+        return $availability;
+    }
+
+    /**
+     * Base query for experiences shown on the public website.
+     *
+     * @return Builder<BoatExperience>
+     */
+    private function publicExperiences(): Builder
+    {
+        return BoatExperience::query()
+            ->active()
+            ->whereHas('boat', fn (Builder $query) => $query->active())
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * Eager-load relations needed to build experience cards.
+     *
+     * @return array<string, mixed>
+     */
+    private function cardRelations(): array
+    {
+        return [
+            'boat.boatType',
+            'boat.images' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('sort_order'),
+            'images' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('sort_order'),
+            'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+        ];
+    }
+
+    /**
+     * Eager-load relations needed to build experience detail pages.
+     *
+     * @return array<string, mixed>
+     */
+    private function detailRelations(): array
+    {
+        return [
+            'boat.boatType',
+            'boat.amenities' => fn ($query) => $query->where('is_active', true),
+            'boat.images' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('sort_order'),
+            'experienceType',
+            'images' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('sort_order'),
+            'includedItems',
+            'bringItems',
+            'itineraries',
+            'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+        ];
+    }
+
+    /**
+     * Map an experience to the card payload used by grids and featured lists.
+     *
+     * @return WebsiteExperienceCard
+     */
+    private function toCard(BoatExperience $experience): array
+    {
+        $boat = $experience->boat;
+        $adult = $this->categoryByCode($experience, 'adult')
+            ?? $experience->categories->first();
+        $vesselCode = (string) ($boat?->boatType?->code ?? '');
+        $gallery = $this->galleryUrls($experience);
+
+        return [
+            'id' => $experience->id,
+            'slug' => (string) $experience->slug,
+            'title' => (string) $experience->title,
+            'location' => (string) ($boat?->home_port ?? ''),
+            'description' => (string) $experience->short_description,
+            'image' => $gallery[0] ?? '',
+            'duration' => $this->formatDuration((int) $experience->duration_minutes),
+            'capacity' => $this->formatCapacity($boat, $experience),
+            'vessel' => (string) ($boat?->boatType?->name ?? ''),
+            'vesselIcon' => $this->vesselIcon($vesselCode),
+            'priceFrom' => $this->formatMoney(
+                $adult === null ? null : (string) $adult->base_price,
+            ),
+        ];
+    }
+
+    /**
+     * Map an experience to the detail payload used by show and booking pages.
+     *
+     * @return WebsiteExperienceDetail
+     */
+    private function toDetail(BoatExperience $experience): array
+    {
+        $boat = $experience->boat;
+        $adult = $this->categoryByCode($experience, 'adult')
+            ?? $experience->categories->first();
+        $child = $this->categoryByCode($experience, 'child');
+        $adultPrice = $adult === null ? null : (string) $adult->base_price;
+        $childPrice = $child === null ? $adultPrice : (string) $child->base_price;
+        $start = $this->formatClock($experience->default_departure_time);
+        $end = $this->formatClock($experience->default_return_time);
+        $duration = $this->formatDuration((int) $experience->duration_minutes);
+        $languages = $this->languages($boat);
+        $gallery = $this->galleryUrls($experience);
+        $description = $this->paragraphs((string) $experience->description);
+        $requirements = $this->paragraphs((string) ($experience->participation_requirements ?? ''));
+
+        return [
+            'id' => $experience->id,
+            'slug' => (string) $experience->slug,
+            'name' => (string) $experience->title,
+            'headline' => (string) $experience->short_description,
+            'typeLabel' => (string) ($experience->experienceType?->name ?? ''),
+            'vessel' => (string) ($boat?->boatType?->name ?? ''),
+            'location' => (string) ($boat?->home_port ?? ''),
+            'departure' => (string) ($boat?->general_departure_area ?? $boat?->home_port ?? ''),
+            'capacity' => (int) ($boat?->max_capacity ?? $experience->max_tickets ?? 0),
+            'priceAdult' => $this->formatMoney($adultPrice),
+            'priceChild' => $this->formatMoney($childPrice),
+            'adultLabel' => $this->categoryName($adult, 'Adults'),
+            'childLabel' => $this->categoryName($child, 'Children'),
+            'adultAgeRange' => $this->categoryAgeRange($adult),
+            'childAgeRange' => $this->categoryAgeRange($child),
+            'languages' => $languages,
+            'included' => $experience->includedItems
+                ->map(fn ($item): string => (string) $item->title)
+                ->values()
+                ->all(),
+            'bring' => $experience->bringItems
+                ->map(fn ($item): string => (string) $item->title)
+                ->values()
+                ->all(),
+            'itinerary' => $experience->itineraries
+                ->map(fn ($item): string => (string) $item->title)
+                ->values()
+                ->all(),
+            'requirements' => $requirements,
+            'gallery' => $gallery,
+            'intro' => (string) $experience->short_description,
+            'description' => $description === [] ? [(string) $experience->description] : $description,
+            'specs' => $this->specs($experience, $boat, $start, $end, $duration, $languages),
+            'amenities' => $this->amenities($boat),
+            'time' => $start !== '' && $end !== '' ? "{$start} – {$end}" : ($start !== '' ? $start : ''),
+            'duration' => $duration,
+            'guidelines' => self::GUIDELINES,
+            'policy' => self::POLICY,
+            'deposit' => $this->depositFor($experience),
+        ];
+    }
+
+    /**
+     * Resolve the public deposit rule for an experience (experience → boat → global).
+     *
+     * @return WebsiteDeposit
+     */
+    private function depositFor(BoatExperience $experience): array
+    {
+        $setting = $this->depositSettings->resolveForBooking(
+            $experience->boat_id,
+            $experience->id,
+        );
+
+        if ($setting === null) {
+            return [
+                'rule_type' => 'percentage',
+                'percentage' => self::DEFAULT_DEPOSIT_PERCENTAGE,
+                'fixed_amount' => null,
+            ];
+        }
+
+        return [
+            'rule_type' => (string) $setting->rule_type,
+            'percentage' => $setting->percentage !== null ? (float) $setting->percentage : null,
+            'fixed_amount' => $setting->fixed_amount !== null ? (float) $setting->fixed_amount : null,
+        ];
+    }
+
+    /**
+     * Map the boat's active amenities into website amenity payloads.
+     *
+     * @return list<WebsiteBoatAmenity>
+     */
+    private function amenities(?Boat $boat): array
+    {
+        if ($boat === null) {
+            return [];
+        }
+
+        return $boat->amenities
+            ->map(fn (BoatAmenityCatalog $amenity): array => [
+                'icon' => (string) ($amenity->icon ?: 'check'),
+                'label' => (string) $amenity->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Build the key/value specs block shown on the experience detail page.
+     *
+     * @param  list<string>  $languages
+     * @return array<string, string>
+     */
+    private function specs(
+        BoatExperience $experience,
+        ?Boat $boat,
+        string $start,
+        string $end,
+        string $duration,
+        array $languages,
+    ): array {
+        $specs = [
+            'Boat type' => (string) ($boat?->boatType?->name ?? ''),
+            'Duration' => $duration,
+        ];
+
+        if ($start !== '') {
+            $specs['Departure time'] = $start;
+        }
+
+        if ($end !== '') {
+            $specs['Return time'] = $end;
+        }
+
+        if ($boat?->skipper_included !== null) {
+            $specs['Skipper included'] = $boat->skipper_included ? 'Yes' : 'No';
+        }
+
+        $departure = (string) ($boat?->general_departure_area ?? $boat?->home_port ?? '');
+        if ($departure !== '') {
+            $specs['Departure'] = $departure;
+        }
+
+        if ($languages !== []) {
+            $specs['Languages'] = implode(', ', $languages);
+        }
+
+        if ($boat?->length_meters !== null) {
+            $specs['Length'] = rtrim(rtrim(number_format((float) $boat->length_meters, 2, '.', ''), '0'), '.').' m';
+        }
+
+        if ($boat?->cabin_count !== null) {
+            $specs['Cabins'] = (string) $boat->cabin_count;
+        }
+
+        return array_filter($specs, fn (string $value): bool => $value !== '');
+    }
+
+    /**
+     * Find an active ticket category by code.
+     */
+    private function categoryByCode(
+        BoatExperience $experience,
+        string $code,
+    ): ?BoatExperienceCategory {
+        /** @var BoatExperienceCategory|null $category */
+        $category = $experience->categories->firstWhere('code', $code);
+
+        return $category;
+    }
+
+    /**
+     * Resolve a category display name with a fallback when missing.
+     */
+    private function categoryName(?BoatExperienceCategory $category, string $fallback): string
+    {
+        $name = trim((string) ($category?->name ?? ''));
+
+        return $name !== '' ? $name : $fallback;
+    }
+
+    /**
+     * Format the age range label for a ticket category from min_age / max_age.
+     */
+    private function categoryAgeRange(?BoatExperienceCategory $category): ?string
+    {
+        if ($category === null) {
+            return null;
+        }
+
+        $min = $category->min_age;
+        $max = $category->max_age;
+
+        if ($min !== null && $max !== null) {
+            return $min.'–'.$max;
+        }
+
+        if ($min !== null) {
+            return $min.'+';
+        }
+
+        if ($max !== null) {
+            return 'up to '.$max;
+        }
+
+        return null;
+    }
+
+    /**
+     * Collect public experience image URLs, falling back to public boat images.
+     *
+     * @return list<string>
+     */
+    private function galleryUrls(BoatExperience $experience): array
+    {
+        $experienceImages = $experience->images
+            ->map(fn (BoatExperienceImage $image): string => $this->storageUrl((string) $image->file_path))
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($experienceImages !== []) {
+            return $experienceImages;
+        }
+
+        return $experience->boat?->images
+            ->map(fn (BoatImage $image): string => $this->storageUrl((string) $image->file_path))
+            ->filter()
+            ->values()
+            ->all() ?? [];
+    }
+
+    /**
+     * Turn a stored file path into a browser URL, leaving absolute paths unchanged.
+     */
+    private function storageUrl(string $path): string
+    {
+        if ($path === '') {
+            return '';
+        }
+
+        if (Str::startsWith($path, ['http://', 'https://', '/'])) {
+            return $path;
+        }
+
+        return Storage::disk('public')->url($path);
+    }
+
+    /**
+     * Format a duration in minutes as a short human-readable label.
+     */
+    private function formatDuration(int $minutes): string
+    {
+        if ($minutes <= 0) {
+            return '';
+        }
+
+        if ($minutes % 60 === 0) {
+            $hours = intdiv($minutes, 60);
+
+            return $hours === 1 ? '1 hour' : "{$hours} hours";
+        }
+
+        $hours = intdiv($minutes, 60);
+        $remainder = $minutes % 60;
+
+        if ($hours === 0) {
+            return "{$remainder} minutes";
+        }
+
+        $hourLabel = $hours === 1 ? '1 hour' : "{$hours} hours";
+
+        return "{$hourLabel} {$remainder} minutes";
+    }
+
+    /**
+     * Format guest capacity for experience cards.
+     */
+    private function formatCapacity(?Boat $boat, BoatExperience $experience): string
+    {
+        $capacity = (int) ($boat?->max_capacity ?? $experience->max_tickets ?? 0);
+
+        return $capacity > 0 ? "Up to {$capacity} guests" : '';
+    }
+
+    /**
+     * Format a decimal amount as a euro display string.
+     */
+    private function formatMoney(?string $amount): string
+    {
+        if ($amount === null || $amount === '') {
+            return '';
+        }
+
+        $number = number_format((float) $amount, 0, '.', '');
+
+        return '€'.$number;
+    }
+
+    /**
+     * Format a time value as HH:mm, or an empty string when invalid.
+     */
+    private function formatClock(mixed $time): string
+    {
+        if ($time === null || $time === '') {
+            return '';
+        }
+
+        try {
+            return Carbon::parse((string) $time)->format('H:i');
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /**
+     * Normalize onboard language codes to uppercase labels.
+     *
+     * @return list<string>
+     */
+    private function languages(?Boat $boat): array
+    {
+        $languages = $boat?->onboard_languages;
+
+        if (! is_array($languages)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            fn (mixed $language): string => Str::upper((string) $language),
+            $languages,
+        ));
+    }
+
+    /**
+     * Split multi-paragraph text into trimmed non-empty paragraphs.
+     *
+     * @return list<string>
+     */
+    private function paragraphs(string $text): array
+    {
+        $parts = preg_split('/\R{2,}/', trim($text)) ?: [];
+
+        return array_values(array_filter(array_map('trim', $parts), fn (string $part): bool => $part !== ''));
+    }
+
+    /**
+     * Map a boat type code to the website vessel icon name.
+     */
+    private function vesselIcon(string $code): string
+    {
+        return match ($code) {
+            'sailing' => 'sailboat',
+            default => 'ship',
+        };
+    }
+
+    /**
+     * Map remaining seats to the public calendar status label.
+     */
+    private function publicAvailabilityStatus(int $free): string
+    {
+        if ($free <= 0) {
+            return 'full';
+        }
+
+        if ($free <= self::FEW_PLACES_THRESHOLD) {
+            return 'few';
+        }
+
+        return 'available';
+    }
+}

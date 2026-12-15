@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BoatDetail } from '@/website/data/boats';
+import type { WebsiteExperienceDetail } from '@/types';
+import { depositLabel } from '@/website/utils/bookingPrice';
 
 defineProps<{
-    boat: BoatDetail;
+    boat: WebsiteExperienceDetail;
 }>();
 
 const descriptionOpen = ref(false);
@@ -21,9 +22,6 @@ function toggleDescription(): void {
             <p class="detail-loc">
                 <i class="icon-map-pin" aria-hidden="true"></i>
                 {{ boat.departure }}
-            </p>
-            <p v-if="boat.isNew" class="detail-meta">
-                <span>New at MOLOFY</span>
             </p>
         </header>
 
@@ -163,8 +161,18 @@ function toggleDescription(): void {
                         <tr>
                             <th scope="col">Time</th>
                             <th scope="col">Duration</th>
-                            <th scope="col">Adults (9–99)</th>
-                            <th scope="col">Children (2–8)</th>
+                            <th scope="col">
+                                {{ boat.adultLabel || 'Adults'
+                                }}<span v-if="boat.adultAgeRange">
+                                    ({{ boat.adultAgeRange }})</span
+                                >
+                            </th>
+                            <th scope="col">
+                                {{ boat.childLabel || 'Children'
+                                }}<span v-if="boat.childAgeRange">
+                                    ({{ boat.childAgeRange }})</span
+                                >
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -173,11 +181,25 @@ function toggleDescription(): void {
                             <td>{{ boat.duration }}</td>
                             <td>
                                 <strong>{{ boat.priceAdult }}</strong>
-                                <span class="muted"> per adult</span>
+                                <span class="muted">
+                                    per
+                                    {{
+                                        (
+                                            boat.adultLabel || 'adult'
+                                        ).toLowerCase()
+                                    }}
+                                </span>
                             </td>
                             <td>
                                 {{ boat.priceChild }}
-                                <span class="muted"> per child</span>
+                                <span class="muted">
+                                    per
+                                    {{
+                                        (
+                                            boat.childLabel || 'child'
+                                        ).toLowerCase()
+                                    }}
+                                </span>
                             </td>
                         </tr>
                     </tbody>
@@ -185,10 +207,10 @@ function toggleDescription(): void {
             </div>
             <p class="note">
                 <i class="icon-info" aria-hidden="true"></i>
-                Pay a 10% deposit online to secure your booking, and settle the
-                remainder with the provider before boarding. Prices are seasonal
-                and may change from month to month – the final price is shown at
-                booking, with no extras.
+                Pay a {{ depositLabel(boat.deposit) }} deposit online to secure
+                your booking, and settle the remainder with the provider before
+                boarding. Prices are seasonal and may change from month to month
+                – the final price is shown at booking, with no extras.
             </p>
         </section>
 
