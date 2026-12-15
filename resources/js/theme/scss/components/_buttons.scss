@@ -220,7 +220,7 @@ html[data-bs-theme='dark'] {
     }
 }
 
-.btn-brand {
+.btn-primary {
     --#{$prefix}btn-bg: #d4a63c;
     --#{$prefix}btn-border-color: #d4a63c;
     --#{$prefix}btn-hover-bg: #c99a2f;
@@ -230,4 +230,5 @@ html[data-bs-theme='dark'] {
     --#{$prefix}btn-color: #0c2340;
     --#{$prefix}btn-hover-color: #0c2340;
     --#{$prefix}btn-active-color: #0c2340;
+    box-shadow: 0 2px 4px rgba(212, 166, 60, 0.45);
 }

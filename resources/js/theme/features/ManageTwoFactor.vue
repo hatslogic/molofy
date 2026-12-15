@@ -47,7 +47,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                 </p>
                 <BButton
                     v-if="hasSetupData"
-                    variant="brand"
+                    variant="primary"
                     @click="showSetupModal = true"
                 >
                     <Icon icon="shield-check-line" class="me-1" />
@@ -59,7 +59,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @success="showSetupModal = true"
                     #default="{ processing }"
                 >
-                    <BButton type="submit" variant="brand" :disabled="processing">
+                    <BButton type="submit" variant="primary" :disabled="processing">
                         {{ t('Enable 2FA') }}
                     </BButton>
                 </Form>
