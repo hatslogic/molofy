@@ -16,7 +16,7 @@ function getContainer(): HTMLElement {
     return container;
 }
 
-async function showToast(data: FlashToast): Promise<void> {
+export async function showToast(data: FlashToast): Promise<void> {
     if (typeof document === 'undefined') {
         return;
     }

@@ -18,14 +18,16 @@ class Controller extends BaseController
 
     /**
      * Flash a toast message and redirect to the given named route.
+     *
+     * @param  array<string, mixed>  $parameters
      */
-    protected function redirectWithToast(string $route, string $message, string $type = 'success'): RedirectResponse
+    protected function redirectWithToast(string $route, string $message, string $type = 'success', array $parameters = []): RedirectResponse
     {
         Inertia::flash('toast', [
             'type' => $type,
             'message' => $message,
         ]);
 
-        return to_route($route);
+        return to_route($route, $parameters);
     }
 }

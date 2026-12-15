@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
 import { BButton, BFormInput, BModal } from 'bootstrap-vue-next';
 import { watch } from 'vue';
 import ProviderBoatController from '@/actions/App/Modules/Provider/Http/Controllers/ProviderBoatController';
+import { useActionForm } from '@/composables/useActionForm';
 import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
 import type {
@@ -18,7 +18,7 @@ const open = defineModel<boolean>({ required: true });
 
 const { t } = useTranslations();
 
-const form = useForm<BoatEditFormData>({
+const { form, submitAction } = useActionForm<BoatEditFormData>({
     online_seat_limit: 0,
     experiences: [],
 });
@@ -56,28 +56,28 @@ const submit = (): void => {
         return;
     }
 
-    form.transform((data) => ({
-        online_seat_limit: data.online_seat_limit,
-        experiences: data.experiences.map((experience) => ({
-            id: experience.id,
-            default_departure_time: experience.default_departure_time || null,
-            default_return_time: experience.default_return_time || null,
-        })),
-    })).put(
-        ProviderBoatController.update.url({
+    submitAction({
+        method: 'put',
+        url: ProviderBoatController.update.url({
             provider: props.provider.id,
             boat: props.boat.id,
         }),
-        {
-            only: ['providers'],
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: () => {
-                open.value = false;
-                emit('saved');
-            },
+        transform: (data) => ({
+            online_seat_limit: data.online_seat_limit,
+            experiences: data.experiences.map((experience) => ({
+                id: experience.id,
+                default_departure_time:
+                    experience.default_departure_time || null,
+                default_return_time: experience.default_return_time || null,
+            })),
+        }),
+        only: ['providers'],
+        preserveState: true,
+        onSuccess: () => {
+            open.value = false;
+            emit('saved');
         },
-    );
+    });
 };
 </script>
 
