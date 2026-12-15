@@ -2,13 +2,13 @@
   <div class="sidenav-menu">
     <Link href="/" class="logo">
       <span class="logo logo-light">
-        <span class="logo-lg"><img src="/images/logo.png" alt="logo" /></span>
-        <span class="logo-sm"><img src="/images/logo-sm.png" alt="small logo" /></span>
+        <span class="logo-lg"><img src="/images/logo.png" alt="Molofy" width="160" height="40" decoding="async" /></span>
+        <span class="logo-sm"><img src="/images/logo-sm.png" alt="Molofy" width="60" height="60" decoding="async" /></span>
       </span>
 
       <span class="logo logo-dark">
-        <span class="logo-lg"><img src="/images/logo-black.png" alt="dark logo" /></span>
-        <span class="logo-sm"><img src="/images/logo-sm.png" alt="small logo" /></span>
+        <span class="logo-lg"><img src="/images/logo-black.png" alt="Molofy" width="160" height="40" decoding="async" /></span>
+        <span class="logo-sm"><img src="/images/logo-sm.png" alt="Molofy" width="60" height="60" decoding="async" /></span>
       </span>
     </Link>
 
