@@ -4,7 +4,7 @@
     <BRow>
       <BCol cols="4" v-for="option in themeOptions" :key="option.value">
         <div class="form-check card-radio">
-          <input class="form-check-input" type="radio" name="data-bs-theme" :id="`layout-color-${option.value}`" :value="option.value" :checked="layout.theme === option.value" @change="() => updateLayout({ theme: option.value })" />
+          <input class="form-check-input" type="radio" name="data-bs-theme" :id="`layout-color-${option.value}`" :value="option.value" :checked="layout.theme === option.value" @change="() => selectTheme(option.value)" />
           <label class="form-check-label p-0 w-100" :for="`layout-color-${option.value}`">
             <img :src="option.image" alt="layout-img" class="img-fluid" />
           </label>
@@ -35,4 +35,13 @@ const layoutStore = useLayout()
 
 const { layout } = storeToRefs(layoutStore)
 const { updateLayout } = layoutStore
+
+const selectTheme = (theme: string) => {
+  updateLayout({
+    theme,
+    ...(theme === 'dark'
+      ? { sidenavColor: 'dark', topbarColor: 'dark' }
+      : {}),
+  })
+}
 </script>
