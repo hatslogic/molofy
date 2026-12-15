@@ -139,6 +139,16 @@ const resetAll = (): void => {
                         </button>
                     </div>
 
+                    <BFormInput
+                        v-else-if="field.type === 'date'"
+                        :id="`filter-${field.key}`"
+                        :model-value="model[field.key] ?? ''"
+                        type="date"
+                        @update:model-value="
+                            (value) => update(field.key, String(value ?? ''))
+                        "
+                    />
+
                     <div
                         v-else-if="field.type === 'select'"
                         :class="{ 'app-search': Boolean(field.icon) }"
