@@ -4,15 +4,18 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Setting\Models\PlatformSetting;
 use App\Modules\Setting\Services\PlatformSettingService;
 use Carbon\Carbon;
+use Database\Seeders\PermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * Use English text and create a user to log in with before each test.
+ * Use English text, seed permissions, and create an authorized user.
  */
 beforeEach(function () {
     app()->setLocale('en');
+    $this->seed(PermissionSeeder::class);
     $this->user = User::factory()->create();
+    $this->user->givePermissionTo(['Settings View', 'Settings Edit']);
 });
 
 /**
@@ -63,6 +66,44 @@ test('guests cannot access booking lock settings', function () {
 
     expect(platformValue(PlatformSetting::BOOKING_CUTOFF_DAYS_BEFORE))->toBe(0)
         ->and(platformValue(PlatformSetting::BOOKING_CUTOFF_TIME))->toBe('00:00');
+});
+
+/**
+ * Users without Settings View or Settings Edit permissions receive 403.
+ */
+test('users without settings permissions are forbidden', function () {
+    seedBookingLock();
+
+    $unauthorized = User::factory()->create();
+
+    $this->actingAs($unauthorized)
+        ->get(route('booking-lock-settings.edit'))
+        ->assertForbidden();
+
+    $this->actingAs($unauthorized)
+        ->put(route('booking-lock-settings.update'), [
+            'lock_days_before' => 2,
+            'lock_time' => '12:00',
+            'timezone' => 'Europe/Rome',
+        ])
+        ->assertForbidden();
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('Settings View');
+
+    $this->actingAs($viewer)
+        ->get(route('booking-lock-settings.edit'))
+        ->assertOk();
+
+    $this->actingAs($viewer)
+        ->put(route('booking-lock-settings.update'), [
+            'lock_days_before' => 2,
+            'lock_time' => '12:00',
+            'timezone' => 'Europe/Rome',
+        ])
+        ->assertForbidden();
+
+    expect(platformValue(PlatformSetting::BOOKING_CUTOFF_DAYS_BEFORE))->toBe(0);
 });
 
 /**
