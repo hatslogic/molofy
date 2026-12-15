@@ -114,10 +114,6 @@ const filterFields = computed<FilterField[]>(() => [
     },
 ]);
 
-const isFiltered = computed(() =>
-    Object.values(filters.value).some((value) => value !== ''),
-);
-
 /**
  * Check whether the authenticated user has the given permission.
  */
@@ -133,7 +129,7 @@ const can = (permission: string): boolean =>
             :parent="t('Administration')"
         />
 
-        <BookingStats :stats="stats" :filtered="isFiltered" />
+        <BookingStats :stats="stats" />
 
         <FilterBar v-model="filters" :fields="filterFields" />
 

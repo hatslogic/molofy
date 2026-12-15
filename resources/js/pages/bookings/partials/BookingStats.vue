@@ -69,19 +69,5 @@ const cards = computed(() => [
                 </BCardBody>
             </BCard>
         </BCol>
-        <BCol sm="6" :lg="true">
-            <BCard no-body class="h-100 mb-0">
-                <BCardBody>
-                    <div class="text-muted fs-sm">{{ t('Search list') }}</div>
-                    <div class="fs-base fw-bold">
-                        {{
-                            filtered
-                                ? t('Filtered bookings')
-                                : t('All bookings')
-                        }}
-                    </div>
-                </BCardBody>
-            </BCard>
-        </BCol>
     </BRow>
 </template>

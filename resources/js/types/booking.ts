@@ -225,5 +225,4 @@ export type BookingStatusBadgeProps = {
 
 export type BookingStatsProps = {
     readonly stats?: BookingStats;
-    readonly filtered: boolean;
 };
