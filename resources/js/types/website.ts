@@ -18,7 +18,7 @@ export type WebsiteBoatAmenity = {
 };
 
 export type WebsiteDeposit = {
-    rule_type: 'percentage' | 'fixed_per_seat' | string;
+    rule_type: 'percentage' | 'fixed_per_seat';
     percentage: number | null;
     fixed_amount: number | null;
 };
@@ -58,7 +58,7 @@ export type WebsiteExperienceDetail = {
 
 export type WebsiteAvailabilityDay = {
     free: number;
-    status: 'past' | 'closed' | 'full' | 'few' | 'available' | string;
+    status: 'past' | 'closed' | 'full' | 'few' | 'available';
 };
 
 export type WebsiteAvailabilityMap = Record<string, WebsiteAvailabilityDay>;

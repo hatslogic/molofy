@@ -83,11 +83,12 @@ class WebsiteCatalogService
             $query->whereIn('id', $matchingIds);
         }
 
-        return $query
-            ->get()
-            ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
-            ->values()
-            ->all();
+        return array_values(
+            $query
+                ->get()
+                ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
+                ->all(),
+        );
     }
 
     /**
@@ -158,14 +159,15 @@ class WebsiteCatalogService
      */
     public function relatedCards(int $excludeId): array
     {
-        return $this->publicExperiences()
-            ->whereKeyNot($excludeId)
-            ->with($this->cardRelations())
-            ->limit(3)
-            ->get()
-            ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
-            ->values()
-            ->all();
+        return array_values(
+            $this->publicExperiences()
+                ->whereKeyNot($excludeId)
+                ->with($this->cardRelations())
+                ->limit(3)
+                ->get()
+                ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
+                ->all(),
+        );
     }
 
     /**
@@ -254,7 +256,7 @@ class WebsiteCatalogService
     /**
      * Eager-load relations needed to build experience cards.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, string|\Closure>
      */
     private function cardRelations(): array
     {
@@ -269,7 +271,7 @@ class WebsiteCatalogService
     /**
      * Eager-load relations needed to build experience detail pages.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, string|\Closure>
      */
     private function detailRelations(): array
     {
@@ -296,19 +298,19 @@ class WebsiteCatalogService
         $boat = $experience->boat;
         $adult = $this->categoryByCode($experience, 'adult')
             ?? $experience->categories->first();
-        $vesselCode = (string) ($boat?->boatType?->code ?? '');
+        $vesselCode = (string) ($boat->boatType->code ?? '');
         $gallery = $this->galleryUrls($experience);
 
         return [
-            'id' => $experience->id,
+            'id' => (int) $experience->id,
             'slug' => (string) $experience->slug,
             'title' => (string) $experience->title,
-            'location' => (string) ($boat?->home_port ?? ''),
+            'location' => (string) ($boat->home_port ?? ''),
             'description' => (string) $experience->short_description,
             'image' => $gallery[0] ?? '',
             'duration' => $this->formatDuration((int) $experience->duration_minutes),
             'capacity' => $this->formatCapacity($boat, $experience),
-            'vessel' => (string) ($boat?->boatType?->name ?? ''),
+            'vessel' => (string) ($boat->boatType->name ?? ''),
             'vesselIcon' => $this->vesselIcon($vesselCode),
             'priceFrom' => $this->formatMoney(
                 $adult === null ? null : (string) $adult->base_price,
@@ -338,15 +340,15 @@ class WebsiteCatalogService
         $requirements = $this->paragraphs((string) ($experience->participation_requirements ?? ''));
 
         return [
-            'id' => $experience->id,
+            'id' => (int) $experience->id,
             'slug' => (string) $experience->slug,
             'name' => (string) $experience->title,
             'headline' => (string) $experience->short_description,
-            'typeLabel' => (string) ($experience->experienceType?->name ?? ''),
-            'vessel' => (string) ($boat?->boatType?->name ?? ''),
-            'location' => (string) ($boat?->home_port ?? ''),
-            'departure' => (string) ($boat?->general_departure_area ?? $boat?->home_port ?? ''),
-            'capacity' => (int) ($boat?->max_capacity ?? $experience->max_tickets ?? 0),
+            'typeLabel' => (string) ($experience->experienceType->name ?? ''),
+            'vessel' => (string) ($boat->boatType->name ?? ''),
+            'location' => (string) ($boat->home_port ?? ''),
+            'departure' => (string) ($boat->general_departure_area ?? $boat->home_port ?? ''),
+            'capacity' => (int) ($boat->max_capacity ?? $experience->max_tickets ?? 0),
             'priceAdult' => $this->formatMoney($adultPrice),
             'priceChild' => $this->formatMoney($childPrice),
             'adultLabel' => $this->categoryName($adult, 'Adults'),
@@ -354,18 +356,21 @@ class WebsiteCatalogService
             'adultAgeRange' => $this->categoryAgeRange($adult),
             'childAgeRange' => $this->categoryAgeRange($child),
             'languages' => $languages,
-            'included' => $experience->includedItems
-                ->map(fn ($item): string => (string) $item->title)
-                ->values()
-                ->all(),
-            'bring' => $experience->bringItems
-                ->map(fn ($item): string => (string) $item->title)
-                ->values()
-                ->all(),
-            'itinerary' => $experience->itineraries
-                ->map(fn ($item): string => (string) $item->title)
-                ->values()
-                ->all(),
+            'included' => array_values(
+                $experience->includedItems
+                    ->map(fn ($item): string => (string) $item->title)
+                    ->all(),
+            ),
+            'bring' => array_values(
+                $experience->bringItems
+                    ->map(fn ($item): string => (string) $item->title)
+                    ->all(),
+            ),
+            'itinerary' => array_values(
+                $experience->itineraries
+                    ->map(fn ($item): string => (string) $item->title)
+                    ->all(),
+            ),
             'requirements' => $requirements,
             'gallery' => $gallery,
             'intro' => (string) $experience->short_description,
@@ -418,13 +423,14 @@ class WebsiteCatalogService
             return [];
         }
 
-        return $boat->amenities
-            ->map(fn (BoatAmenityCatalog $amenity): array => [
-                'icon' => (string) ($amenity->icon ?: 'check'),
-                'label' => (string) $amenity->name,
-            ])
-            ->values()
-            ->all();
+        return array_values(
+            $boat->amenities
+                ->map(fn (BoatAmenityCatalog $amenity): array => [
+                    'icon' => (string) ($amenity->icon ?: 'check'),
+                    'label' => (string) $amenity->name,
+                ])
+                ->all(),
+        );
     }
 
     /**
@@ -442,9 +448,30 @@ class WebsiteCatalogService
         array $languages,
     ): array {
         $specs = [
-            'Boat type' => (string) ($boat?->boatType?->name ?? ''),
+            'Boat type' => '',
             'Duration' => $duration,
         ];
+
+        if ($boat !== null) {
+            $specs['Boat type'] = (string) ($boat->boatType->name ?? '');
+
+            if ($boat->skipper_included !== null) {
+                $specs['Skipper included'] = $boat->skipper_included ? 'Yes' : 'No';
+            }
+
+            $departure = (string) ($boat->general_departure_area ?? $boat->home_port ?? '');
+            if ($departure !== '') {
+                $specs['Departure'] = $departure;
+            }
+
+            if ($boat->length_meters !== null) {
+                $specs['Length'] = rtrim(rtrim(number_format((float) $boat->length_meters, 2, '.', ''), '0'), '.').' m';
+            }
+
+            if ($boat->cabin_count !== null) {
+                $specs['Cabins'] = (string) $boat->cabin_count;
+            }
+        }
 
         if ($start !== '') {
             $specs['Departure time'] = $start;
@@ -454,25 +481,8 @@ class WebsiteCatalogService
             $specs['Return time'] = $end;
         }
 
-        if ($boat?->skipper_included !== null) {
-            $specs['Skipper included'] = $boat->skipper_included ? 'Yes' : 'No';
-        }
-
-        $departure = (string) ($boat?->general_departure_area ?? $boat?->home_port ?? '');
-        if ($departure !== '') {
-            $specs['Departure'] = $departure;
-        }
-
         if ($languages !== []) {
             $specs['Languages'] = implode(', ', $languages);
-        }
-
-        if ($boat?->length_meters !== null) {
-            $specs['Length'] = rtrim(rtrim(number_format((float) $boat->length_meters, 2, '.', ''), '0'), '.').' m';
-        }
-
-        if ($boat?->cabin_count !== null) {
-            $specs['Cabins'] = (string) $boat->cabin_count;
         }
 
         return array_filter($specs, fn (string $value): bool => $value !== '');
@@ -496,7 +506,11 @@ class WebsiteCatalogService
      */
     private function categoryName(?BoatExperienceCategory $category, string $fallback): string
     {
-        $name = trim((string) ($category?->name ?? ''));
+        if ($category === null) {
+            return $fallback;
+        }
+
+        $name = trim((string) $category->name);
 
         return $name !== '' ? $name : $fallback;
     }
@@ -535,21 +549,23 @@ class WebsiteCatalogService
      */
     private function galleryUrls(BoatExperience $experience): array
     {
-        $experienceImages = $experience->images
-            ->map(fn (BoatExperienceImage $image): string => $this->storageUrl((string) $image->file_path))
-            ->filter()
-            ->values()
-            ->all();
+        $experienceImages = array_values(
+            $experience->images
+                ->map(fn (BoatExperienceImage $image): string => $this->storageUrl((string) $image->file_path))
+                ->filter()
+                ->all(),
+        );
 
         if ($experienceImages !== []) {
             return $experienceImages;
         }
 
-        return $experience->boat?->images
-            ->map(fn (BoatImage $image): string => $this->storageUrl((string) $image->file_path))
-            ->filter()
-            ->values()
-            ->all() ?? [];
+        return array_values(
+            $experience->boat->images
+                ->map(fn (BoatImage $image): string => $this->storageUrl((string) $image->file_path))
+                ->filter()
+                ->all(),
+        );
     }
 
     /**
@@ -600,7 +616,7 @@ class WebsiteCatalogService
      */
     private function formatCapacity(?Boat $boat, BoatExperience $experience): string
     {
-        $capacity = (int) ($boat?->max_capacity ?? $experience->max_tickets ?? 0);
+        $capacity = (int) ($boat->max_capacity ?? $experience->max_tickets ?? 0);
 
         return $capacity > 0 ? "Up to {$capacity} guests" : '';
     }
@@ -642,7 +658,12 @@ class WebsiteCatalogService
      */
     private function languages(?Boat $boat): array
     {
-        $languages = $boat?->onboard_languages;
+        if ($boat === null) {
+            return [];
+        }
+
+        /** @var mixed $languages */
+        $languages = $boat->getAttribute('onboard_languages');
 
         if (! is_array($languages)) {
             return [];

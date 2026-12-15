@@ -55,8 +55,7 @@ export function draftFromProps(input: {
             : 0;
 
     const date =
-        typeof input.date === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(input.date)
+        typeof input.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.date)
             ? input.date
             : null;
 

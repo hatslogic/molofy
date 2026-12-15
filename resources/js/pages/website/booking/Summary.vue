@@ -302,7 +302,9 @@ const visitor = demoVisitor;
                                 </div>
                                 <div class="sum-row">
                                     <dt>
-                                        Online deposit ({{ price.depositLabel }})
+                                        Online deposit ({{
+                                            price.depositLabel
+                                        }})
                                     </dt>
                                     <dd>
                                         {{ formatMoney(price.deposit) }}

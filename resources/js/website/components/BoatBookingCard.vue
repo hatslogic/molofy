@@ -3,10 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AvailabilityCalendar from './AvailabilityCalendar.vue';
 import { create as bookingCreate } from '@/routes/booking';
-import type {
-    WebsiteAvailabilityMap,
-    WebsiteExperienceDetail,
-} from '@/types';
+import type { WebsiteAvailabilityMap, WebsiteExperienceDetail } from '@/types';
 import { getAvailability } from '@/website/utils/availability';
 import { bookingDraftUrlQuery } from '@/website/utils/bookingDraftQuery';
 import { depositLabel } from '@/website/utils/bookingPrice';
@@ -124,11 +121,7 @@ const selectedSummary = computed(() => {
             </p>
         </div>
 
-        <Link
-            :href="bookHref"
-            class="btn-gold btn-block btn-lg"
-            id="bookBtn"
-        >
+        <Link :href="bookHref" class="btn-gold btn-block btn-lg" id="bookBtn">
             Book this boat
             <i class="icon-arrow-right" aria-hidden="true"></i>
         </Link>

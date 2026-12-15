@@ -4,10 +4,7 @@ import { computed } from 'vue';
 import BoatGrid from './BoatGrid.vue';
 import SectionHead from './SectionHead.vue';
 import { index as boatsIndex } from '@/routes/boats';
-import type {
-    WebsiteBoatIndexFilters,
-    WebsiteExperienceCard,
-} from '@/types';
+import type { WebsiteBoatIndexFilters, WebsiteExperienceCard } from '@/types';
 
 const props = withDefaults(
     defineProps<{

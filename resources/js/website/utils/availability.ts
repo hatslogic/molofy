@@ -97,7 +97,11 @@ export function getAvailability(
 
     const free = Math.max(0, Math.min(day.free, capacity || day.free));
     const status = (day.status ||
-        (free <= 0 ? 'full' : free <= 3 ? 'few' : 'available')) as AvailabilityStatus;
+        (free <= 0
+            ? 'full'
+            : free <= 3
+              ? 'few'
+              : 'available')) as AvailabilityStatus;
 
     if (free <= 0) {
         return { status: 'full', free: 0 };

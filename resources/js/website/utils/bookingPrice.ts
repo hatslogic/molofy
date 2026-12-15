@@ -54,9 +54,10 @@ export function formatMoney(amount: number): string {
 /**
  * Resolve adult / child category display names from experience props.
  */
-export function categoryLabels(
-    boat?: Partial<CategoryLabels> | null,
-): { adultLabel: string; childLabel: string } {
+export function categoryLabels(boat?: Partial<CategoryLabels> | null): {
+    adultLabel: string;
+    childLabel: string;
+} {
     return {
         adultLabel: boat?.adultLabel?.trim() || 'Adults',
         childLabel: boat?.childLabel?.trim() || 'Children',
@@ -84,7 +85,10 @@ export function guestText(
  * Human-readable deposit label from a deposit setting.
  */
 export function depositLabel(deposit?: WebsiteDeposit | null): string {
-    if (deposit?.rule_type === 'fixed_per_seat' && deposit.fixed_amount != null) {
+    if (
+        deposit?.rule_type === 'fixed_per_seat' &&
+        deposit.fixed_amount != null
+    ) {
         return `${formatMoney(deposit.fixed_amount)} per guest`;
     }
 
@@ -148,7 +152,10 @@ function resolveDepositAmount(
     guests: number,
     deposit?: WebsiteDeposit | null,
 ): number {
-    if (deposit?.rule_type === 'fixed_per_seat' && deposit.fixed_amount != null) {
+    if (
+        deposit?.rule_type === 'fixed_per_seat' &&
+        deposit.fixed_amount != null
+    ) {
         return Math.max(0, guests) * deposit.fixed_amount;
     }
 
