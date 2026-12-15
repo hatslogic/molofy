@@ -70,7 +70,7 @@ const { t } = useTranslations();
 
                     <BButton
                         type="submit"
-                        variant="primary"
+                        variant="brand"
                         :disabled="processing"
                         data-test="update-password-button"
                     >

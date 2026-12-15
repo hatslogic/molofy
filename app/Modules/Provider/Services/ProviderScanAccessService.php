@@ -22,15 +22,17 @@ class ProviderScanAccessService
 
     /**
      * Issue a new scan link and PIN, invalidating the previous ones, then email them to the provider.
+     *
+     * @return bool Whether the credentials email was sent.
      */
-    public function regenerate(Provider $provider, User $user): void
+    public function regenerate(Provider $provider, User $user): bool
     {
         $link = $this->buildScanLink($provider->company_name);
         $pin = $this->generatePin();
 
         $this->providerRepository->renewScanAccess($provider, ['scan_link' => $link, 'pin_encrypted' => $pin], $user->id);
 
-        $this->sendCredentials($provider, $link, $pin);
+        return $this->sendCredentials($provider, $link, $pin);
     }
 
     /**
@@ -48,7 +50,7 @@ class ProviderScanAccessService
             ->explode('-')
             ->map(fn (string $word): string => Str::substr($word, 0, 1))
             ->take(5)
-            ->implode('') ?: '';
+            ->implode('') ?: 'op';
 
         do {
             $link = $base.'/'.$prefix.'-'.Str::lower(Str::random(6));
@@ -69,15 +71,21 @@ class ProviderScanAccessService
 
     /**
      * Email the new link and PIN to the provider; a delivery failure is logged but never undoes the renewal.
+     *
+     * @return bool Whether the email was sent.
      */
-    private function sendCredentials(Provider $provider, string $link, string $pin): void
+    private function sendCredentials(Provider $provider, string $link, string $pin): bool
     {
         try {
             Mail::to($provider->email)
                 ->locale($provider->preferred_language)
                 ->send(new ProviderScanAccessMail($provider->contact_person, $provider->company_name, $link, $pin));
+
+            return true;
         } catch (Throwable $exception) {
             report($exception);
+
+            return false;
         }
     }
 }

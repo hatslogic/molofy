@@ -1,22 +1,884 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
+import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
+import { demoVisitor } from '@/website/data/booking';
+import { getBoatDetail } from '@/website/data/boats';
+import { firstAvailableDate, toISODate } from '@/website/utils/availability';
+import {
+    boardingQrPng,
+    boardingQrSvg,
+    generateBookingReference,
+} from '@/website/utils/boardingQr';
+import {
+    calcPrice,
+    formatBookingDate,
+    formatBookingDateShort,
+    formatMoney,
+    guestText,
+    type BookingDraft,
+} from '@/website/utils/bookingPrice';
+
+const props = withDefaults(
+    defineProps<{
+        boat?: string | null;
+        reference?: string | null;
+    }>(),
+    {
+        boat: null,
+        reference: null,
+    },
+);
+
+const boat = computed(() =>
+    props.boat ? getBoatDetail(props.boat) : getBoatDetail(1),
+);
+
+const draft = computed<BookingDraft>(() => {
+    if (!boat.value) {
+        return { date: null, adults: 2, children: 0 };
+    }
+
+    return {
+        date: toISODate(firstAvailableDate(boat.value.id, boat.value.capacity)),
+        adults: 2,
+        children: 0,
+    };
+});
+
+const price = computed(() => {
+    if (!boat.value) {
+        return null;
+    }
+
+    return calcPrice(boat.value.priceAdult, boat.value.priceChild, draft.value);
+});
+
+const visitor = demoVisitor;
+
+const bookingReference = computed(() => {
+    if (props.reference) {
+        return props.reference;
+    }
+
+    if (draft.value.date) {
+        return generateBookingReference(draft.value.date);
+    }
+
+    return 'MLF-000000-DEMO0';
+});
+
+const boardingTime = computed(
+    () => boat.value?.time.split(/[–-]/)[0]?.trim() ?? '',
+);
+
+const leadGuest = computed(() => `${visitor.firstName} ${visitor.lastName}`);
+
+const qrPayload = computed(() => {
+    if (!boat.value || !price.value) {
+        return bookingReference.value;
+    }
+
+    return [
+        'MOLOFY BOARDING PASS (DEMO)',
+        `Booking reference: ${bookingReference.value}`,
+        `Boat: ${boat.value.name}`,
+        `Date and time: ${formatBookingDate(draft.value.date)}, ${boardingTime.value}`,
+        `Guests: ${guestText(draft.value)}`,
+        `Lead guest: ${leadGuest.value}`,
+    ].join('\n');
+});
+
+const qrTitle = computed(
+    () => `Boarding pass QR code for booking ${bookingReference.value}`,
+);
+
+const qrSvg = computed(() => boardingQrSvg(qrPayload.value, qrTitle.value));
+
+const copied = ref(false);
+
+const copyReference = async (): Promise<void> => {
+    try {
+        await navigator.clipboard.writeText(bookingReference.value);
+        copied.value = true;
+        window.setTimeout(() => {
+            copied.value = false;
+        }, 2000);
+    } catch {
+        copied.value = false;
+    }
+};
+
+const downloadQr = (): void => {
+    const href = boardingQrPng(qrPayload.value);
+    if (!href) {
+        return;
+    }
+
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = `molofy-boarding-${bookingReference.value}.png`;
+    link.click();
+};
+
+const printSummary = (): void => {
+    window.print();
+};
 </script>
 
 <template>
-    <div class="container py-4">
-        <Head title="Booking confirmed" />
+    <div class="flow-page">
+        <Head :title="`Booking ${bookingReference}`" />
 
-        <h1>Booking confirmed</h1>
+        <BookingFlowHero
+            title="Booking confirmed"
+            :back-href="home.url()"
+            back-label="Back to home"
+            :current-step="4"
+            :boat-slug="boat?.slug"
+        />
 
-        <div class="d-flex gap-2 mt-3">
-            <Link :href="home()" class="btn btn-outline-secondary"
-                >Back to home</Link
-            >
-            <Link :href="boatsIndex()" class="btn btn-warning"
-                >Book another experience</Link
-            >
+        <div class="container">
+            <template v-if="boat && price">
+                <section class="confirm-hero flow-card">
+                    <div class="confirm-icon" aria-hidden="true">
+                        <svg viewBox="0 0 52 52">
+                            <circle cx="26" cy="26" r="24" />
+                            <path d="M15 27l7 7 15-16" />
+                        </svg>
+                    </div>
+                    <span class="step-label">Booking confirmed</span>
+                    <h2 class="confirm-title">
+                        Thank you, {{ visitor.firstName }}! Your day on the
+                        water is booked.
+                    </h2>
+                    <p class="confirm-text">
+                        We have received your booking for
+                        <strong>{{ boat.name }}</strong> on
+                        <strong>{{ formatBookingDate(draft.date) }}</strong>. A
+                        confirmation would be sent to
+                        <strong>{{ visitor.email }}</strong>.
+                    </p>
+                    <div class="ref-box">
+                        <span>Booking reference</span>
+                        <strong id="refCode">{{ bookingReference }}</strong>
+                        <button
+                            id="copyRef"
+                            type="button"
+                            class="btn-light btn-sm"
+                            @click="copyReference"
+                        >
+                            <i class="icon-copy" aria-hidden="true"></i>
+                            {{ copied ? 'Copied' : 'Copy' }}
+                        </button>
+                    </div>
+                </section>
+
+                <section
+                    class="boarding-pass flow-card"
+                    aria-labelledby="passTitle"
+                >
+                    <div class="boarding-pass__qr" v-html="qrSvg"></div>
+                    <div class="boarding-pass__body">
+                        <span class="step-label">
+                            <i class="icon-scan" aria-hidden="true"></i>
+                            Boarding pass
+                        </span>
+                        <h3 id="passTitle">Show this QR code when you board</h3>
+                        <p class="muted">
+                            The crew scans it at the meeting point to check in
+                            your group. Save it on your phone or print this
+                            page.
+                        </p>
+                        <dl class="pass-list">
+                            <div>
+                                <dt>Reference</dt>
+                                <dd>{{ bookingReference }}</dd>
+                            </div>
+                            <div>
+                                <dt>Date</dt>
+                                <dd>
+                                    {{ formatBookingDateShort(draft.date) }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Boarding</dt>
+                                <dd>{{ boardingTime }}</dd>
+                            </div>
+                            <div>
+                                <dt>Guests</dt>
+                                <dd>{{ price.guests }}</dd>
+                            </div>
+                            <div>
+                                <dt>Lead guest</dt>
+                                <dd>{{ leadGuest }}</dd>
+                            </div>
+                        </dl>
+                        <button
+                            type="button"
+                            class="btn-gold btn-sm"
+                            @click="downloadQr"
+                        >
+                            <i class="icon-download" aria-hidden="true"></i>
+                            Download QR code
+                        </button>
+                    </div>
+                </section>
+
+                <div class="confirm-grid">
+                    <section class="flow-card review-card">
+                        <header class="review-head">
+                            <h3>
+                                <i class="icon-ship" aria-hidden="true"></i>
+                                Selected boat
+                            </h3>
+                        </header>
+                        <div class="review-boat">
+                            <img :src="boat.gallery[0]" :alt="boat.name" />
+                            <div>
+                                <span class="badge-navy">{{
+                                    boat.typeLabel
+                                }}</span>
+                                <h3>{{ boat.name }}</h3>
+                                <p>{{ boat.headline }}</p>
+                                <ul class="review-boat__meta">
+                                    <li>
+                                        <i
+                                            class="icon-map-pin"
+                                            aria-hidden="true"
+                                        ></i>
+                                        {{ boat.departure }}
+                                    </li>
+                                    <li>
+                                        <i
+                                            class="icon-ship"
+                                            aria-hidden="true"
+                                        ></i>
+                                        {{ boat.vessel }} · up to
+                                        {{ boat.capacity }} guests
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="flow-card review-card">
+                        <header class="review-head">
+                            <h3>
+                                <i class="icon-calendar" aria-hidden="true"></i>
+                                Booking details
+                            </h3>
+                        </header>
+                        <dl class="info-list">
+                            <div class="info-row">
+                                <dt>Date</dt>
+                                <dd>
+                                    <strong>{{
+                                        formatBookingDate(draft.date)
+                                    }}</strong>
+                                </dd>
+                            </div>
+                            <div class="info-row">
+                                <dt>Time</dt>
+                                <dd>
+                                    {{ boat.time }}
+                                    <span class="muted"
+                                        >({{ boat.duration }})</span
+                                    >
+                                </dd>
+                            </div>
+                            <div class="info-row">
+                                <dt>Guests</dt>
+                                <dd>
+                                    {{ guestText(draft) }}
+                                    <span class="muted"
+                                        >· {{ price.guests }} in total</span
+                                    >
+                                </dd>
+                            </div>
+                            <div class="info-row">
+                                <dt>Departure</dt>
+                                <dd>{{ boat.departure }}</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="flow-card review-card">
+                        <header class="review-head">
+                            <h3>
+                                <i class="icon-user" aria-hidden="true"></i>
+                                Contact details
+                            </h3>
+                        </header>
+                        <dl class="info-list">
+                            <div class="info-row">
+                                <dt>Name</dt>
+                                <dd>{{ leadGuest }}</dd>
+                            </div>
+                            <div class="info-row">
+                                <dt>Email</dt>
+                                <dd>{{ visitor.email }}</dd>
+                            </div>
+                            <div class="info-row">
+                                <dt>Phone</dt>
+                                <dd>{{ visitor.phone }}</dd>
+                            </div>
+                            <div class="info-row">
+                                <dt>Address</dt>
+                                <dd>
+                                    {{ visitor.street }},
+                                    {{ visitor.postalCity }},
+                                    {{ visitor.country }}
+                                </dd>
+                            </div>
+                            <div v-if="visitor.requests" class="info-row">
+                                <dt>Special requests</dt>
+                                <dd>{{ visitor.requests }}</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="flow-card review-card">
+                        <header class="review-head">
+                            <h3>
+                                <i class="icon-wallet" aria-hidden="true"></i>
+                                Price overview
+                            </h3>
+                        </header>
+                        <dl class="sum-lines">
+                            <div
+                                v-for="line in price.lines"
+                                :key="line.label"
+                                class="sum-row"
+                            >
+                                <dt>
+                                    {{ line.label }}
+                                    <small>{{ line.detail }}</small>
+                                </dt>
+                                <dd>{{ formatMoney(line.amount) }}</dd>
+                            </div>
+                        </dl>
+                        <dl class="sum-totals">
+                            <div class="sum-row sum-row--total">
+                                <dt>Booking total</dt>
+                                <dd>{{ formatMoney(price.total) }}</dd>
+                            </div>
+                            <div class="sum-row">
+                                <dt>Deposit (paid online)</dt>
+                                <dd>{{ formatMoney(price.deposit) }}</dd>
+                            </div>
+                            <div class="sum-row sum-row--due">
+                                <dt>Pay on site (cash or card)</dt>
+                                <dd>{{ formatMoney(price.onBoard) }}</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+
+                <section class="flow-card next-steps">
+                    <h3>What happens next?</h3>
+                    <ol>
+                        <li>
+                            <span>
+                                <i class="icon-mail" aria-hidden="true"></i>
+                            </span>
+                            <div>
+                                <strong>Check your inbox</strong>
+                                <p>
+                                    Your booking confirmation and meeting-point
+                                    details would arrive by email.
+                                </p>
+                            </div>
+                        </li>
+                        <li>
+                            <span>
+                                <i class="icon-map-pin" aria-hidden="true"></i>
+                            </span>
+                            <div>
+                                <strong>Arrive 20 minutes early</strong>
+                                <p>
+                                    The exact meeting point in
+                                    {{ boat.location }} is shared 24 hours
+                                    before departure. Be there before
+                                    {{ boardingTime }} and show your QR code to
+                                    board.
+                                </p>
+                            </div>
+                        </li>
+                        <li>
+                            <span>
+                                <i class="icon-wallet" aria-hidden="true"></i>
+                            </span>
+                            <div>
+                                <strong>Pay the rest on site</strong>
+                                <p>
+                                    {{ formatMoney(price.onBoard) }} in cash or
+                                    by card. Bring swimwear, a towel and sun
+                                    protection.
+                                </p>
+                            </div>
+                        </li>
+                    </ol>
+                </section>
+
+                <div class="confirm-actions">
+                    <Link :href="home()" class="btn-gold btn-lg">
+                        <i class="icon-arrow-left" aria-hidden="true"></i>
+                        Back to home
+                    </Link>
+                    <button
+                        type="button"
+                        class="btn-outline btn-lg"
+                        @click="printSummary"
+                    >
+                        <i class="icon-printer" aria-hidden="true"></i>
+                        Print overview
+                    </button>
+                    <Link :href="boatsIndex()" class="btn-ghost btn-lg">
+                        Book another experience
+                    </Link>
+                </div>
+            </template>
         </div>
     </div>
 </template>
+
+<style lang="scss">
+@use '../../../website/scss/variables' as *;
+
+.badge-navy {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: $radius-sm;
+    background: $navy;
+    color: $gold-300;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.confirm-hero {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 24px;
+    padding: 52px 40px 40px;
+    text-align: center;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 6px;
+        background: linear-gradient(90deg, $gold, $gold-300, $gold);
+    }
+
+    @media (max-width: $tablet-md) {
+        padding: 40px 22px 28px;
+    }
+}
+
+.confirm-icon {
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 20px;
+
+    svg {
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    circle {
+        stroke: #24924f;
+        stroke-width: 2.5;
+        fill: #e6f5ec;
+        stroke-dasharray: 151;
+        stroke-dashoffset: 151;
+        animation: draw-circle 0.7s $ease forwards;
+    }
+
+    path {
+        stroke: #24924f;
+        stroke-width: 3.5;
+        stroke-dasharray: 40;
+        stroke-dashoffset: 40;
+        animation: draw-check 0.45s 0.55s $ease forwards;
+    }
+}
+
+@keyframes draw-circle {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes draw-check {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.confirm-title {
+    max-width: 680px;
+    margin: 0 auto 14px;
+    font-family: $font-heading;
+    font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.4rem);
+    color: $ink;
+}
+
+.confirm-text {
+    max-width: 620px;
+    margin: 0 auto 26px;
+    font-size: $text-lead;
+    color: $text;
+}
+
+.ref-box {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 18px;
+    padding: 16px 18px 16px 24px;
+    border: 1.5px dashed $gold;
+    border-radius: $radius;
+    background: #f8efd9;
+
+    span {
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: $gold-600;
+        user-select: none;
+    }
+
+    strong {
+        font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+        font-size: $text-title-sm;
+        letter-spacing: 0.08em;
+        color: $navy;
+    }
+
+    @media (max-width: $mobile-md) {
+        padding: 14px 16px;
+    }
+}
+
+.boarding-pass.flow-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 40px;
+    margin-bottom: 24px;
+    padding: 32px 40px;
+    border: 0;
+    border-left: 6px solid $gold;
+    border-radius: 20px;
+    background: $navy;
+    box-shadow: $shadow;
+
+    .step-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: $gold-300;
+    }
+
+    h3 {
+        margin-bottom: 8px;
+        font-size: 1.45rem;
+        color: $white;
+    }
+
+    .muted {
+        margin-bottom: 20px;
+        color: rgba($white, 0.72);
+    }
+
+    .pass-list {
+        dt {
+            color: rgba($white, 0.65);
+        }
+
+        dd {
+            color: $white;
+        }
+    }
+
+    @media (max-width: $tablet-md) {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 24px;
+        padding: 28px 22px;
+        border-left: 0;
+        border-top: 6px solid $gold;
+        text-align: center;
+    }
+}
+
+.boarding-pass__qr {
+    padding: 12px;
+    border: 1px solid $line;
+    border-radius: $radius;
+    background: $white;
+}
+
+.boarding-pass__body {
+    @media (max-width: $tablet-md) {
+        width: 100%;
+    }
+}
+
+.qr-code {
+    display: block;
+    width: 220px;
+    height: 220px;
+}
+
+.pass-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 36px;
+    margin-bottom: 22px;
+    padding: 16px 0;
+    border-block: 1px dashed rgba($gold, 0.6);
+
+    dt {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba($white, 0.6);
+    }
+
+    dd {
+        margin: 2px 0 0;
+        font-weight: 600;
+        color: $white;
+        overflow-wrap: anywhere;
+    }
+
+    div:first-child dd {
+        white-space: nowrap;
+    }
+}
+
+.confirm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    margin-bottom: 24px;
+
+    .review-boat {
+        grid-template-columns: 1fr;
+        margin-top: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+
+        > img {
+            aspect-ratio: 16 / 9;
+        }
+    }
+
+    .sum-row--due dd {
+        color: $gold-600;
+        font-weight: 700;
+    }
+
+    @media (max-width: $tablet-lg) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.next-steps {
+    padding: 32px;
+    margin-bottom: 32px;
+
+    h3 {
+        margin-bottom: 22px;
+        font-family: $font-heading;
+        font-size: $text-title-sm;
+        color: $ink;
+    }
+
+    ol {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+
+    li > span {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: $navy;
+        color: $gold;
+    }
+
+    strong {
+        color: $ink;
+    }
+
+    p {
+        margin: 2px 0 0;
+        font-size: $text-sm;
+        color: $muted;
+    }
+
+    @media (max-width: $tablet-lg) {
+        ol {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+    }
+}
+
+.confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+
+    @media (max-width: $mobile-md) {
+        .btn-gold,
+        .btn-outline,
+        .btn-ghost {
+            width: 100%;
+        }
+    }
+}
+
+@media print {
+    @page {
+        margin: 8mm;
+    }
+
+    .site-top,
+    .site-footer,
+    .flow-back,
+    .stepper,
+    .confirm-actions,
+    #copyRef,
+    .boarding-pass .btn-gold,
+    .boarding-pass .btn-sm {
+        display: none !important;
+    }
+
+    body {
+        background: $white;
+        font-size: 12px;
+    }
+
+    .page-main {
+        padding-top: 0;
+    }
+
+    .flow-page {
+        padding-bottom: 0;
+        max-width: none;
+    }
+
+    .flow-page > .container,
+    .flow-hero > .container {
+        max-width: none !important;
+        width: 100% !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    .flow-hero {
+        background: none;
+        border: 0;
+        margin: 0;
+        padding: 0 0 12px;
+    }
+
+    .flow-title {
+        margin-bottom: 0;
+        font-size: 1.4rem;
+    }
+
+    .flow-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    .confirm-hero {
+        padding: 16px 20px;
+        margin-bottom: 12px;
+    }
+
+    .confirm-icon {
+        display: none;
+    }
+
+    .confirm-text {
+        margin-bottom: 14px;
+    }
+
+    .confirm-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px;
+    }
+
+    .boarding-pass {
+        grid-template-columns: auto minmax(0, 1fr) !important;
+        justify-items: stretch !important;
+        gap: 20px !important;
+        margin-bottom: 12px;
+        padding: 16px 20px !important;
+        border: 1px solid $line !important;
+        border-left: 6px solid $gold !important;
+        background: $white !important;
+        text-align: left !important;
+
+        * {
+            color: $navy !important;
+        }
+
+        .muted {
+            display: none;
+        }
+
+        h3 {
+            font-size: 1.15rem;
+        }
+    }
+
+    .qr-code {
+        width: 150px;
+        height: 150px;
+    }
+
+    .pass-list {
+        display: flex !important;
+        margin-bottom: 0;
+    }
+
+    .next-steps {
+        padding: 20px;
+        margin-bottom: 0;
+    }
+}
+</style>

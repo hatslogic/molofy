@@ -72,7 +72,7 @@ const { t } = useTranslations();
                             <div class="d-grid">
                                 <BButton
                                     type="submit"
-                                    variant="primary"
+                                    variant="brand"
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >

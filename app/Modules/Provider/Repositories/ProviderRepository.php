@@ -36,8 +36,7 @@ class ProviderRepository
         return $query
             ->orderBy('company_name')
             ->orderBy('id')
-            ->paginate(max(5, min(50, (int) ($filters['per_page'] ?? 10))))
-            ->withQueryString();
+            ->paginate(max(5, min(50, (int) ($filters['per_page'] ?? 10))));
     }
 
     /**

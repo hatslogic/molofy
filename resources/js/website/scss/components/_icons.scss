@@ -1,0 +1,96 @@
+@font-face {
+    font-family: 'molofy-icons';
+    src:
+        url('../../../../fonts/website/icons/molofy-icons.woff2')
+            format('woff2'),
+        url('../../../../fonts/website/icons/molofy-icons.woff') format('woff'),
+        url('../../../../fonts/website/icons/molofy-icons.ttf')
+            format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+[class^='icon-'],
+[class*=' icon-'] {
+    display: inline-block;
+    speak: never;
+    font-family: molofy-icons !important;
+    font-style: normal;
+    font-weight: normal !important;
+    font-variant: normal;
+    text-transform: none;
+    line-height: 1;
+    font-size: 18px;
+    vertical-align: -2px;
+    flex-shrink: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+$icons: (
+    'alert': '\e900',
+    'anchor': '\e901',
+    'arrow-left': '\e902',
+    'arrow-right': '\e903',
+    'badge-check': '\e904',
+    'calendar': '\e905',
+    'camera': '\e906',
+    'check': '\e907',
+    'check-circle': '\e908',
+    'chevron-down': '\e909',
+    'chevron-left': '\e90a',
+    'chevron-right': '\e90b',
+    'clock': '\e90c',
+    'close': '\e90d',
+    'cloud-sun': '\e90e',
+    'compass': '\e90f',
+    'copy': '\e910',
+    'download': '\e911',
+    'droplet': '\e912',
+    'edit': '\e913',
+    'expand': '\e914',
+    'facebook': '\e915',
+    'fish': '\e916',
+    'gauge': '\e917',
+    'globe': '\e918',
+    'grid': '\e919',
+    'headset': '\e91a',
+    'heart': '\e91b',
+    'info': '\e91c',
+    'instagram': '\e91d',
+    'life-buoy': '\e91e',
+    'mail': '\e91f',
+    'map-pin': '\e920',
+    'menu': '\e921',
+    'minus': '\e922',
+    'music': '\e923',
+    'phone': '\e924',
+    'plus': '\e925',
+    'printer': '\e926',
+    'refresh': '\e927',
+    'ruler': '\e928',
+    'sailboat': '\e929',
+    'scan': '\e92a',
+    'search': '\e92b',
+    'shield': '\e92c',
+    'ship': '\e92d',
+    'sparkles': '\e92e',
+    'star': '\e92f',
+    'sun': '\e930',
+    'tag': '\e931',
+    'umbrella': '\e932',
+    'user': '\e933',
+    'users': '\e934',
+    'utensils': '\e935',
+    'wallet': '\e936',
+    'waves': '\e937',
+    'wine': '\e938',
+    'youtube': '\e939',
+);
+
+@each $name, $code in $icons {
+    .icon-#{$name}:before {
+        content: $code;
+    }
+}

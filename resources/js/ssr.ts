@@ -1,7 +1,7 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import ThemeAppLayout from '@/theme/layouts/ThemeAppLayout.vue';
 import ThemeAuthLayout from '@/theme/layouts/ThemeAuthLayout.vue';
-import ThemeWebsiteLayout from '@/theme/layouts/ThemeWebsiteLayout.vue';
+import ThemeWebsiteLayout from '@/website/layouts/ThemeWebsiteLayout.vue';
 import { setupThemeApp } from '@/theme/bootstrap';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';

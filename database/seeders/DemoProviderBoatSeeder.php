@@ -90,7 +90,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'adult_price' => '100.00',
                     'child_price' => '60.00',
                 ],
-                'departures' => ['2027-06-15', '2027-07-06', '2027-08-10'],
+                'departures' => ['2026-12-13', '2026-12-20', '2027-06-15', '2027-07-06', '2027-08-10'],
             ],
             [
                 'code' => 'DEMO-COAST-CHARTER',
@@ -131,7 +131,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'adult_price' => '120.00',
                     'child_price' => '70.00',
                 ],
-                'departures' => ['2027-06-16', '2027-07-07', '2027-08-11'],
+                'departures' => ['2026-12-13', '2026-12-20', '2027-06-16', '2027-07-07', '2027-08-11'],
             ],
             [
                 'code' => 'DEMO-ISLAND-TRIPS',
@@ -172,7 +172,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'adult_price' => '150.00',
                     'child_price' => '90.00',
                 ],
-                'departures' => ['2027-06-18', '2027-07-09', '2027-08-13'],
+                'departures' => ['2026-12-13', '2026-12-20', '2027-06-18', '2027-07-09', '2027-08-13'],
             ],
         ];
     }

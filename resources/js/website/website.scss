@@ -1,0 +1,9 @@
+// Public website — Bootstrap + Molofy styles (no admin theme.scss).
+
+@use 'bootstrap/dist/css/bootstrap.min.css';
+@use 'scss/variables';
+@use 'scss/config/root';
+@use 'scss/components/base';
+@use 'scss/components/icons';
+@use 'scss/components/buttons';
+@use 'scss/components/sections';
