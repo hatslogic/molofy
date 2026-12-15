@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BButton, BModal } from 'bootstrap-vue-next';
 import { ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import type { Passkey } from '@/types/auth';
 
@@ -12,6 +13,7 @@ const emit = defineEmits<{
     remove: [id: number, onError: () => void];
 }>();
 
+const { t } = useTranslations();
 const isDeleting = ref(false);
 const showModal = ref(false);
 
@@ -37,9 +39,14 @@ const handleDelete = () => {
             <div>
                 <div class="fw-semibold">{{ passkey.name }}</div>
                 <div class="text-muted fs-sm">
-                    Added {{ passkey.created_at_diff }}
+                    {{ t('Added :time', { time: passkey.created_at_diff }) }}
                     <template v-if="passkey.last_used_at_diff">
-                        · Last used {{ passkey.last_used_at_diff }}
+                        ·
+                        {{
+                            t('Last used :time', {
+                                time: passkey.last_used_at_diff,
+                            })
+                        }}
                     </template>
                 </div>
             </div>
@@ -53,21 +60,30 @@ const handleDelete = () => {
             <Icon icon="delete-bin-line" />
         </BButton>
 
-        <BModal v-model="showModal" title="Remove passkey" ok-only>
+        <BModal
+            v-model="showModal"
+            title="Remove passkey"
+            ok-only
+            teleport-disabled
+        >
             <p>
-                Remove &quot;{{ passkey.name }}&quot;? You will no longer be able
-                to use it to sign in.
+                {{
+                    t(
+                        'Remove ":name"? You will no longer be able to use it to sign in.',
+                        { name: passkey.name },
+                    )
+                }}
             </p>
             <template #footer>
                 <BButton variant="light" @click="showModal = false">
-                    Cancel
+                    {{ t('Cancel') }}
                 </BButton>
                 <BButton
                     variant="danger"
                     :disabled="isDeleting"
                     @click="handleDelete"
                 >
-                    {{ isDeleting ? 'Removing...' : 'Remove passkey' }}
+                    {{ isDeleting ? t('Removing...') : t('Remove passkey') }}
                 </BButton>
             </template>
         </BModal>

@@ -10,6 +10,7 @@ import {
     BFormInput,
     BRow,
 } from 'bootstrap-vue-next';
+import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
 import AuthLogo from '@/theme/components/AuthLogo.vue';
 import { currentYear, META_DATA } from '@/theme/config/constants';
@@ -20,10 +21,12 @@ defineProps<{
     status?: string;
     canResetPassword: boolean;
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
-    <Head title="Log in" />
+    <Head :title="t('Log in')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -31,10 +34,13 @@ defineProps<{
                 <BCol cols="12" sm="8" md="6" xxl="4">
                     <div class="auth-brand text-center mb-4">
                         <AuthLogo />
-                        <h4 class="fw-bold mt-3">Welcome</h4>
+                        <h4 class="fw-bold mt-3">{{ t('Welcome') }}</h4>
                         <p class="text-muted w-lg-75 mx-auto">
-                            Let’s get you signed in. Enter your email and
-                            password to continue.
+                            {{
+                                t(
+                                    'Let’s get you signed in. Enter your email and password to continue.',
+                                )
+                            }}
                         </p>
                     </div>
 
@@ -50,7 +56,7 @@ defineProps<{
                         >
                             <div class="mb-3">
                                 <label for="email" class="form-label">
-                                    Email address
+                                    {{ t('Email address') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <BFormInput
@@ -69,7 +75,7 @@ defineProps<{
 
                             <div class="mb-3">
                                 <label for="password" class="form-label">
-                                    Password
+                                    {{ t('Password') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <BFormInput
@@ -93,7 +99,7 @@ defineProps<{
                                     name="remember"
                                     :tabindex="3"
                                 >
-                                    Keep me signed in
+                                    {{ t('Keep me signed in') }}
                                 </BFormCheckbox>
 
                                 <Link
@@ -102,7 +108,7 @@ defineProps<{
                                     class="text-decoration-underline link-offset-3 text-muted"
                                     :tabindex="5"
                                 >
-                                    Forgot Password?
+                                    {{ t('Forgot Password?') }}
                                 </Link>
                             </div>
 
@@ -115,7 +121,7 @@ defineProps<{
                                     :disabled="processing"
                                     data-test="login-button"
                                 >
-                                    Sign In
+                                    {{ t('Sign In') }}
                                 </BButton>
                             </div>
                         </Form>

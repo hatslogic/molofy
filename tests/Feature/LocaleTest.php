@@ -4,13 +4,13 @@ use App\Modules\Auth\Models\User;
 use Carbon\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('inertia shares german as default locale alongside supported locales and translations', function () {
+test('inertia shares german as default locale alongside supported locales', function () {
     $this->get(route('home'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('locale', 'de')
             ->has('locales', 3)
-            ->where('translations.Settings', 'Einstellungen')
+            ->missing('translations')
         );
 });
 
@@ -27,7 +27,6 @@ test('guests can switch locale to italian or english and it persists via session
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('locale', 'it')
-            ->where('translations.Settings', 'Impostazioni')
         );
 });
 
@@ -84,7 +83,6 @@ test('guests resolve locale from unencrypted cookie when no session locale is se
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('locale', 'en')
-            ->where('translations.Settings', 'Settings')
         );
 });
 

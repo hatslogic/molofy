@@ -2,7 +2,7 @@
   <li class="side-nav-item" :class="{ active: isOpen }">
     <button class="side-nav-link" :aria-expanded="isOpen" @click="toggleOpen">
       <span v-if="item.icon && isTopLevel" class="menu-icon"><Icon :icon="item.icon" /></span>
-      <span class="menu-text">{{ item.label }}</span>
+      <span class="menu-text">{{ t(item.label) }}</span>
       <span v-if="item.badge" :class="item.badge.className" class="badge">{{ item.badge.text }}</span>
       <span v-else class="menu-arrow"></span>
     </button>
@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3'
 import { computed, ref, watchEffect } from 'vue'
+import { useTranslations } from '@/composables/useTranslations'
 import Icon from '@/theme/components/wrappers/Icon.vue'
 import MenuItem from '@/theme/layouts/components/sidenav/components/MenuItem.vue'
 import type { MenuItemType } from '@/theme/types'
@@ -33,6 +34,7 @@ type PropsType = {
 
 const props = defineProps<PropsType>()
 
+const { t } = useTranslations()
 const route = usePage()
 const pathname = computed(() => route.url)
 const isTopLevel = computed(() => (props.level ?? 0) === 0)

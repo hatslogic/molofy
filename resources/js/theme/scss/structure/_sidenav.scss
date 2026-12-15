@@ -79,6 +79,17 @@
                 opacity: 0.5;
             }
 
+            &.active::before {
+                content: '';
+                position: absolute;
+                inset-inline-start: 0;
+                top: 7px;
+                bottom: 7px;
+                width: 3px;
+                background-color: #d4a63c;
+                border-radius: 0 3px 3px 0;
+            }
+
             &.special-menu {
                 background-color: var(--#{$prefix}primary) !important;
                 color: $white !important;
@@ -379,6 +390,10 @@ html[data-sidenav-size='condensed'] {
     .sidenav-user,
     .side-nav-title {
         display: none;
+    }
+
+    .side-nav-link.active::before {
+        display: block;
     }
 }
 

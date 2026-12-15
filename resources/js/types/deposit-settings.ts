@@ -1,6 +1,7 @@
 export type DepositTargetOption = {
     value: string;
     label: string;
+    labels?: Record<string, string>;
     group: string;
 };
 

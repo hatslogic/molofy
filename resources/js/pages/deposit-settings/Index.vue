@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import {
     BAlert,
     BButton,
@@ -20,7 +20,14 @@ import type { DepositSettingsPageProps } from '@/types/deposit-settings';
 
 const props = defineProps<DepositSettingsPageProps>();
 
-const { t } = useTranslations();
+const page = usePage();
+const { t, locale } = useTranslations();
+
+/**
+ * Check whether the authenticated user has the given permission.
+ */
+const can = (permission: string): boolean =>
+    page.props.auth.permissions.includes(permission);
 
 const initialSetting = props.settingsByTarget[props.selectedTarget];
 
@@ -54,16 +61,22 @@ const targetGroups = computed(() => {
     }[] = [];
 
     for (const target of props.targets) {
-        let group = groups.find((item) => item.label === target.group);
+        const groupLabel = t(target.group);
+        let group = groups.find((item) => item.label === groupLabel);
 
         if (!group) {
-            group = { label: target.group, options: [] };
+            group = { label: groupLabel, options: [] };
             groups.push(group);
         }
 
         group.options.push({
             value: target.value,
-            text: target.label,
+            text:
+                target.value === 'global'
+                    ? t(target.label)
+                    : (target.labels?.[locale.value] ??
+                      target.labels?.en ??
+                      target.label),
         });
     }
 
@@ -95,6 +108,10 @@ function onTargetChange(value: string): void {
 }
 
 function submit(): void {
+    if (!can('Settings Edit')) {
+        return;
+    }
+
     form.put(BoatDepositSettingController.update.url(), {
         preserveScroll: true,
         preserveState: true,
@@ -107,9 +124,7 @@ function submit(): void {
 <template>
     <PageBreadcrumb
         :title="t('Deposit Settings')"
-        :description="
-            t('Configure deposit calculation per boat or experience.')
-        "
+        :subtitle="t('Configure deposit calculation per boat or experience.')"
     />
 
     <BCard no-body class="rounded-4 shadow-sm deposit-settings-card">
@@ -216,6 +231,7 @@ function submit(): void {
                 </BAlert>
 
                 <BButton
+                    v-if="can('Settings Edit')"
                     type="submit"
                     class="w-100 btn-deposit-save"
                     :disabled="form.processing"

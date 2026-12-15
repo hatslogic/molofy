@@ -4,7 +4,7 @@
       <span v-if="item.icon && !isTopLevel" class="menu-icon">
         <Icon :icon="item.icon" />
       </span>
-      <span class="menu-text">{{ item.label }}</span>
+      <span class="menu-text">{{ t(item.label) }}</span>
       <span v-if="item.badge" :class="item.badge.className" class="badge">{{ item.badge.text }}</span>
     </Link>
   </li>
@@ -15,6 +15,7 @@ import { Link } from '@inertiajs/vue3'
 
 import { usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
+import { useTranslations } from '@/composables/useTranslations'
 import Icon from '@/theme/components/wrappers/Icon.vue'
 import type { MenuItemType } from '@/theme/types'
 
@@ -25,6 +26,7 @@ type PropsType = {
 
 const props = defineProps<PropsType>()
 
+const { t } = useTranslations()
 const route = usePage()
 const pathname = computed(() => route.url)
 

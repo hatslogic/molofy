@@ -9,28 +9,30 @@ import {
     BRow,
 } from 'bootstrap-vue-next';
 import { computed, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import AuthLogo from '@/theme/components/AuthLogo.vue';
 import InputError from '@/theme/components/InputError.vue';
 import { currentYear, META_DATA } from '@/theme/config/constants';
 import { store } from '@/routes/two-factor/login';
 import { login } from '@/routes';
 
+const { t } = useTranslations();
 const showRecoveryInput = ref(false);
 const code = ref('');
 
 const heading = computed(() =>
-    showRecoveryInput.value ? 'Recovery code' : 'Two-factor verification',
+    showRecoveryInput.value ? t('Recovery code') : t('Two-factor verification'),
 );
 
 const description = computed(() =>
     showRecoveryInput.value
-        ? 'Enter one of your emergency recovery codes.'
-        : 'Enter the 6-digit code from your authenticator app.',
+        ? t('Enter one of your emergency recovery codes.')
+        : t('Enter the 6-digit code from your authenticator app.'),
 );
 </script>
 
 <template>
-    <Head title="Two-factor authentication" />
+    <Head :title="t('Two-factor authentication')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -54,7 +56,7 @@ const description = computed(() =>
                         >
                             <input type="hidden" name="code" :value="code" />
                             <label class="form-label">
-                                Authentication code
+                                {{ t('Authentication code') }}
                                 <span class="text-danger">*</span>
                             </label>
                             <BFormInput
@@ -74,7 +76,7 @@ const description = computed(() =>
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >
-                                    Continue
+                                    {{ t('Continue') }}
                                 </BButton>
                             </div>
 
@@ -90,7 +92,7 @@ const description = computed(() =>
                                         }
                                     "
                                 >
-                                    Use a recovery code instead
+                                    {{ t('Use a recovery code instead') }}
                                 </button>
                             </p>
                         </Form>
@@ -101,7 +103,9 @@ const description = computed(() =>
                             reset-on-error
                             #default="{ errors, processing, clearErrors }"
                         >
-                            <label class="form-label">Recovery code</label>
+                            <label class="form-label">{{
+                                t('Recovery code')
+                            }}</label>
                             <BFormInput
                                 name="recovery_code"
                                 required
@@ -117,7 +121,7 @@ const description = computed(() =>
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >
-                                    Continue
+                                    {{ t('Continue') }}
                                 </BButton>
                             </div>
 
@@ -132,7 +136,7 @@ const description = computed(() =>
                                         }
                                     "
                                 >
-                                    Use authentication code
+                                    {{ t('Use authentication code') }}
                                 </button>
                             </p>
                         </Form>
@@ -142,7 +146,7 @@ const description = computed(() =>
                                 :href="login()"
                                 class="text-decoration-underline link-offset-3 fw-semibold"
                             >
-                                Back to sign in
+                                {{ t('Back to sign in') }}
                             </Link>
                         </p>
                     </BCard>

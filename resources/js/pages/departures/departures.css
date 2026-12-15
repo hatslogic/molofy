@@ -1,0 +1,33 @@
+.departures-page {
+    --departure-navy: #0b2447;
+    --departure-gold: #c4a04a;
+}
+
+.departure-title {
+    border-inline-start: 3px solid var(--departure-gold);
+    padding-inline-start: 0.75rem;
+}
+
+.departure-search {
+    width: 16rem;
+    max-width: 100%;
+}
+
+.departure-view-button {
+    color: var(--departure-gold);
+}
+
+.btn-departure-save {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--departure-gold);
+    --bs-btn-border-color: var(--departure-gold);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #b08f3e;
+    --bs-btn-hover-border-color: #b08f3e;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #9c7e35;
+    --bs-btn-active-border-color: #9c7e35;
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--departure-gold);
+    --bs-btn-disabled-border-color: var(--departure-gold);
+}

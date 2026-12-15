@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import {
     BAlert,
     BButton,
@@ -19,7 +19,14 @@ import type { CancellationSettingsPageProps } from '@/types/cancellation-setting
 
 const props = defineProps<CancellationSettingsPageProps>();
 
+const page = usePage();
 const { t } = useTranslations();
+
+/**
+ * Check whether the authenticated user has the given permission.
+ */
+const can = (permission: string): boolean =>
+    page.props.auth.permissions.includes(permission);
 
 const form = useForm({
     free_cancellation_hours: props.setting?.free_cancellation_hours ?? 24,
@@ -41,6 +48,10 @@ const rules = computed(() => [
 ]);
 
 function submit(): void {
+    if (!can('Settings Edit')) {
+        return;
+    }
+
     form.put(BoatCancellationSettingController.update.url(), {
         preserveScroll: true,
     });
@@ -50,7 +61,7 @@ function submit(): void {
 <template>
     <PageBreadcrumb
         :title="t('Cancellation Settings')"
-        :description="
+        :subtitle="
             t(
                 'Define the free cancellation window and default refund behaviour.',
             )
@@ -118,6 +129,7 @@ function submit(): void {
                 </BAlert>
 
                 <BButton
+                    v-if="can('Settings Edit')"
                     type="submit"
                     class="w-100 btn-cancellation-save"
                     :disabled="form.processing"

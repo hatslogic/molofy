@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { BCard, BCardBody, BCardHeader } from 'bootstrap-vue-next';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
+import { useTranslations } from '@/composables/useTranslations';
 import PasskeyItem from '@/theme/features/PasskeyItem.vue';
 import PasskeyRegister from '@/theme/features/PasskeyRegister.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
@@ -17,6 +18,8 @@ withDefaults(defineProps<Props>(), {
     passkeys: () => [],
 });
 
+const { t } = useTranslations();
+
 const handleDelete = (id: number, onError: () => void) => {
     router.delete(destroy.url(id), {
         preserveScroll: true,
@@ -28,9 +31,9 @@ const handleDelete = (id: number, onError: () => void) => {
 <template>
     <BCard v-if="canManagePasskeys" no-body class="rounded-4 mt-4">
         <BCardHeader class="border-0">
-            <h4 class="card-title mb-1">Passkeys</h4>
+            <h4 class="card-title mb-1">{{ t('Passkeys') }}</h4>
             <p class="text-muted mb-0 fs-sm">
-                Manage passkeys for passwordless sign-in
+                {{ t('Manage passkeys for passwordless sign-in') }}
             </p>
         </BCardHeader>
         <BCardBody class="pt-0">
@@ -45,8 +48,12 @@ const handleDelete = (id: number, onError: () => void) => {
 
             <div v-else class="text-center py-4 text-muted">
                 <Icon icon="key-2-line" class="fs-1 d-block mb-2 mx-auto" />
-                <p class="fw-semibold text-body mb-1">No passkeys yet</p>
-                <p class="fs-sm mb-0">Add a passkey to sign in without a password</p>
+                <p class="fw-semibold text-body mb-1">
+                    {{ t('No passkeys yet') }}
+                </p>
+                <p class="fs-sm mb-0">
+                    {{ t('Add a passkey to sign in without a password') }}
+                </p>
             </div>
 
             <div class="mt-3">

@@ -29,7 +29,15 @@
                 class="dropdown-item"
             >
                 <Icon icon="user-line" class="me-1 fs-lg align-middle" />
-                <span class="align-middle">Profile</span>
+                <span class="align-middle">{{ t('Profile') }}</span>
+            </Link>
+
+            <Link
+                :href="securityEdit.url()"
+                class="dropdown-item"
+            >
+                <Icon icon="shield-keyhole-line" class="me-1 fs-lg align-middle" />
+                <span class="align-middle">{{ t('Security') }}</span>
             </Link>
 
             <BDropdownDivider />
@@ -42,7 +50,7 @@
                 data-test="logout-button"
             >
                 <Icon icon="logout-box-line" class="me-1 fs-lg align-middle" />
-                <span class="align-middle">Log out</span>
+                <span class="align-middle">{{ t('Log out') }}</span>
             </Link>
         </BDropdown>
     </div>
@@ -52,11 +60,14 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { BDropdown, BDropdownDivider, BDropdownHeader } from 'bootstrap-vue-next';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import { logout } from '@/routes';
 import { edit as profileEdit } from '@/routes/profile';
+import { edit as securityEdit } from '@/routes/security';
 
 const page = usePage();
+const { t } = useTranslations();
 
 const user = computed(
     () => page.props.auth?.user as { name: string; email: string } | undefined,

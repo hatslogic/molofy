@@ -2,7 +2,10 @@
 import { usePasskeyRegister } from '@laravel/passkeys/vue';
 import { BButton, BFormInput } from 'bootstrap-vue-next';
 import { ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
+
+const { t } = useTranslations();
 
 const emit = defineEmits<{
     success: [];
@@ -54,7 +57,7 @@ const handleSubmit = async (event: Event) => {
 
 <template>
     <p v-if="!isSupported" class="text-muted mb-0">
-        Passkeys are not supported in this browser.
+        {{ t('Passkeys are not supported in this browser.') }}
     </p>
 
     <BButton
@@ -62,20 +65,22 @@ const handleSubmit = async (event: Event) => {
         variant="outline-primary"
         @click="showForm = true"
     >
-        Add passkey
+        {{ t('Add passkey') }}
     </BButton>
 
     <form v-else class="border rounded-4 p-3" @submit="handleSubmit">
-        <label for="passkey-name" class="form-label">Passkey name</label>
+        <label for="passkey-name" class="form-label">{{
+            t('Passkey name')
+        }}</label>
         <BFormInput
             id="passkey-name"
             v-model="name"
             v-focus
-            placeholder="e.g., MacBook Pro, iPhone"
+            :placeholder="t('e.g., MacBook Pro, iPhone')"
             class="mb-2"
         />
         <p class="text-muted fs-sm mb-3">
-            A name helps you identify this passkey later.
+            {{ t('A name helps you identify this passkey later.') }}
         </p>
 
         <InputError v-if="error" :message="error" class="mb-2" />
@@ -86,7 +91,7 @@ const handleSubmit = async (event: Event) => {
                 variant="primary"
                 :disabled="isLoading || !name.trim()"
             >
-                {{ isLoading ? 'Registering...' : 'Register passkey' }}
+                {{ isLoading ? t('Registering...') : t('Register passkey') }}
             </BButton>
             <BButton
                 type="button"
@@ -96,7 +101,7 @@ const handleSubmit = async (event: Event) => {
                     name = '';
                 "
             >
-                Cancel
+                {{ t('Cancel') }}
             </BButton>
         </div>
     </form>

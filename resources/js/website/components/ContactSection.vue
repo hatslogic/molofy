@@ -1,0 +1,125 @@
+<script setup lang="ts">
+import SectionHead from './SectionHead.vue';
+</script>
+
+<template>
+    <section
+        class="section contact"
+        id="contact"
+        aria-labelledby="contactTitle"
+    >
+        <div class="container contact__grid">
+            <div class="contact__info">
+                <SectionHead
+                    light
+                    eyebrow="Contact"
+                    title-id="contactTitle"
+                    title-html="Let’s plan your <em>perfect day</em> at sea"
+                    text="Have a question about a boat, a special occasion or a larger group? Call or write to us – our team in Palau will get back to you."
+                />
+
+                <ul class="contact__list">
+                    <li>
+                        <span>
+                            <i class="icon-phone" aria-hidden="true"></i>
+                        </span>
+                        <div>
+                            <strong>Call</strong>
+                            <a href="tel:+390789123456">+39 0789 123 456</a>
+                        </div>
+                    </li>
+                    <li>
+                        <span>
+                            <i class="icon-mail" aria-hidden="true"></i>
+                        </span>
+                        <div>
+                            <strong>Email</strong>
+                            <a href="mailto:hello@molofy.com"
+                                >hello@molofy.com</a
+                            >
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</template>
+
+<style lang="scss">
+@use '../scss/variables' as *;
+
+.contact {
+    position: relative;
+    background:
+        linear-gradient(
+            90deg,
+            rgba($navy-900, 0.95) 0%,
+            rgba($navy-900, 0.85) 50%,
+            rgba($navy-900, 0.55) 100%
+        ),
+        url('/images/website/gallery-anchorage.jpg') center / cover no-repeat;
+    color: rgba($white, 0.75);
+
+    .section-title {
+        color: $white;
+
+        em {
+            color: $gold;
+        }
+    }
+
+    .section-text {
+        color: rgba($white, 0.75);
+    }
+}
+
+.contact__grid {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 480px);
+    gap: 80px;
+    align-items: center;
+
+    @media (max-width: $tablet-lg) {
+        grid-template-columns: 1fr;
+        gap: 48px;
+    }
+}
+
+.contact__list {
+    display: grid;
+    gap: 22px;
+    margin-top: 36px;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+    }
+
+    li > span {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 46px;
+        height: 46px;
+        border: 1px solid rgba($gold, 0.45);
+        border-radius: 50%;
+        color: $gold;
+    }
+
+    strong {
+        display: block;
+        color: $white;
+        font-weight: 500;
+    }
+
+    a {
+        font-weight: 400;
+
+        &:hover {
+            color: $gold-300;
+        }
+    }
+}
+</style>

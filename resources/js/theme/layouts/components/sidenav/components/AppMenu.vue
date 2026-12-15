@@ -1,23 +1,37 @@
 <template>
   <ul class="side-nav">
     <template v-for="item in menuItems" :key="item.slug">
-      <li v-if="item.isTitle" :key="item.slug" class="side-nav-title">{{ item.label }}</li>
-      <template v-for="(child, idx) in item.children || [item]" :key="idx">
-        <MenuItemWithChildren v-if="child.children" :item="child" :open-menu-key="openMenuKey" :set-open-menu-key="setOpenMenuKey" />
-        <MenuItem v-else :item="child" />
+      <template v-if="!item.permission || can(item.permission)">
+        <li v-if="item.isTitle" class="side-nav-title">{{ t(item.label) }}</li>
+        <template v-else>
+          <template v-for="(child, idx) in item.children || [item]" :key="idx">
+            <MenuItemWithChildren v-if="child.children" :item="child" :open-menu-key="openMenuKey" :set-open-menu-key="setOpenMenuKey" />
+            <MenuItem v-else :item="child" />
+          </template>
+        </template>
       </template>
     </template>
   </ul>
 </template>
 
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3'
 import { onMounted, ref } from 'vue'
+import { useTranslations } from '@/composables/useTranslations'
 import { menuItems } from '@/theme/layouts/menu'
 import MenuItem from '@/theme/layouts/components/sidenav/components/MenuItem.vue'
 import MenuItemWithChildren from '@/theme/layouts/components/sidenav/components/MenuItemWithChildren.vue'
 import { scrollToElement } from '@/theme/utils/helpers'
 
+const page = usePage()
+const { t } = useTranslations()
 const openMenuKey = ref<string | null>(null)
+
+/**
+ * Check whether the authenticated user has the given permission.
+ */
+const can = (permission: string): boolean =>
+  page.props.auth.permissions.includes(permission)
 
 const setOpenMenuKey = (key: string | null) => {
   openMenuKey.value = key

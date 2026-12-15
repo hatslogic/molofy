@@ -2,10 +2,12 @@
 import { Form } from '@inertiajs/vue3';
 import { BButton, BCard, BCardBody, BCardHeader } from 'bootstrap-vue-next';
 import { onMounted, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 
+const { t } = useTranslations();
 const { recoveryCodesList, fetchRecoveryCodes, errors } = useTwoFactorAuth();
 const visible = ref(false);
 
@@ -19,15 +21,19 @@ onMounted(async () => {
 <template>
     <BCard no-body class="rounded-4 mt-4">
         <BCardHeader class="border-0">
-            <h4 class="card-title mb-1">Recovery codes</h4>
+            <h4 class="card-title mb-1">{{ t('Recovery codes') }}</h4>
             <p class="text-muted mb-0 fs-sm">
-                Store these in a secure place. Each code works once.
+                {{ t('Store these in a secure place. Each code works once.') }}
             </p>
         </BCardHeader>
         <BCardBody class="pt-0">
             <BButton variant="outline-primary" @click="visible = !visible">
                 <Icon :icon="visible ? 'eye-off-line' : 'eye-line'" class="me-1" />
-                {{ visible ? 'Hide' : 'View' }} recovery codes
+                {{
+                    visible
+                        ? t('Hide recovery codes')
+                        : t('View recovery codes')
+                }}
             </BButton>
 
             <div v-if="errors?.length" class="alert alert-danger mt-3">
@@ -60,7 +66,7 @@ onMounted(async () => {
                         variant="secondary"
                         :disabled="processing"
                     >
-                        Regenerate codes
+                        {{ t('Regenerate codes') }}
                     </BButton>
                 </Form>
             </div>

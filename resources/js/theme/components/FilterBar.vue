@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import {
+    BButton,
+    BCard,
+    BCardBody,
+    BCardHeader,
+    BCol,
+    BFormInput,
+    BFormSelect,
+    BRow,
+} from 'bootstrap-vue-next';
+import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+import Icon from '@/theme/components/wrappers/Icon.vue';
+import type { FilterColProps, FilterField } from '@/types/filter';
+
+const props = defineProps<{ fields: FilterField[] }>();
+const model = defineModel<Record<string, string>>({ required: true });
+const emit = defineEmits<{ reset: [] }>();
+
+const { t } = useTranslations();
+
+const activeFilterCount = computed(
+    () =>
+        props.fields.filter((field) => Boolean(model.value[field.key]?.trim()))
+            .length,
+);
+
+/**
+ * Resolve responsive Bootstrap grid column sizes for a filter field.
+ */
+const colProps = (field: FilterField): FilterColProps => {
+    if (field.cols) {
+        return field.cols;
+    }
+
+    return field.type === 'search'
+        ? { sm: 12, md: 6, lg: 4 }
+        : { sm: 6, md: 3, lg: 3 };
+};
+
+/**
+ * Replace the model so the parent is notified of the change.
+ */
+const update = (key: string, value: string): void => {
+    if (model.value[key] !== value) {
+        model.value = { ...model.value, [key]: value };
+    }
+};
+
+/**
+ * Clear all configured filter values.
+ */
+const resetAll = (): void => {
+    const cleared = { ...model.value };
+
+    for (const field of props.fields) {
+        cleared[field.key] = '';
+    }
+
+    model.value = cleared;
+    emit('reset');
+};
+</script>
+
+<template>
+    <BCard no-body class="mb-3">
+        <BCardHeader
+            class="border-light d-flex align-items-center justify-content-between py-2"
+        >
+            <div class="d-flex align-items-center gap-2">
+                <Icon icon="filter-3-line" class="text-muted fs-lg" />
+                <h5 class="card-title mb-0 fs-base">{{ t('Filters') }}</h5>
+                <span
+                    v-if="activeFilterCount > 0"
+                    class="badge bg-primary-subtle text-primary rounded-pill"
+                >
+                    {{ activeFilterCount }}
+                </span>
+            </div>
+
+            <BButton
+                v-if="activeFilterCount > 0"
+                variant="light"
+                size="sm"
+                class="d-inline-flex align-items-center gap-1"
+                @click="resetAll"
+            >
+                <Icon icon="refresh-line" class="fs-sm" />
+                <span>{{ t('Reset') }}</span>
+            </BButton>
+        </BCardHeader>
+
+        <BCardBody>
+            <BRow class="g-3 align-items-end">
+                <BCol
+                    v-for="field in fields"
+                    :key="field.key"
+                    :sm="colProps(field).sm"
+                    :md="colProps(field).md"
+                    :lg="colProps(field).lg"
+                >
+                    <label
+                        v-if="field.label"
+                        :for="`filter-${field.key}`"
+                        class="form-label fs-sm fw-medium text-muted mb-1"
+                    >
+                        {{ field.label }}
+                    </label>
+
+                    <div
+                        v-if="field.type === 'search'"
+                        class="app-search position-relative"
+                    >
+                        <BFormInput
+                            :id="`filter-${field.key}`"
+                            :model-value="model[field.key] ?? ''"
+                            :debounce="300"
+                            type="text"
+                            :placeholder="field.placeholder"
+                            :class="{ 'pe-4': Boolean(model[field.key]) }"
+                            @update:model-value="
+                                (value) =>
+                                    update(field.key, String(value ?? ''))
+                            "
+                        />
+                        <Icon
+                            icon="search-line"
+                            class="app-search-icon text-muted"
+                        />
+                        <button
+                            v-if="model[field.key]"
+                            type="button"
+                            class="btn btn-link btn-sm p-0 position-absolute top-50 end-0 translate-middle-y me-2 text-muted"
+                            :aria-label="t('Clear')"
+                            @click="update(field.key, '')"
+                        >
+                            <Icon icon="close-circle-line" class="fs-base" />
+                        </button>
+                    </div>
+
+                    <div
+                        v-else-if="field.type === 'select'"
+                        :class="{ 'app-search': Boolean(field.icon) }"
+                    >
+                        <BFormSelect
+                            :id="`filter-${field.key}`"
+                            :model-value="model[field.key] ?? ''"
+                            class="form-select form-control"
+                            @update:model-value="
+                                (value) =>
+                                    update(field.key, String(value ?? ''))
+                            "
+                        >
+                            <option value="">
+                                {{ field.placeholder }}
+                            </option>
+                            <option
+                                v-for="option in field.options"
+                                :key="option.value"
+                                :value="option.value"
+                            >
+                                {{ option.label }}
+                            </option>
+                        </BFormSelect>
+                        <Icon
+                            v-if="field.icon"
+                            :icon="field.icon"
+                            class="app-search-icon text-muted"
+                        />
+                    </div>
+                </BCol>
+            </BRow>
+        </BCardBody>
+    </BCard>
+</template>

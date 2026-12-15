@@ -8,6 +8,7 @@ import {
 } from 'bootstrap-vue-next';
 import { computed, ref, watch } from 'vue';
 import { useAppearance } from '@/composables/useAppearance';
+import { useTranslations } from '@/composables/useTranslations';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import InputError from '@/theme/components/InputError.vue';
 import { confirm } from '@/routes/two-factor';
@@ -20,6 +21,7 @@ type Props = {
 const props = defineProps<Props>();
 const isOpen = defineModel<boolean>('isOpen');
 
+const { t } = useTranslations();
 const { resolvedAppearance } = useAppearance();
 const copied = ref(false);
 const { qrCodeSvg, manualSetupKey, clearSetupData, fetchSetupData, errors } =
@@ -30,14 +32,14 @@ const code = ref('');
 
 const modalTitle = computed(() => {
     if (props.twoFactorEnabled) {
-        return 'Two-factor authentication enabled';
+        return t('Two-factor authentication enabled');
     }
 
     if (showVerificationStep.value) {
-        return 'Verify authentication code';
+        return t('Verify authentication code');
     }
 
-    return 'Enable two-factor authentication';
+    return t('Enable two-factor authentication');
 });
 
 watch(
@@ -77,15 +79,18 @@ const handleNext = () => {
 </script>
 
 <template>
-    <BModal v-model="isOpen" :title="modalTitle" size="md" hide-footer>
+    <BModal v-model="isOpen" :title="modalTitle" size="md" no-footer teleport-disabled>
         <div v-if="errors?.length" class="alert alert-danger">
             <div v-for="(err, i) in errors" :key="i">{{ err }}</div>
         </div>
 
         <template v-if="!showVerificationStep">
             <p class="text-muted">
-                Scan the QR code or enter the setup key in your authenticator
-                app.
+                {{
+                    t(
+                        'Scan the QR code or enter the setup key in your authenticator app.',
+                    )
+                }}
             </p>
 
             <div
@@ -106,13 +111,13 @@ const handleNext = () => {
 
             <div class="d-grid mb-3">
                 <BButton variant="primary" @click="handleNext">
-                    Continue
+                    {{ t('Continue') }}
                 </BButton>
             </div>
 
             <div class="d-flex align-items-center gap-2 mb-2">
                 <hr class="flex-grow-1" />
-                <span class="text-muted fs-sm">Manual key</span>
+                <span class="text-muted fs-sm">{{ t('Manual key') }}</span>
                 <hr class="flex-grow-1" />
             </div>
 
@@ -122,7 +127,7 @@ const handleNext = () => {
                     variant="outline-secondary"
                     @click="copyKey(manualSetupKey || '')"
                 >
-                    {{ copied ? 'Copied' : 'Copy' }}
+                    {{ copied ? t('Copied') : t('Copy') }}
                 </BButton>
             </div>
         </template>
@@ -137,7 +142,7 @@ const handleNext = () => {
             #default="{ errors: formErrors, processing }"
         >
             <input type="hidden" name="code" :value="code" />
-            <label class="form-label">6-digit code</label>
+            <label class="form-label">{{ t('6-digit code') }}</label>
             <BFormInput
                 v-model="code"
                 maxlength="6"
@@ -153,7 +158,7 @@ const handleNext = () => {
                     class="flex-fill"
                     @click="showVerificationStep = false"
                 >
-                    Back
+                    {{ t('Back') }}
                 </BButton>
                 <BButton
                     type="submit"
@@ -161,7 +166,7 @@ const handleNext = () => {
                     class="flex-fill"
                     :disabled="processing || code.length < 6"
                 >
-                    Confirm
+                    {{ t('Confirm') }}
                 </BButton>
             </div>
         </Form>

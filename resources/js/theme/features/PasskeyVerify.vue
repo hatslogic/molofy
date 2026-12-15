@@ -3,6 +3,7 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/vue3';
 import { usePasskeyVerify } from '@laravel/passkeys/vue';
 import { BButton } from 'bootstrap-vue-next';
+import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 
@@ -17,6 +18,7 @@ type Props = {
 };
 
 const props = defineProps<Props>();
+const { t } = useTranslations();
 
 const { verify, isLoading, error, isSupported } = usePasskeyVerify({
     ...(props.routes
@@ -45,8 +47,8 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <Icon v-if="!isLoading" icon="key-2-line" class="me-1" />
             {{
                 isLoading
-                    ? (props.loadingLabel ?? 'Authenticating...')
-                    : (props.label ?? 'Sign in with a passkey')
+                    ? (props.loadingLabel ?? t('Authenticating...'))
+                    : (props.label ?? t('Sign in with a passkey'))
             }}
         </BButton>
 
@@ -59,7 +61,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <span
                 class="position-absolute top-50 start-50 translate-middle bg-body px-2 text-muted text-uppercase fs-xs"
             >
-                {{ props.separator ?? 'Or continue with email' }}
+                {{ props.separator ?? t('Or continue with email') }}
             </span>
         </div>
     </div>

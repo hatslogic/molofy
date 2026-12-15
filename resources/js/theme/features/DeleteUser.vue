@@ -3,9 +3,11 @@ import { Form } from '@inertiajs/vue3';
 import { BButton, BCard, BCardBody, BModal } from 'bootstrap-vue-next';
 import { ref, useTemplateRef } from 'vue';
 import ProfileController from '@/actions/App/Modules/Auth/Http/Controllers/Settings/ProfileController';
+import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
 import PasswordInput from '@/theme/components/PasswordInput.vue';
 
+const { t } = useTranslations();
 const showModal = ref(false);
 const passwordInput = useTemplateRef('passwordInput');
 </script>
@@ -13,22 +15,30 @@ const passwordInput = useTemplateRef('passwordInput');
 <template>
     <BCard no-body class="rounded-4 border border-danger-subtle mt-4">
         <BCardBody>
-            <h4 class="text-danger">Delete account</h4>
+            <h4 class="text-danger">{{ t('Delete account') }}</h4>
             <p class="text-muted">
-                Permanently delete your account and all associated data. This
-                cannot be undone.
+                {{
+                    t(
+                        'Permanently delete your account and all associated data. This cannot be undone.',
+                    )
+                }}
             </p>
             <BButton
                 variant="danger"
                 data-test="delete-user-button"
                 @click="showModal = true"
             >
-                Delete account
+                {{ t('Delete account') }}
             </BButton>
         </BCardBody>
     </BCard>
 
-    <BModal v-model="showModal" title="Delete account" hide-footer>
+    <BModal
+        v-model="showModal"
+        title="Delete account"
+        no-footer
+        teleport-disabled
+    >
         <Form
             v-bind="ProfileController.destroy.form()"
             reset-on-success
@@ -37,15 +47,20 @@ const passwordInput = useTemplateRef('passwordInput');
             #default="{ errors, processing, reset, clearErrors }"
         >
             <p class="text-muted">
-                Enter your password to confirm you want to permanently delete
-                your account.
+                {{
+                    t(
+                        'Enter your password to confirm you want to permanently delete your account.',
+                    )
+                }}
             </p>
-            <label for="delete-password" class="form-label">Password</label>
+            <label for="delete-password" class="form-label">{{
+                t('Password')
+            }}</label>
             <PasswordInput
                 id="delete-password"
                 ref="passwordInput"
                 name="password"
-                placeholder="Password"
+                :placeholder="t('Password')"
             />
             <InputError :message="errors.password" class="mt-2" />
 
@@ -59,10 +74,10 @@ const passwordInput = useTemplateRef('passwordInput');
                         showModal = false;
                     "
                 >
-                    Cancel
+                    {{ t('Cancel') }}
                 </BButton>
                 <BButton type="submit" variant="danger" :disabled="processing">
-                    Delete account
+                    {{ t('Delete account') }}
                 </BButton>
             </div>
         </Form>

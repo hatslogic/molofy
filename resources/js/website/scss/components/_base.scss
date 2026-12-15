@@ -1,0 +1,97 @@
+@use '../variables' as *;
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: $font-body;
+    font-size: $text-body;
+    font-weight: 400;
+    line-height: 1.7;
+    color: $text;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+ul,
+ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    margin: 0 0 8px;
+    font-family: $font-heading;
+    font-weight: 700;
+    line-height: 1.18;
+    color: $ink;
+}
+
+h3 {
+    font-size: $text-h3;
+}
+
+p {
+    margin: 0 0 16px;
+}
+
+strong {
+    font-weight: 600;
+    color: $ink;
+}
+
+small {
+    font-size: $text-sm;
+}
+
+.site-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.page-main {
+    flex: 1 1 auto;
+    padding-top: $top-h;
+
+    @media (max-width: $tablet-lg) {
+        padding-top: 96px;
+    }
+}

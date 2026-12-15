@@ -82,15 +82,15 @@ class BoatDepositSettingController extends Controller
      *
      * A target is what the rule applies to: "global" (all boats), "boat-{id}" or "experience-{id}".
      *
-     * @return list<array{value: string, label: string, group: string}>
+     * @return list<array{value: string, label: string, labels?: array<string, string>, group: string}>
      */
     private function targets(): array
     {
         $targets = [
             [
                 'value' => 'global',
-                'label' => __('Global (all boats)'),
-                'group' => __('Global'),
+                'label' => 'Global (all boats)',
+                'group' => 'Global',
             ],
         ];
 
@@ -102,7 +102,8 @@ class BoatDepositSettingController extends Controller
             $targets[] = [
                 'value' => 'boat-'.$boat->id,
                 'label' => $boat->name,
-                'group' => __('Boats'),
+                'labels' => $boat->getTranslations('name'),
+                'group' => 'Boats',
             ];
         }
 
@@ -114,7 +115,8 @@ class BoatDepositSettingController extends Controller
             $targets[] = [
                 'value' => 'experience-'.$experience->id,
                 'label' => $experience->title,
-                'group' => __('Experiences'),
+                'labels' => $experience->getTranslations('title'),
+                'group' => 'Experiences',
             ];
         }
 

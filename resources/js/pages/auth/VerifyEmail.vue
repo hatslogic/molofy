@@ -8,6 +8,7 @@ import {
     BContainer,
     BRow,
 } from 'bootstrap-vue-next';
+import { useTranslations } from '@/composables/useTranslations';
 import AuthLogo from '@/theme/components/AuthLogo.vue';
 import { currentYear, META_DATA } from '@/theme/config/constants';
 import { logout } from '@/routes';
@@ -16,10 +17,12 @@ import { send } from '@/routes/verification';
 defineProps<{
     status?: string;
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
-    <Head title="Verify email" />
+    <Head :title="t('Verify email')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -27,10 +30,15 @@ defineProps<{
                 <BCol cols="12" sm="8" md="6" xxl="4">
                     <div class="auth-brand text-center mb-4">
                         <AuthLogo />
-                        <h4 class="fw-bold mt-3">Verify your email</h4>
+                        <h4 class="fw-bold mt-3">
+                            {{ t('Verify your email') }}
+                        </h4>
                         <p class="text-muted w-lg-75 mx-auto">
-                            Thanks for signing up! Please verify your email by
-                            clicking the link we sent you.
+                            {{
+                                t(
+                                    'Thanks for signing up! Please verify your email by clicking the link we sent you.',
+                                )
+                            }}
                         </p>
                     </div>
 
@@ -40,7 +48,11 @@ defineProps<{
                             show
                             variant="success"
                         >
-                            A new verification link has been sent to your email.
+                            {{
+                                t(
+                                    'A new verification link has been sent to your email.',
+                                )
+                            }}
                         </BAlert>
 
                         <Form
@@ -54,7 +66,7 @@ defineProps<{
                                 class="fw-semibold py-2"
                                 :disabled="processing"
                             >
-                                Resend verification email
+                                {{ t('Resend verification email') }}
                             </BButton>
                         </Form>
 
@@ -64,7 +76,7 @@ defineProps<{
                             as="button"
                             class="btn btn-link w-100"
                         >
-                            Log out
+                            {{ t('Log out') }}
                         </Link>
                     </BCard>
 

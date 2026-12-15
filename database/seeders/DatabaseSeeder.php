@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             BoatTypeSeeder::class,
             BoatExperienceTypeSeeder::class,
             RoleSeeder::class,
+            PermissionSeeder::class,
             PlatformAdminSeeder::class,
             BoatCancellationSettingSeeder::class,
             PlatformSettingSeeder::class,
@@ -34,7 +35,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (app()->isLocal()) {
-            $this->call(DemoProviderBoatSeeder::class);
+            $this->call([
+                DemoProviderBoatSeeder::class,
+                DemoBookingSeeder::class,
+            ]);
         }
     }
 }

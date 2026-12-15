@@ -6,6 +6,7 @@ export type MenuItemType = {
   isTitle?: boolean
   icon?: string
   url?: string
+  permission?: string
   badge?: {
     className: string
     text: string

@@ -1,11 +1,11 @@
 <template>
   <div v-if="totalItems > 0" class="d-flex justify-content-between align-items-center">
     <span class="text-muted">
-      Showing
+      {{ t('Showing') }}
       <span class="fw-semibold">{{ start }}</span>
-      to
+      {{ t('to') }}
       <span class="fw-semibold">{{ end }}</span>
-      of
+      {{ t('of') }}
       <span class="fw-semibold">{{ totalItems }}</span>
       {{ label }}
     </span>
@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { BPagination } from 'bootstrap-vue-next'
 import { computed } from 'vue'
+import { useTranslations } from '@/composables/useTranslations'
 import Icon from '@/theme/components/wrappers/Icon.vue'
 
 type Props = {
@@ -36,6 +37,8 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), {
   label: 'items',
 })
+
+const { t } = useTranslations()
 
 const emit = defineEmits<{
   (e: 'update:currentPage', page: number): void

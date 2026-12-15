@@ -8,6 +8,7 @@ import {
     BFormInput,
     BRow,
 } from 'bootstrap-vue-next';
+import { useTranslations } from '@/composables/useTranslations';
 import AuthLogo from '@/theme/components/AuthLogo.vue';
 import InputError from '@/theme/components/InputError.vue';
 import PasswordInput from '@/theme/components/PasswordInput.vue';
@@ -19,10 +20,12 @@ defineProps<{
     email: string;
     token: string;
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
-    <Head title="Reset password" />
+    <Head :title="t('Reset password')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -30,9 +33,9 @@ defineProps<{
                 <BCol cols="12" sm="8" md="6" xxl="4">
                     <div class="auth-brand text-center mb-4">
                         <AuthLogo />
-                        <h4 class="fw-bold mt-3">Reset password</h4>
+                        <h4 class="fw-bold mt-3">{{ t('Reset password') }}</h4>
                         <p class="text-muted w-lg-75 mx-auto">
-                            Choose a new password for your account.
+                            {{ t('Choose a new password for your account.') }}
                         </p>
                     </div>
 
@@ -46,7 +49,7 @@ defineProps<{
 
                             <div class="mb-3">
                                 <label for="email-display" class="form-label">
-                                    Email
+                                    {{ t('Email') }}
                                 </label>
                                 <BFormInput
                                     id="email-display"
@@ -58,7 +61,7 @@ defineProps<{
 
                             <div class="mb-3">
                                 <label for="password" class="form-label">
-                                    Password
+                                    {{ t('Password') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <PasswordInput
@@ -76,7 +79,7 @@ defineProps<{
                                     for="password_confirmation"
                                     class="form-label"
                                 >
-                                    Confirm password
+                                    {{ t('Confirm password') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <PasswordInput
@@ -97,7 +100,7 @@ defineProps<{
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >
-                                    Reset password
+                                    {{ t('Reset password') }}
                                 </BButton>
                             </div>
                         </Form>
@@ -107,7 +110,7 @@ defineProps<{
                                 :href="login()"
                                 class="text-decoration-underline link-offset-3 fw-semibold"
                             >
-                                Back to sign in
+                                {{ t('Back to sign in') }}
                             </Link>
                         </p>
                     </BCard>

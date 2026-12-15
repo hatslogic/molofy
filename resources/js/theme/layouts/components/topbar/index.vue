@@ -6,19 +6,19 @@
         <div class="logo-topbar">
           <Link href="/" class="logo-light">
             <span class="logo-lg">
-              <img src="/images/logo.png" alt="logo" />
+              <img src="/images/logo.png" alt="Molofy" width="160" height="40" decoding="async" />
             </span>
             <span class="logo-sm">
-              <img src="/images/logo-sm.png" alt="small logo" />
+              <img src="/images/logo-sm.png" alt="Molofy" width="60" height="60" decoding="async" />
             </span>
           </Link>
 
           <Link href="/" class="logo-dark">
             <span class="logo-lg">
-              <img src="/images/logo-black.png" alt="dark logo" />
+              <img src="/images/logo-black.png" alt="Molofy" width="160" height="40" decoding="async" />
             </span>
             <span class="logo-sm">
-              <img src="/images/logo-sm.png" alt="small logo" />
+              <img src="/images/logo-sm.png" alt="Molofy" width="60" height="60" decoding="async" />
             </span>
           </Link>
         </div>
@@ -31,11 +31,6 @@
           <Icon icon="menu-line" />
         </button>
 
-        <SearchBoxAdornment />
-
-        <LootBox />
-
-        <MegamenuColumns />
       </div>
 
       <div class="d-flex align-items-center gap-2">
@@ -60,12 +55,6 @@ import { Link } from '@inertiajs/vue3'
 
 import Icon from '@/theme/components/wrappers/Icon.vue'
 import MenuToggler from './components/MenuToggler.vue'
-
-import SearchBoxAdornment from './components/SearchBoxAdornment.vue'
-
-import LootBox from './components/LootBox.vue'
-
-import MegamenuColumns from './components/MegamenuColumns.vue'
 
 import ThemeToggler from './components/ThemeToggler.vue'
 

@@ -2,54 +2,59 @@
 import { Head, usePage } from '@inertiajs/vue3';
 import { BCard, BCardBody, BCol, BRow } from 'bootstrap-vue-next';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import PageBreadcrumb from '@/theme/components/PageBreadcrumb.vue';
 import StatCard, { type StatItem } from '@/theme/components/StatCard.vue';
 
 const page = usePage();
-const userName = computed(() => page.props.auth?.user?.name ?? 'there');
+const { t } = useTranslations();
+const userName = computed(() => page.props.auth?.user?.name ?? t('there'));
 
-const stats: StatItem[] = [
+const stats = computed<StatItem[]>(() => [
     {
-        title: 'Sessions',
+        title: t('Sessions'),
         display: '1',
         icon: 'pulse-line',
         bgClass: 'text-bg-primary',
-        change: 'Active',
+        change: t('Active'),
         changeType: 'up',
-        note: 'Current device',
+        note: t('Current device'),
     },
     {
-        title: 'Security',
+        title: t('Security'),
         display: '2FA',
         icon: 'shield-check-line',
         bgClass: 'text-bg-success',
-        change: 'Review',
+        change: t('Review'),
         changeType: 'up',
-        note: 'In account settings',
+        note: t('In account settings'),
     },
     {
-        title: 'Profile',
+        title: t('Profile'),
         display: '100%',
         icon: 'user-line',
         bgClass: 'text-bg-info',
-        change: 'Complete',
+        change: t('Complete'),
         changeType: 'up',
-        note: 'Keep details up to date',
+        note: t('Keep details up to date'),
     },
-];
+]);
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head :title="t('Dashboard')" />
 
-    <PageBreadcrumb title="Dashboard" subtitle="Welcome" />
+    <PageBreadcrumb :title="t('Dashboard')" :parent="t('Welcome')" />
 
     <BCard no-body class="rounded-4 mb-4">
         <BCardBody>
-            <h4 class="mb-1">Hello, {{ userName }}</h4>
+            <h4 class="mb-1">{{ t('Hello, :name', { name: userName }) }}</h4>
             <p class="text-muted mb-0">
-                Welcome to your dashboard. Use the sidebar to manage your
-                account.
+                {{
+                    t(
+                        'Welcome to your dashboard. Use the sidebar to manage your account.',
+                    )
+                }}
             </p>
         </BCardBody>
     </BCard>

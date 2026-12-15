@@ -2,6 +2,7 @@
 import { Form } from '@inertiajs/vue3';
 import { BButton, BCard, BCardBody, BCardHeader } from 'bootstrap-vue-next';
 import { onUnmounted, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import TwoFactorSetupModal from '@/theme/features/TwoFactorSetupModal.vue';
 import TwoFactorRecoveryCodes from '@/theme/features/TwoFactorRecoveryCodes.vue';
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<Props>(), {
     twoFactorEnabled: false,
 });
 
+const { t } = useTranslations();
 const { hasSetupData, clearTwoFactorAuthData } = useTwoFactorAuth();
 const showSetupModal = ref(false);
 
@@ -29,16 +31,19 @@ onUnmounted(() => clearTwoFactorAuthData());
 <template>
     <BCard v-if="canManageTwoFactor" no-body class="rounded-4 mt-4">
         <BCardHeader class="border-0">
-            <h4 class="card-title mb-1">Two-factor authentication</h4>
+            <h4 class="card-title mb-1">{{ t('Two-factor authentication') }}</h4>
             <p class="text-muted mb-0 fs-sm">
-                Add an extra layer of security to your account
+                {{ t('Add an extra layer of security to your account') }}
             </p>
         </BCardHeader>
         <BCardBody class="pt-0">
             <template v-if="!twoFactorEnabled">
                 <p class="text-muted">
-                    When enabled, you will be prompted for a code from your
-                    authenticator app when signing in.
+                    {{
+                        t(
+                            'When enabled, you will be prompted for a code from your authenticator app when signing in.',
+                        )
+                    }}
                 </p>
                 <BButton
                     v-if="hasSetupData"
@@ -46,7 +51,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @click="showSetupModal = true"
                 >
                     <Icon icon="shield-check-line" class="me-1" />
-                    Continue setup
+                    {{ t('Continue setup') }}
                 </BButton>
                 <Form
                     v-else
@@ -55,14 +60,18 @@ onUnmounted(() => clearTwoFactorAuthData());
                     #default="{ processing }"
                 >
                     <BButton type="submit" variant="primary" :disabled="processing">
-                        Enable 2FA
+                        {{ t('Enable 2FA') }}
                     </BButton>
                 </Form>
             </template>
 
             <template v-else>
                 <p class="text-muted">
-                    Two-factor authentication is enabled for your account.
+                    {{
+                        t(
+                            'Two-factor authentication is enabled for your account.',
+                        )
+                    }}
                 </p>
                 <Form v-bind="disable.form()" #default="{ processing }">
                     <BButton
@@ -70,7 +79,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                         variant="danger"
                         :disabled="processing"
                     >
-                        Disable 2FA
+                        {{ t('Disable 2FA') }}
                     </BButton>
                 </Form>
                 <TwoFactorRecoveryCodes />

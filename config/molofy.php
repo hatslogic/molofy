@@ -6,4 +6,14 @@ return [
         'password' => env('MOLOFY_ADMIN_PASSWORD'),
         'name' => env('MOLOFY_ADMIN_NAME'),
     ],
+
+    /**
+     * Provider scan path.
+     */
+    'provider_scan_path' => env('MOLOFY_PROVIDER_SCAN_PATH', 'scan'),
+
+    /**
+     * Number of digits in the generated scan PIN.
+     */
+    'provider_pin_length' => 6,
 ];
