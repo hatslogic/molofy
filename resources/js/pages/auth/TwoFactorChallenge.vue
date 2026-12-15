@@ -72,7 +72,7 @@ const description = computed(() =>
                             <div class="d-grid mt-3">
                                 <BButton
                                     type="submit"
-                                    variant="brand"
+                                    variant="primary"
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >
@@ -117,7 +117,7 @@ const description = computed(() =>
                             <div class="d-grid mt-3">
                                 <BButton
                                     type="submit"
-                                    variant="brand"
+                                    variant="primary"
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >

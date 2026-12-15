@@ -39,7 +39,7 @@ const { t } = useTranslations();
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
                         <BButton
                             type="submit"
-                            variant="brand"
+                            variant="primary"
                             :disabled="processing"
                         >
                             <Icon icon="save-line" class="me-1" />
