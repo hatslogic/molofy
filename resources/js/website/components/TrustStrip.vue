@@ -1,5 +1,23 @@
 <script setup lang="ts">
-import { trustItems } from '@/website/data/home';
+import { computed } from 'vue';
+import { trustItems as rawTrustItems, withDeposit } from '@/website/data/home';
+
+const props = withDefaults(
+    defineProps<{
+        depositPercentage?: number;
+    }>(),
+    {
+        depositPercentage: 10,
+    },
+);
+
+const trustItems = computed(() =>
+    rawTrustItems.map((item) => ({
+        ...item,
+        title: withDeposit(item.title, props.depositPercentage),
+        text: withDeposit(item.text, props.depositPercentage),
+    })),
+);
 </script>
 
 <template>

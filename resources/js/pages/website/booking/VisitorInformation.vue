@@ -5,38 +5,37 @@ import {
     create as bookingCreate,
     summary as bookingSummary,
 } from '@/routes/booking';
+import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
 import { countryOptions, referralOptions } from '@/website/data/booking';
-import { getBoatDetail } from '@/website/data/boats';
-import { guestText, type BookingDraft } from '@/website/utils/bookingPrice';
+import { guestText } from '@/website/utils/bookingPrice';
+import {
+    bookingDraftUrlQuery,
+    draftFromProps,
+} from '@/website/utils/bookingDraftQuery';
 
-const props = withDefaults(
-    defineProps<{
-        boat?: string | null;
-    }>(),
-    {
-        boat: null,
-    },
-);
+const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
+    boat: null,
+    experience: null,
+    experiences: () => [],
+    availability: () => ({}),
+    date: null,
+    adults: null,
+    children: null,
+});
 
-const boat = computed(() =>
-    props.boat ? getBoatDetail(props.boat) : undefined,
-);
+const boat = computed(() => props.experience ?? undefined);
+
+const draft = computed(() => draftFromProps(props));
 
 const boatQuery = computed(() =>
-    boat.value ? { query: { boat: boat.value.slug } } : undefined,
+    bookingDraftUrlQuery(boat.value?.slug, draft.value),
 );
-
-const draft = computed<BookingDraft>(() => ({
-    date: null,
-    adults: 2,
-    children: 0,
-}));
 
 const guestCountLabel = computed(
     () =>
-        `${guestText(draft.value)} (${draft.value.adults + draft.value.children} in total)`,
+        `${guestText(draft.value, boat.value)} (${draft.value.adults + draft.value.children} in total)`,
 );
 
 const newsletter = ref(false);

@@ -1,3 +1,5 @@
+import type { WebsiteAvailabilityMap } from '@/types';
+
 export type AvailabilityStatus =
     | 'past'
     | 'closed'
@@ -10,22 +12,8 @@ export type Availability = {
     free: number;
 };
 
-const BOOKING_WINDOW_MONTHS = 12;
-const FEW_PLACES_THRESHOLD = 3;
-
-/**
- * Deterministic hash so the same boat + date always yields the same availability.
- */
-function hash(str: string): number {
-    let h = 2166136261;
-
-    for (let i = 0; i < str.length; i += 1) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-
-    return h >>> 0;
-}
+/** Months ahead that can be booked on the public calendar. */
+export const BOOKING_WINDOW = 12;
 
 /**
  * Start of local day for a Date.
@@ -83,12 +71,12 @@ export function addMonths(date: Date, months: number): Date {
 }
 
 /**
- * Simulated seat availability for a boat on a given ISO date.
+ * Seat availability for a date from the server map (or closed when missing).
  */
 export function getAvailability(
-    boatId: number | string,
-    capacity: number,
     iso: string,
+    availability: WebsiteAvailabilityMap = {},
+    capacity = 0,
 ): Availability {
     const date = parseISODate(iso);
     const today = startOfDay(new Date());
@@ -97,38 +85,37 @@ export function getAvailability(
         return { status: 'past', free: 0 };
     }
 
-    if (date > addMonths(today, BOOKING_WINDOW_MONTHS)) {
+    if (date > addMonths(today, BOOKING_WINDOW)) {
         return { status: 'past', free: 0 };
     }
 
-    const h = hash(`${boatId}|${iso}`);
-    const roll = h % 100;
+    const day = availability[iso];
 
-    if (roll < 8) {
+    if (!day) {
         return { status: 'closed', free: 0 };
     }
 
-    if (roll < 18) {
+    const free = Math.max(0, Math.min(day.free, capacity || day.free));
+    const status = (day.status ||
+        (free <= 0
+            ? 'full'
+            : free <= 3
+              ? 'few'
+              : 'available')) as AvailabilityStatus;
+
+    if (free <= 0) {
         return { status: 'full', free: 0 };
     }
 
-    const free =
-        roll < 36
-            ? 1 + ((h >>> 8) % FEW_PLACES_THRESHOLD)
-            : capacity - ((h >>> 8) % 4);
-
-    return {
-        status: free <= FEW_PLACES_THRESHOLD ? 'few' : 'available',
-        free,
-    };
+    return { status, free };
 }
 
 /**
- * First bookable day within the next ~4 months, or tomorrow as fallback.
+ * First bookable day from the availability map, or tomorrow as fallback.
  */
 export function firstAvailableDate(
-    boatId: number | string,
-    capacity: number,
+    availability: WebsiteAvailabilityMap = {},
+    capacity = 0,
 ): Date {
     const today = startOfDay(new Date());
 
@@ -138,12 +125,12 @@ export function firstAvailableDate(
             today.getMonth(),
             today.getDate() + i,
         );
-        if (getAvailability(boatId, capacity, toISODate(day)).free > 0) {
+        const iso = toISODate(day);
+
+        if (getAvailability(iso, availability, capacity).free > 0) {
             return day;
         }
     }
 
     return new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
 }
-
-export const BOOKING_WINDOW = BOOKING_WINDOW_MONTHS;

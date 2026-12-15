@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import type { WebsiteAvailabilityMap } from '@/types';
 import {
     BOOKING_WINDOW,
     addMonths,
@@ -12,12 +13,13 @@ import {
 
 const props = withDefaults(
     defineProps<{
-        boatId: number | string;
         capacity: number;
+        availability?: WebsiteAvailabilityMap;
         modelValue?: string | null;
         compact?: boolean;
     }>(),
     {
+        availability: () => ({}),
         modelValue: null,
         compact: true,
     },
@@ -40,7 +42,7 @@ const maxMonth = new Date(
 
 const initial =
     parseISODate(props.modelValue ?? '') ??
-    firstAvailableDate(props.boatId, props.capacity);
+    firstAvailableDate(props.availability, props.capacity);
 
 const view = ref(new Date(initial.getFullYear(), initial.getMonth(), 1));
 
@@ -85,7 +87,11 @@ const days = computed<DayCell[]>(() => {
     for (let d = 1; d <= count; d += 1) {
         const date = new Date(y, m, d);
         const iso = toISODate(date);
-        const availability = getAvailability(props.boatId, props.capacity, iso);
+        const availability = getAvailability(
+            iso,
+            props.availability,
+            props.capacity,
+        );
         const selected = iso === props.modelValue;
         const disabled = availability.free === 0;
 

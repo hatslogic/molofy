@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import type { BoatDetail } from '@/website/data/boats';
+import type { WebsiteExperienceDetail } from '@/types';
 import {
     calcPrice,
     formatBookingDate,
@@ -11,14 +11,20 @@ import {
 } from '@/website/utils/bookingPrice';
 
 const props = defineProps<{
-    boat: BoatDetail;
+    boat: WebsiteExperienceDetail;
     draft: BookingDraft;
     editHref?: string;
     showMedia?: boolean;
 }>();
 
 const price = computed(() =>
-    calcPrice(props.boat.priceAdult, props.boat.priceChild, props.draft),
+    calcPrice(
+        props.boat.priceAdult,
+        props.boat.priceChild,
+        props.draft,
+        props.boat.deposit,
+        props.boat,
+    ),
 );
 
 const dateLabel = computed(
@@ -46,7 +52,7 @@ const dateLabel = computed(
                 </div>
                 <div class="sum-row">
                     <dt>Guests</dt>
-                    <dd>{{ guestText(draft) }}</dd>
+                    <dd>{{ guestText(draft, boat) }}</dd>
                 </div>
                 <div class="sum-row">
                     <dt>Time</dt>
@@ -78,7 +84,7 @@ const dateLabel = computed(
                     <dd>{{ formatMoney(price.total) }}</dd>
                 </div>
                 <div class="sum-row">
-                    <dt>Online deposit (10%)</dt>
+                    <dt>Online deposit ({{ price.depositLabel }})</dt>
                     <dd>{{ formatMoney(price.deposit) }}</dd>
                 </div>
                 <div class="sum-row">
