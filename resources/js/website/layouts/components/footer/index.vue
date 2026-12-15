@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { home } from '@/routes';
 import { bookingHref, websiteMenu } from '@/website/data/header';
+import { scrollToHash } from '@/website/utils/scrollToHash';
 import FooterBottom from './FooterBottom.vue';
 import {
     footerBlurb,
@@ -9,6 +11,24 @@ import {
     footerExperiences,
     footerSocial,
 } from '@/website/data/footer';
+
+const page = usePage();
+const isHome = computed(() => page.url.split(/[?#]/)[0] === home.url());
+
+/**
+ * On the home page, scroll to section hashes instead of a full Inertia visit.
+ */
+const handleExploreClick = (href: string, event: MouseEvent): void => {
+    const hashIndex = href.indexOf('#');
+    if (hashIndex === -1 || !isHome.value) {
+        return;
+    }
+
+    event.preventDefault();
+    const hash = href.slice(hashIndex);
+    window.history.pushState({}, '', `${home.url()}${hash}`);
+    scrollToHash(hash);
+};
 </script>
 
 <template>
@@ -47,7 +67,11 @@ import {
                 <h3>Explore</h3>
                 <ul>
                     <li v-for="item in websiteMenu" :key="item.href">
-                        <Link :href="item.href">{{ item.label }}</Link>
+                        <Link
+                            :href="item.href"
+                            @click="handleExploreClick(item.href, $event)"
+                            >{{ item.label }}</Link
+                        >
                     </li>
                     <li>
                         <Link :href="bookingHref">Book now</Link>

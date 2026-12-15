@@ -109,7 +109,7 @@ import { trustItems } from '@/website/data/home';
     color: $muted;
     .icon {
         font-size: $text-icon-lg;
-        color: $gold;
+        color: $gold-600;
     }
 }
 </style>

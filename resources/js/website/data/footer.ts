@@ -1,4 +1,4 @@
-import { index as boats } from '@/routes/boats';
+import { show as boatShow } from '@/routes/boats';
 
 export type FooterLink = {
     label: string;
@@ -19,9 +19,18 @@ export type FooterContactItem = {
 };
 
 export const footerExperiences: FooterLink[] = [
-    { label: 'Discover the Caribbean of Europe', href: boats.url() },
-    { label: 'Maddalena sailing day', href: boats.url() },
-    { label: 'Private motor yacht', href: boats.url() },
+    {
+        label: 'Discover the Caribbean of Europe',
+        href: boatShow.url('discover-the-caribbean-of-europe'),
+    },
+    {
+        label: 'Maddalena sailing day',
+        href: boatShow.url('maddalena-sailing-day'),
+    },
+    {
+        label: 'Private motor yacht',
+        href: boatShow.url('private-motor-yacht'),
+    },
 ];
 
 export const footerSocial: FooterSocialLink[] = [

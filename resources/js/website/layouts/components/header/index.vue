@@ -9,6 +9,7 @@ import {
     type WebsiteLanguage,
     type WebsiteMenuItem,
 } from '@/website/data/header';
+import { scrollToHash } from '@/website/utils/scrollToHash';
 
 const page = usePage();
 const path = computed<string>(() => page.url.split(/[?#]/)[0]);
@@ -23,12 +24,42 @@ const selectedLang = ref<WebsiteLanguage>(websiteLanguages[1]);
 const isScrolled = ref(false);
 
 /**
+ * Path portion of a menu href (hash/query stripped).
+ */
+const itemPath = (href: string): string => href.split(/[?#]/)[0] || '/';
+
+/**
  * Check whether a menu item matches the current page.
  */
-const isActive = (item: WebsiteMenuItem): boolean =>
-    item.exact
-        ? path.value === item.href
-        : path.value === item.href || path.value.startsWith(`${item.href}/`);
+const isActive = (item: WebsiteMenuItem): boolean => {
+    const hrefPath = itemPath(item.href);
+
+    // Home-section anchors (#about, #gallery, #contact) are not page routes.
+    if (hrefPath === home.url() && item.href.includes('#')) {
+        return false;
+    }
+
+    return item.exact
+        ? path.value === hrefPath
+        : path.value === hrefPath || path.value.startsWith(`${hrefPath}/`);
+};
+
+/**
+ * On the home page, scroll to section hashes instead of a full Inertia visit.
+ */
+const handleNavClick = (item: WebsiteMenuItem, event: MouseEvent): void => {
+    closeNavMenu();
+
+    const hashIndex = item.href.indexOf('#');
+    if (hashIndex === -1 || !isHome.value) {
+        return;
+    }
+
+    event.preventDefault();
+    const hash = item.href.slice(hashIndex);
+    window.history.pushState({}, '', `${home.url()}${hash}`);
+    scrollToHash(hash);
+};
 
 const toggleLangMenu = (): void => {
     langOpen.value = !langOpen.value;
@@ -123,6 +154,7 @@ onBeforeUnmount(() => {
                                 :aria-current="
                                     isActive(item) ? 'page' : undefined
                                 "
+                                @click="handleNavClick(item, $event)"
                             >
                                 {{ item.label }}
                             </Link>
@@ -228,7 +260,7 @@ onBeforeUnmount(() => {
                                     :aria-current="
                                         isActive(item) ? 'page' : undefined
                                     "
-                                    @click="closeNavMenu"
+                                    @click="handleNavClick(item, $event)"
                                 >
                                     {{ item.label }}
                                 </Link>
