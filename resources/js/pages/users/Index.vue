@@ -8,9 +8,10 @@ import { useTranslations } from '@/composables/useTranslations';
 import { useUserFilters } from '@/composables/users/useUserFilters';
 import DataTable from '@/theme/components/DataTable.vue';
 import FilterBar from '@/theme/components/FilterBar.vue';
-import type { FilterField } from '@/types/filter';
 import PageBreadcrumb from '@/theme/components/PageBreadcrumb.vue';
+import PerPageSelect from '@/theme/components/PerPageSelect.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
+import type { FilterField } from '@/types/filter';
 import type { UserIndexPageProps } from '@/types/user';
 
 defineProps<UserIndexPageProps>();
@@ -21,8 +22,6 @@ const { getInitials } = useInitials();
 const defaultSort = { sortBy: 'first_name', sortOrder: 'asc' } as const;
 const { filters, perPage, onSort, onPageChange, destroyUser } =
     useUserFilters(defaultSort);
-
-const perPageOptions = [5, 8, 10, 15, 20];
 
 const filterFields = computed<FilterField[]>(() => [
     {
@@ -68,20 +67,7 @@ const can = (permission: string): boolean =>
             <BCardHeader
                 class="border-light d-flex align-items-center justify-content-between gap-2"
             >
-                <select
-                    v-model="perPage"
-                    class="form-select form-control"
-                    style="width: 5rem"
-                    :aria-label="t('Rows per page')"
-                >
-                    <option
-                        v-for="size in perPageOptions"
-                        :key="size"
-                        :value="size"
-                    >
-                        {{ size }}
-                    </option>
-                </select>
+                <PerPageSelect v-model="perPage" />
 
                 <Link
                     v-if="can('Users Create')"

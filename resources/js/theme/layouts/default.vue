@@ -3,7 +3,7 @@
     <slot />
   </Vertical>
 
-  <Horizontal v-if="layout.orientation === 'horizontal'">
+  <Horizontal v-else-if="layout.orientation === 'horizontal'">
     <slot />
   </Horizontal>
 </template>

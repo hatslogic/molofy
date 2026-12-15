@@ -38,6 +38,7 @@ class UserRepository
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = User::query()
+            ->select(['id', 'first_name', 'last_name', 'email', 'phone', 'is_active', 'created_at'])
             ->where('is_platform_admin', true)
             ->with('roles:id,name');
 
@@ -54,8 +55,7 @@ class UserRepository
         return $query
             ->orderBy($sortBy, $sortOrder)
             ->orderBy('id', $sortOrder)
-            ->paginate(max(5, min(50, (int) ($filters['per_page'] ?? 10))))
-            ->withQueryString();
+            ->paginate(max(5, min(50, (int) ($filters['per_page'] ?? 10))));
     }
 
     /**

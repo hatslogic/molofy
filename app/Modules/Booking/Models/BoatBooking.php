@@ -9,6 +9,7 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Payments\Models\BoatPayment;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +46,25 @@ class BoatBooking extends Model
             'confirmed_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Limit bookings to those matching a booking reference, guest name or guest email.
+     *
+     * @param  Builder<BoatBooking>  $query
+     * @param  string  $search  Text to look for; an empty value matches everything.
+     * @return Builder<BoatBooking>
+     */
+    public function scopeMatching(Builder $query, string $search): Builder
+    {
+        $term = '%'.trim($search).'%';
+
+        return $query->when(trim($search) !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+            ->whereLike('booking_reference', $term)
+            ->orWhereHas('contactDetail', fn (Builder $contact) => $contact
+                ->whereLike('first_name', $term)
+                ->orWhereLike('last_name', $term)
+                ->orWhereLike('email', $term))));
     }
 
     /** @return BelongsTo<BoatDeparture, $this> */

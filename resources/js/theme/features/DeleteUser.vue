@@ -33,7 +33,12 @@ const passwordInput = useTemplateRef('passwordInput');
         </BCardBody>
     </BCard>
 
-    <BModal v-model="showModal" :title="t('Delete account')" hide-footer>
+    <BModal
+        v-model="showModal"
+        title="Delete account"
+        no-footer
+        teleport-disabled
+    >
         <Form
             v-bind="ProfileController.destroy.form()"
             reset-on-success

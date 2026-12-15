@@ -4,101 +4,93 @@ import { BButton, BCard, BCardBody, BCardHeader } from 'bootstrap-vue-next';
 import SecurityController from '@/actions/App/Modules/Auth/Http/Controllers/Settings/SecurityController';
 import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
+import PageBreadcrumb from '@/theme/components/PageBreadcrumb.vue';
 import PasswordInput from '@/theme/components/PasswordInput.vue';
-import ManagePasskeys from '@/theme/features/ManagePasskeys.vue';
-import ManageTwoFactor from '@/theme/features/ManageTwoFactor.vue';
-import type { Props as ManagePasskeysProps } from '@/theme/features/ManagePasskeys.vue';
-import type { Props as ManageTwoFactorProps } from '@/theme/features/ManageTwoFactor.vue';
+// import ManagePasskeys from '@/theme/features/ManagePasskeys.vue';
+// import ManageTwoFactor from '@/theme/features/ManageTwoFactor.vue';
+// import type { Props as ManagePasskeysProps } from '@/theme/features/ManagePasskeys.vue';
+// import type { Props as ManageTwoFactorProps } from '@/theme/features/ManageTwoFactor.vue';
 
 type Props = {
     passwordRules: string;
-} & ManagePasskeysProps &
-    ManageTwoFactorProps;
+};
+// } & ManagePasskeysProps &
+//     ManageTwoFactorProps;
 
 const props = defineProps<Props>();
 const { t } = useTranslations();
 </script>
 
 <template>
-    <Head :title="t('Security settings')" />
+    <div>
+        <Head :title="t('Security settings')" />
 
-    <BCard no-body class="rounded-4 mb-4">
-        <BCardHeader class="border-0">
-            <h4 class="card-title mb-1">{{ t('Update password') }}</h4>
-            <p class="text-muted mb-0 fs-sm">
-                {{ t('Use a long, random password to stay secure') }}
-            </p>
-        </BCardHeader>
-        <BCardBody>
-            <Form
-                v-bind="SecurityController.update.form()"
-                :options="{ preserveScroll: true }"
-                reset-on-success
-                :reset-on-error="[
-                    'password',
-                    'password_confirmation',
-                    'current_password',
-                ]"
-                #default="{ errors, processing }"
-            >
-                <div class="mb-3">
-                    <label for="current_password" class="form-label">
-                        {{ t('Current password') }}
-                    </label>
-                    <PasswordInput
-                        id="current_password"
-                        name="current_password"
-                        autocomplete="current-password"
-                    />
-                    <InputError :message="errors.current_password" />
-                </div>
+        <PageBreadcrumb :title="t('Security')" :parent="t('Settings')" />
 
-                <div class="mb-3">
-                    <label for="password" class="form-label">{{
-                        t('New password')
-                    }}</label>
-                    <PasswordInput
-                        id="password"
-                        name="password"
-                        autocomplete="new-password"
-                        :passwordrules="props.passwordRules"
-                    />
-                    <InputError :message="errors.password" />
-                </div>
-
-                <div class="mb-3">
-                    <label for="password_confirmation" class="form-label">
-                        {{ t('Confirm password') }}
-                    </label>
-                    <PasswordInput
-                        id="password_confirmation"
-                        name="password_confirmation"
-                        autocomplete="new-password"
-                        :passwordrules="props.passwordRules"
-                    />
-                    <InputError :message="errors.password_confirmation" />
-                </div>
-
-                <BButton
-                    type="submit"
-                    variant="primary"
-                    :disabled="processing"
-                    data-test="update-password-button"
+        <BCard no-body class="rounded-4 mb-4">
+            <BCardHeader class="border-0">
+                <h4 class="card-title mb-1">{{ t('Update password') }}</h4>
+                <p class="text-muted mb-0 fs-sm">
+                    {{ t('Use a long, random password to stay secure') }}
+                </p>
+            </BCardHeader>
+            <BCardBody>
+                <Form
+                    v-bind="SecurityController.update.form()"
+                    :options="{ preserveScroll: true }"
+                    reset-on-success
+                    :reset-on-error="['password', 'password_confirmation']"
+                    #default="{ errors, processing }"
                 >
-                    {{ t('Save password') }}
-                </BButton>
-            </Form>
-        </BCardBody>
-    </BCard>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">{{
+                            t('New password')
+                        }}</label>
+                        <PasswordInput
+                            id="password"
+                            name="password"
+                            autocomplete="new-password"
+                            :passwordrules="props.passwordRules"
+                        />
+                        <InputError :message="errors.password" />
+                    </div>
 
-    <ManageTwoFactor
-        :can-manage-two-factor="canManageTwoFactor"
-        :requires-confirmation="requiresConfirmation"
-        :two-factor-enabled="twoFactorEnabled"
-    />
+                    <div class="mb-3">
+                        <label for="password_confirmation" class="form-label">
+                            {{ t('Confirm password') }}
+                        </label>
+                        <PasswordInput
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            autocomplete="new-password"
+                            :passwordrules="props.passwordRules"
+                        />
+                        <InputError :message="errors.password_confirmation" />
+                    </div>
 
-    <ManagePasskeys
-        :can-manage-passkeys="canManagePasskeys"
-        :passkeys="passkeys"
-    />
+                    <BButton
+                        type="submit"
+                        variant="primary"
+                        :disabled="processing"
+                        data-test="update-password-button"
+                    >
+                        {{ t('Save password') }}
+                    </BButton>
+                </Form>
+            </BCardBody>
+        </BCard>
+
+        <!-- Two-factor authentication and Passkeys.
+        <ManageTwoFactor
+            :can-manage-two-factor="canManageTwoFactor"
+            :requires-confirmation="requiresConfirmation"
+            :two-factor-enabled="twoFactorEnabled"
+        />
+
+        <ManagePasskeys
+            :can-manage-passkeys="canManagePasskeys"
+            :passkeys="passkeys"
+        />
+        -->
+    </div>
 </template>

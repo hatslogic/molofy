@@ -79,7 +79,7 @@ const handleNext = () => {
 </script>
 
 <template>
-    <BModal v-model="isOpen" :title="modalTitle" size="md" hide-footer>
+    <BModal v-model="isOpen" :title="modalTitle" size="md" no-footer teleport-disabled>
         <div v-if="errors?.length" class="alert alert-danger">
             <div v-for="(err, i) in errors" :key="i">{{ err }}</div>
         </div>

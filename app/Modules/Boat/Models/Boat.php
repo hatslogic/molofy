@@ -8,6 +8,7 @@ use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +48,17 @@ class Boat extends Model
             'meeting_latitude' => 'decimal:6',
             'meeting_longitude' => 'decimal:6',
         ];
+    }
+
+    /**
+     * Limit boats to those that are active.
+     *
+     * @param  Builder<Boat>  $query
+     * @return Builder<Boat>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     /** @return BelongsTo<Provider, $this> */

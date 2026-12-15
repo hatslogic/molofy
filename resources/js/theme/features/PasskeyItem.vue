@@ -60,7 +60,12 @@ const handleDelete = () => {
             <Icon icon="delete-bin-line" />
         </BButton>
 
-        <BModal v-model="showModal" :title="t('Remove passkey')" ok-only>
+        <BModal
+            v-model="showModal"
+            title="Remove passkey"
+            ok-only
+            teleport-disabled
+        >
             <p>
                 {{
                     t(

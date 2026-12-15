@@ -1,11 +1,13 @@
 <template>
   <ul class="side-nav">
     <template v-for="item in menuItems" :key="item.slug">
-      <li v-if="item.isTitle" class="side-nav-title">{{ t(item.label) }}</li>
-      <template v-else-if="!item.permission || can(item.permission)">
-        <template v-for="(child, idx) in item.children || [item]" :key="idx">
-          <MenuItemWithChildren v-if="child.children" :item="child" :open-menu-key="openMenuKey" :set-open-menu-key="setOpenMenuKey" />
-          <MenuItem v-else :item="child" />
+      <template v-if="!item.permission || can(item.permission)">
+        <li v-if="item.isTitle" class="side-nav-title">{{ t(item.label) }}</li>
+        <template v-else>
+          <template v-for="(child, idx) in item.children || [item]" :key="idx">
+            <MenuItemWithChildren v-if="child.children" :item="child" :open-menu-key="openMenuKey" :set-open-menu-key="setOpenMenuKey" />
+            <MenuItem v-else :item="child" />
+          </template>
         </template>
       </template>
     </template>

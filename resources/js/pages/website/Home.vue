@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { index as boatsIndex } from '@/routes/boats';
-import { create as bookingCreate } from '@/routes/booking';
+import { Head } from '@inertiajs/vue3';
+import AboutSection from '@/website/components/AboutSection.vue';
+import ContactSection from '@/website/components/ContactSection.vue';
+import FeaturedBoatsSection from '@/website/components/FeaturedBoatsSection.vue';
+import GallerySection from '@/website/components/GallerySection.vue';
+import HeroSection from '@/website/components/HeroSection.vue';
+import TrustStrip from '@/website/components/TrustStrip.vue';
+import WhySection from '@/website/components/WhySection.vue';
 </script>
 
 <template>
-    <div class="container py-4">
+    <div>
         <Head title="Find your experience on the water" />
 
-        <h1>Find your experience on the water</h1>
-
-        <div class="d-flex gap-2 mt-3">
-            <Link :href="boatsIndex()" class="btn btn-primary">Our boats</Link>
-            <Link :href="bookingCreate()" class="btn btn-warning"
-                >Book now</Link
-            >
-        </div>
+        <HeroSection />
+        <TrustStrip />
+        <AboutSection />
+        <FeaturedBoatsSection />
+        <GallerySection />
+        <WhySection />
+        <ContactSection />
     </div>
 </template>

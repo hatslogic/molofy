@@ -1,10 +1,8 @@
 import type { MenuItemType } from '@/theme/types';
-import { edit as appearanceEdit } from '@/routes/appearance';
 import { edit as cancellationSettingsEdit } from '@/routes/cancellation-settings';
+import { index as departuresIndex } from '@/routes/departures';
 import { edit as depositSettingsEdit } from '@/routes/deposit-settings';
 import { dashboard } from '@/routes';
-import { edit as profileEdit } from '@/routes/profile';
-import { edit as securityEdit } from '@/routes/security';
 import { index as bookingsIndex } from '@/routes/bookings';
 import { index as providersIndex } from '@/routes/providers';
 import { index as usersIndex } from '@/routes/users';
@@ -20,6 +18,12 @@ export const menuItems: MenuItemType[] = [
         label: 'Dashboard',
         icon: 'dashboard-line',
         url: dashboard.url(),
+    },
+    {
+        slug: 'departures',
+        label: 'Departures & Availability',
+        icon: 'calendar-event-line',
+        url: departuresIndex.url(),
     },
     {
         slug: 'users',
@@ -46,35 +50,20 @@ export const menuItems: MenuItemType[] = [
         slug: 'settings-title',
         label: 'Settings',
         isTitle: true,
+        permission: 'Settings View',
     },
     {
         slug: 'deposit-settings',
         label: 'Deposit Settings',
         icon: 'money-euro-circle-line',
         url: depositSettingsEdit.url(),
+        permission: 'Settings View',
     },
     {
         slug: 'cancellation-settings',
         label: 'Cancellation Settings',
         icon: 'calendar-close-line',
         url: cancellationSettingsEdit.url(),
-    },
-    {
-        slug: 'profile',
-        label: 'Profile',
-        icon: 'user-line',
-        url: profileEdit.url(),
-    },
-    {
-        slug: 'security',
-        label: 'Security',
-        icon: 'shield-keyhole-line',
-        url: securityEdit.url(),
-    },
-    {
-        slug: 'appearance',
-        label: 'Appearance',
-        icon: 'palette-line',
-        url: appearanceEdit.url(),
+        permission: 'Settings View',
     },
 ];

@@ -11,11 +11,13 @@ export function useProviderFilters() {
     const currentPage = ref(1);
 
     let cancelFetch: (() => void) | undefined;
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
     /**
      * Load the providers list for the given page with the current filters.
      */
     const fetchProviders = (page = 1): void => {
+        cancelFetch?.();
         currentPage.value = page;
 
         const data: Record<string, string | number> = Object.fromEntries(
@@ -40,9 +42,21 @@ export function useProviderFilters() {
     };
 
     onMounted(() => fetchProviders());
-    onBeforeUnmount(() => cancelFetch?.());
+    onBeforeUnmount(() => {
+        clearTimeout(debounceTimer);
+        cancelFetch?.();
+    });
 
-    watch([filters, perPage], () => fetchProviders());
+    watch(
+        filters,
+        () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => fetchProviders(), 250);
+        },
+        { deep: true },
+    );
+
+    watch(perPage, () => fetchProviders());
 
     /**
      * Change the current providers list page.

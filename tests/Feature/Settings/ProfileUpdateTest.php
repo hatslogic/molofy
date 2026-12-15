@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Auth\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -9,7 +10,12 @@ test('profile page is displayed', function () {
         ->actingAs($user)
         ->get(route('profile.edit'));
 
-    $response->assertOk();
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('settings/Profile')
+        ->where('profile.first_name', $user->first_name)
+        ->where('profile.last_name', $user->last_name)
+        ->where('profile.email', $user->email)
+        ->where('profile.phone', $user->phone));
 });
 
 test('profile information can be updated', function () {
@@ -18,8 +24,10 @@ test('profile information can be updated', function () {
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
             'email' => 'test@example.com',
+            'phone' => '+39 333 1234567',
         ]);
 
     $response
@@ -29,6 +37,7 @@ test('profile information can be updated', function () {
     $user->refresh();
 
     expect($user->name)->toBe('Test User');
+    expect($user->phone)->toBe('+39 333 1234567');
     expect($user->email)->toBe('test@example.com');
     expect($user->email_verified_at)->toBeNull();
 });
@@ -39,7 +48,8 @@ test('email is stored in lowercase so the user can still log in', function () {
     $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
             'email' => 'Test@Example.com',
         ])
         ->assertSessionHasNoErrors();
@@ -65,7 +75,8 @@ test('email must be unique regardless of case', function () {
         ->actingAs($user)
         ->from(route('profile.edit'))
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
             'email' => 'Taken@Example.com',
         ]);
 
@@ -80,7 +91,8 @@ test('email verification status is unchanged when the email address is unchanged
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
             'email' => $user->email,
         ]);
 

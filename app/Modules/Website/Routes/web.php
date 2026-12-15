@@ -12,7 +12,9 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
 
     Route::get('boats', [BoatController::class, 'index'])->name('boats.index');
-    Route::get('boats/{id}', [BoatController::class, 'show'])->whereNumber('id')->name('boats.show');
+    Route::get('boats/{slug}', [BoatController::class, 'show'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->name('boats.show');
 
     Route::get('about', [PageController::class, 'about'])->name('about');
     Route::get('gallery', [PageController::class, 'gallery'])->name('gallery');

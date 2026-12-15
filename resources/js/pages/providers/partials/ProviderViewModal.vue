@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { BButton, BModal } from 'bootstrap-vue-next';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useProviderCard } from '@/composables/providers/useProviderCard';
 import { useTranslations } from '@/composables/useTranslations';
+import Icon from '@/theme/components/wrappers/Icon.vue';
 import type { ProviderViewModalProps } from '@/types/provider';
 
 const props = defineProps<ProviderViewModalProps>();
@@ -10,7 +11,13 @@ const props = defineProps<ProviderViewModalProps>();
 const open = defineModel<boolean>({ required: true });
 
 const { t } = useTranslations();
-const { copied, copyLink } = useProviderCard();
+const { pinVisible, copied, togglePin, copyLink } = useProviderCard();
+
+watch([open, () => props.provider?.id], ([isOpen]) => {
+    if (!isOpen) {
+        pinVisible.value = false;
+    }
+});
 
 /**
  * Turn a stored payment method code such as "bank_transfer" into a translated label.
@@ -46,7 +53,6 @@ const rows = computed(() => {
             label: t('Private scan link'),
             value: provider.scan_access?.scan_link ?? '',
         },
-        { label: t('Scan PIN'), value: provider.scan_access?.pin ?? '' },
     ];
 });
 
@@ -81,6 +87,34 @@ const copyScanLink = (): void => {
                 <span class="fw-medium text-end text-break">{{
                     row.value || '—'
                 }}</span>
+            </div>
+
+            <div
+                class="d-flex flex-wrap align-items-center justify-content-between gap-3 py-2"
+            >
+                <span class="text-muted">{{ t('Scan PIN') }}</span>
+                <span
+                    v-if="provider.scan_access?.pin"
+                    class="d-inline-flex align-items-center gap-2 fw-medium"
+                >
+                    <span>{{
+                        pinVisible ? provider.scan_access.pin : '••••••'
+                    }}</span>
+                    <BButton
+                        variant="light"
+                        size="sm"
+                        class="btn-icon"
+                        :title="pinVisible ? t('Hide PIN') : t('Show PIN')"
+                        :aria-label="pinVisible ? t('Hide PIN') : t('Show PIN')"
+                        @click="togglePin"
+                    >
+                        <Icon
+                            :icon="pinVisible ? 'eye-off-line' : 'eye-line'"
+                            class="fs-lg"
+                        />
+                    </BButton>
+                </span>
+                <span v-else class="fw-medium text-end">—</span>
             </div>
 
             <div

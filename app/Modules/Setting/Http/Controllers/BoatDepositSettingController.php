@@ -128,7 +128,7 @@ class BoatDepositSettingController extends Controller
      *
      * A target is what the rule applies to: "global" (all boats), "boat-{id}" or "experience-{id}".
      *
-     * @return array<string, array{rule_type: string, value: string|null}>
+     * @return array<string, array{rule_type: string, value: string|null, updated_by_name: string|null, updated_at: string|null}>
      */
     private function settingsByTarget(): array
     {
@@ -136,7 +136,8 @@ class BoatDepositSettingController extends Controller
 
         $settings = BoatDepositSetting::query()
             ->whereNull('effective_to')
-            ->get(['boat_id', 'experience_id', 'rule_type', 'percentage', 'fixed_amount']);
+            ->with('updatedBy')
+            ->get(['boat_id', 'experience_id', 'rule_type', 'percentage', 'fixed_amount', 'updated_by', 'updated_at']);
 
         foreach ($settings as $setting) {
             $key = match (true) {
@@ -150,6 +151,8 @@ class BoatDepositSettingController extends Controller
                 'value' => $setting->rule_type === 'percentage'
                     ? (string) $setting->percentage
                     : (string) $setting->fixed_amount,
+                'updated_by_name' => $setting->updatedBy?->name,
+                'updated_at' => $setting->updated_at?->toIso8601String(),
             ];
         }
 
