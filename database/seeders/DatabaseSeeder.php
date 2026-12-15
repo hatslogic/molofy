@@ -9,6 +9,7 @@ use App\Modules\Core\Database\Seeders\EmailTemplateSeeder;
 use App\Modules\Experience\Database\Seeders\BoatExperienceTypeSeeder;
 use App\Modules\Provider\Database\Seeders\ProviderTypeSeeder;
 use App\Modules\Setting\Database\Seeders\BoatCancellationSettingSeeder;
+use App\Modules\Setting\Database\Seeders\PlatformSettingSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -28,6 +29,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             PlatformAdminSeeder::class,
             BoatCancellationSettingSeeder::class,
+            PlatformSettingSeeder::class,
             EmailTemplateSeeder::class,
         ]);
 

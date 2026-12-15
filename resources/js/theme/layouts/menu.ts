@@ -1,5 +1,6 @@
 import type { MenuItemType } from '@/theme/types';
 import { edit as appearanceEdit } from '@/routes/appearance';
+import { edit as bookingLockSettingsEdit } from '@/routes/booking-lock-settings';
 import { edit as cancellationSettingsEdit } from '@/routes/cancellation-settings';
 import { edit as depositSettingsEdit } from '@/routes/deposit-settings';
 import { dashboard } from '@/routes';
@@ -34,6 +35,12 @@ export const menuItems: MenuItemType[] = [
         label: 'Cancellation Settings',
         icon: 'calendar-close-line',
         url: cancellationSettingsEdit.url(),
+    },
+    {
+        slug: 'booking-lock-settings',
+        label: 'Booking Lock Settings',
+        icon: 'lock-line',
+        url: bookingLockSettingsEdit.url(),
     },
     {
         slug: 'profile',
