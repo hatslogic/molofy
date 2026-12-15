@@ -7,9 +7,9 @@ This guide explains how to set up and run the project directly without Docker/Sa
 ## Prerequisites
 
 - **PHP** `8.4` (with `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`)
-- **Composer**
-- **Node.js** & **npm**
-- **PostgreSQL** (running locally on port `5432`)
+- **Composer** `2.x`
+- **Node.js** `22+` (tested on `v24.22.2`) & **npm** `10+` (tested on `12.2.3`)
+- **PostgreSQL** `16+` (Docker setup uses `18`, running locally on port `5432`)
 
 ## 1. Install Dependencies
 
@@ -105,8 +105,9 @@ Once running, open `http://localhost:8000` in your browser.
 
 - **PHP** `8.4` with **PHP-FPM** and extensions: `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`
 - **Web Server**: Nginx (or Apache) configured with the document root pointing to `public/`
-- **Composer** & **Node.js / npm** (for building assets)
-- **PostgreSQL**
+- **Composer** `2.x`
+- **Node.js** `22+` & **npm** `10+` (for building frontend assets)
+- **PostgreSQL** `16+` (Docker setup uses `18`)
 - **Supervisor** (or `systemd`) for queue workers
 
 ### 2. Install & Build
