@@ -40,14 +40,14 @@ const getSystemTheme = () => {
 
     return 'light'
 }
-
+//------------------------------------------------
 const INIT_STATE: LayoutState = {
     skin: 'default',
     theme: 'light',
     dir: 'ltr',
     orientation: 'vertical',
     sidenavSize: 'on-hover-active',
-    sidenavColor: 'navy',
+    sidenavColor: 'dark',
     sidenavUser: false,
     topbarColor: 'light',
     width: 'fluid',
@@ -112,6 +112,20 @@ export const useLayout = defineStore(
                 sessionStorage.setItem(
                     sidenavDefaultKey,
                     INIT_STATE.sidenavColor
+                )
+            }
+
+            const topbarDefaultKey = 'topbar-color-default'
+
+            if (
+                sessionStorage.getItem(topbarDefaultKey) !==
+                INIT_STATE.topbarColor
+            ) {
+                layout.value.topbarColor = INIT_STATE.topbarColor
+
+                sessionStorage.setItem(
+                    topbarDefaultKey,
+                    INIT_STATE.topbarColor
                 )
             }
 

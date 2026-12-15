@@ -2,19 +2,9 @@
 // Default Theme Mode
 //
 
-@if $theme-default ==true {
+@if $theme-default == true {
 
-    // Background Light left-sidebar
-    html[data-menu-color='navy'] {
-        --#{$prefix}sidenav-bg: #0c2340;
-        --#{$prefix}sidenav-border-color: #0c2340;
-        --#{$prefix}sidenav-item-color: #c5d0dc;
-        --#{$prefix}sidenav-item-hover-color: #ffffff;
-        --#{$prefix}sidenav-item-hover-bg: #2a3e57;
-        --#{$prefix}sidenav-item-active-color: #ffffff;
-        --#{$prefix}sidenav-item-active-bg: #2a3e57;
-    }
-
+    // Light Sidebar
     html[data-menu-color='light'] {
         --#{$prefix}sidenav-bg: #{$white};
         --#{$prefix}sidenav-border-color: #{$gray-300};
@@ -25,18 +15,18 @@
         --#{$prefix}sidenav-item-active-bg: #f4f8fd;
     }
 
-    // Dark Left Sidebar
+    // Dark Sidebar - Navy
     html[data-menu-color='dark'] {
-        --#{$prefix}sidenav-bg: #2f3439;
-        --#{$prefix}sidenav-border-color: #2f3439;
-        --#{$prefix}sidenav-item-color: #7d8795;
-        --#{$prefix}sidenav-item-hover-color: #bccee4;
-        --#{$prefix}sidenav-item-hover-bg: #2f3742;
-        --#{$prefix}sidenav-item-active-color: #ced6df;
-        --#{$prefix}sidenav-item-active-bg: #31363d;
+        --#{$prefix}sidenav-bg: #0c2340;
+        --#{$prefix}sidenav-border-color: #0c2340;
+        --#{$prefix}sidenav-item-color: #c5d0dc;
+        --#{$prefix}sidenav-item-hover-color: #ffffff;
+        --#{$prefix}sidenav-item-hover-bg: #2a3e57;
+        --#{$prefix}sidenav-item-active-color: #ffffff;
+        --#{$prefix}sidenav-item-active-bg: #2a3e57;
     }
 
-    // Background Gray left-sidebar
+    // Gray Sidebar
     html[data-menu-color='gray'] {
         --#{$prefix}sidenav-bg: #f9f9f9;
         --#{$prefix}sidenav-border-color: #e7e9eb;
@@ -47,11 +37,19 @@
         --#{$prefix}sidenav-item-active-bg: #f1f1f1;
     }
 
-    // Dark Mode
-    html[data-bs-theme='dark'][data-menu-color='dark'],
-    html[data-bs-theme='dark'][data-menu-color='gray'],
-    html[data-bs-theme='dark'][data-menu-color='light'],
-    html[data-bs-theme='dark'][data-menu-color='navy']  {
+    // Dark Mode Sidebar - Keep Navy
+    html[data-bs-theme='dark'][data-menu-color='dark'] {
+        --#{$prefix}sidenav-bg: #0c2340;
+        --#{$prefix}sidenav-border-color: #0c2340;
+        --#{$prefix}sidenav-item-color: #c5d0dc;
+        --#{$prefix}sidenav-item-hover-color: #ffffff;
+        --#{$prefix}sidenav-item-hover-bg: #2a3e57;
+        --#{$prefix}sidenav-item-active-color: #ffffff;
+        --#{$prefix}sidenav-item-active-bg: #2a3e57;
+    }
+
+    // Dark Mode Sidebar - Gray
+    html[data-bs-theme='dark'][data-menu-color='gray'] {
         --#{$prefix}sidenav-bg: #1e1f27;
         --#{$prefix}sidenav-border-color: #2c2d38;
         --#{$prefix}sidenav-item-color: #8495ab;
@@ -79,18 +77,25 @@
         --#{$prefix}topbar-search-border: #e3e6ef;
     }
 
-    // Dark Topbar
+    // Dark Topbar - Navy
     html[data-topbar-color='dark'] {
-        --#{$prefix}topbar-bg: #2f3439;
-        --#{$prefix}topbar-item-color: #778393;
-        --#{$prefix}topbar-item-hover-color: #b4c0d3;
-        --#{$prefix}topbar-search-bg: #2f3439;
-        --#{$prefix}topbar-search-border: #3e4349;
+        --#{$prefix}topbar-bg: #0c2340;
+        --#{$prefix}topbar-item-color: #c5d0dc;
+        --#{$prefix}topbar-item-hover-color: #ffffff;
+        --#{$prefix}topbar-search-bg: #0c2340;
+        --#{$prefix}topbar-search-border: #2a3e57;
     }
 
-    // Topbar (Dark Mode)
-    html[data-bs-theme='dark'][data-topbar-color='light'],
-    html[data-bs-theme='dark'][data-topbar-color='dark'],
+    // Dark Mode Topbar - Navy
+    html[data-bs-theme='dark'][data-topbar-color='dark'] {
+        --#{$prefix}topbar-bg: #0c2340;
+        --#{$prefix}topbar-item-color: #c5d0dc;
+        --#{$prefix}topbar-item-hover-color: #ffffff;
+        --#{$prefix}topbar-search-bg: #0c2340;
+        --#{$prefix}topbar-search-border: #2a3e57;
+    }
+
+    // Dark Mode Topbar - Gray
     html[data-bs-theme='dark'][data-topbar-color='gray'] {
         --#{$prefix}topbar-bg: #252630;
         --#{$prefix}topbar-item-color: #adb5bf;
