@@ -172,7 +172,7 @@ const submit = (): void => {
                 {{ t('Cancel') }}
             </BButton>
             <BButton
-                variant="primary"
+                variant="brand"
                 type="submit"
                 form="boat-edit-form"
                 :disabled="form.processing"

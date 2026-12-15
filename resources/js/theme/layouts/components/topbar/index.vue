@@ -31,11 +31,6 @@
           <Icon icon="menu-line" />
         </button>
 
-        <SearchBoxAdornment />
-
-        <LootBox />
-
-        <MegamenuColumns />
       </div>
 
       <div class="d-flex align-items-center gap-2">
@@ -60,12 +55,6 @@ import { Link } from '@inertiajs/vue3'
 
 import Icon from '@/theme/components/wrappers/Icon.vue'
 import MenuToggler from './components/MenuToggler.vue'
-
-import SearchBoxAdornment from './components/SearchBoxAdornment.vue'
-
-import LootBox from './components/LootBox.vue'
-
-import MegamenuColumns from './components/MegamenuColumns.vue'
 
 import ThemeToggler from './components/ThemeToggler.vue'
 
