@@ -6,19 +6,19 @@
         <div class="logo-topbar">
           <Link href="/" class="logo-light">
             <span class="logo-lg">
-              <img src="/images/logo.png" alt="logo" />
+              <img src="/images/logo.png" alt="Molofy" width="160" height="40" decoding="async" />
             </span>
             <span class="logo-sm">
-              <img src="/images/logo-sm.png" alt="small logo" />
+              <img src="/images/logo-sm.png" alt="Molofy" width="60" height="60" decoding="async" />
             </span>
           </Link>
 
           <Link href="/" class="logo-dark">
             <span class="logo-lg">
-              <img src="/images/logo-black.png" alt="dark logo" />
+              <img src="/images/logo-black.png" alt="Molofy" width="160" height="40" decoding="async" />
             </span>
             <span class="logo-sm">
-              <img src="/images/logo-sm.png" alt="small logo" />
+              <img src="/images/logo-sm.png" alt="Molofy" width="60" height="60" decoding="async" />
             </span>
           </Link>
         </div>

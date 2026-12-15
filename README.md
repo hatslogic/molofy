@@ -89,15 +89,15 @@ Once running, open `http://localhost:8000` in your browser.
 
 ## Useful Commands
 
-| Command | Description |
-| --- | --- |
-| `composer test` | Run Pint lint check, PHPStan, frontend checks, Wayfinder generation, and Unit/Feature tests |
-| `composer lint` | Auto-format PHP code with Laravel Pint |
-| `composer types:check` | Run PHPStan static analysis |
-| `npm run check` | Run frontend checks |
-| `npm run types:check` | Run `vue-tsc` type checking |
-| `npm run playwright:install` | Install Chromium for browser tests |
-| `composer test:browser` | Run Pest browser tests |
+| Command                      | Description                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `composer test`              | Run Pint lint check, PHPStan, frontend checks, Wayfinder generation, and Unit/Feature tests |
+| `composer lint`              | Auto-format PHP code with Laravel Pint                                                      |
+| `composer types:check`       | Run PHPStan static analysis                                                                 |
+| `npm run check`              | Run frontend checks                                                                         |
+| `npm run types:check`        | Run `vue-tsc` type checking                                                                 |
+| `npm run playwright:install` | Install Chromium for browser tests                                                          |
+| `composer test:browser`      | Run Pest browser tests                                                                      |
 
 ## Server Setup (Production)
 
