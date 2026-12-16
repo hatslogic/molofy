@@ -1,7 +1,16 @@
 <script setup lang="ts">
+import type { WebsiteExperienceCard } from '@/types';
 import BoatGrid from './BoatGrid.vue';
 import SectionHead from './SectionHead.vue';
-import { featuredBoats } from '@/website/data/home';
+
+withDefaults(
+    defineProps<{
+        boats?: WebsiteExperienceCard[];
+    }>(),
+    {
+        boats: () => [],
+    },
+);
 </script>
 
 <template>
@@ -14,7 +23,7 @@ import { featuredBoats } from '@/website/data/home';
                 text="From full-day island trips to private yacht charters – find the right experience for your day."
             />
 
-            <BoatGrid :boats="featuredBoats" />
+            <BoatGrid :boats="boats" />
         </div>
     </section>
 </template>

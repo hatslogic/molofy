@@ -250,6 +250,39 @@ class DepartureAvailabilityService
     }
 
     /**
+     * Remaining bookable seats for each departure id (seat limit minus booked and held).
+     *
+     * @param  list<int>  $departureIds
+     * @return array<int, int>
+     */
+    public function remainingSeats(array $departureIds): array
+    {
+        if ($departureIds === []) {
+            return [];
+        }
+
+        $departures = BoatDeparture::query()
+            ->whereIn('id', $departureIds)
+            ->get(['id', 'seat_limit']);
+
+        $booked = $this->bookedSeats($departureIds);
+        $held = $this->heldSeats($departureIds);
+
+        $remaining = [];
+
+        foreach ($departures as $departure) {
+            $remaining[(int) $departure->id] = max(
+                0,
+                (int) $departure->seat_limit
+                    - (int) ($booked[$departure->id] ?? 0)
+                    - (int) ($held[$departure->id] ?? 0),
+            );
+        }
+
+        return $remaining;
+    }
+
+    /**
      * Start a chronological departures query for a boat, optionally limited to one experience.
      *
      * @return Builder<BoatDeparture>

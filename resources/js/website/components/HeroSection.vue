@@ -1,3 +1,38 @@
+<script setup lang="ts">
+import { router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { index as boatsIndex } from '@/routes/boats';
+import { toISODate } from '@/website/utils/availability';
+
+const date = ref(toISODate(new Date()));
+const guests = ref(2);
+const error = ref('');
+
+/**
+ * Navigate to the boats list with the chosen date and guest count.
+ */
+function submitSearch(): void {
+    error.value = '';
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) {
+        error.value = 'Please choose a date.';
+
+        return;
+    }
+
+    const guestCount = Math.min(12, Math.max(1, Number(guests.value) || 1));
+
+    router.get(
+        boatsIndex.url({
+            query: {
+                date: date.value,
+                guests: guestCount,
+            },
+        }),
+    );
+}
+</script>
+
 <template>
     <section class="hero" id="top" aria-labelledby="heroTitle">
         <div class="hero__media">
@@ -29,24 +64,43 @@
                 <form
                     class="search-form"
                     aria-label="Search boat experiences"
-                    @submit.prevent
+                    @submit.prevent="submitSearch"
                 >
-                    <div class="search-field">
+                    <div class="search-field search-field--date">
                         <label for="searchDate">When</label>
-                        <input id="searchDate" type="date" name="date" />
+                        <div class="search-field__control">
+                            <input
+                                id="searchDate"
+                                v-model="date"
+                                type="text"
+                                name="date"
+                                placeholder="Select a date"
+                                data-provider="flatpickr"
+                                data-date-format="j M Y"
+                                autocomplete="off"
+                                :aria-invalid="error ? 'true' : undefined"
+                            />
+                            <i
+                                class="icon-calendar search-field__icon"
+                                aria-hidden="true"
+                            ></i>
+                        </div>
                     </div>
                     <div class="search-field">
                         <label for="searchGuests">Guests</label>
                         <input
                             id="searchGuests"
+                            v-model.number="guests"
                             type="number"
                             name="guests"
                             min="1"
                             max="12"
-                            value="2"
                             inputmode="numeric"
                         />
                     </div>
+                    <p v-if="error" class="search-error" role="alert">
+                        {{ error }}
+                    </p>
                     <button class="btn btn-gold search-submit" type="submit">
                         <i class="icon-search" aria-hidden="true"></i>
                         Find an experience
@@ -277,7 +331,25 @@
         &[aria-invalid='true'] {
             color: $danger;
         }
+
+        &::placeholder {
+            color: $muted;
+            font-weight: 400;
+        }
     }
+}
+
+.search-field__control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.search-field__icon {
+    flex-shrink: 0;
+    color: $gold-600;
+    font-size: $text-icon;
+    pointer-events: none;
 }
 
 .search-submit {

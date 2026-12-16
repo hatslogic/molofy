@@ -1,25 +1,193 @@
 <?php
 
+use App\Modules\Experience\Models\BoatDeparture;
+use App\Modules\Experience\Models\BoatExperience;
+use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Setting\Models\BoatDepositSetting;
+use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('website boat pages render their Inertia components', function () {
+/**
+ * Create an active public experience with adult pricing for website tests.
+ */
+function websiteExperience(array $overrides = []): BoatExperience
+{
+    $experience = BoatExperience::factory()->create(array_merge([
+        'slug' => 'demo-island-hop',
+        'is_active' => true,
+        'title' => [
+            'de' => 'Insel-Ausflug',
+            'en' => 'Island hop',
+            'it' => 'Giro delle isole',
+        ],
+        'short_description' => [
+            'de' => 'Tagesausflug.',
+            'en' => 'A day trip.',
+            'it' => 'Gita di un giorno.',
+        ],
+        'description' => [
+            'de' => 'Beschreibung.',
+            'en' => 'Description.',
+            'it' => 'Descrizione.',
+        ],
+    ], $overrides));
+
+    $experience->boat->update(['is_active' => true]);
+
+    BoatExperienceCategory::factory()->create([
+        'experience_id' => $experience->id,
+        'code' => 'adult',
+        'name' => [
+            'de' => 'Erwachsene',
+            'en' => 'Adults',
+            'it' => 'Adulti',
+        ],
+        'base_price' => '150.00',
+        'min_age' => 9,
+        'max_age' => 99,
+        'is_active' => true,
+        'sort_order' => 0,
+    ]);
+
+    BoatExperienceCategory::factory()->create([
+        'experience_id' => $experience->id,
+        'code' => 'child',
+        'name' => [
+            'de' => 'Kinder',
+            'en' => 'Children',
+            'it' => 'Bambini',
+        ],
+        'base_price' => '90.00',
+        'min_age' => 2,
+        'max_age' => 8,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    return $experience->fresh(['boat', 'categories']);
+}
+
+beforeEach(function () {
+    app()->setLocale('en');
+});
+
+test('website boat pages render catalog props from the database', function () {
+    $experience = websiteExperience();
+    $start = Carbon::parse('2027-06-18 10:00:00', 'Europe/Rome')->utc();
+
+    BoatDeparture::factory()->create([
+        'experience_id' => $experience->id,
+        'boat_id' => $experience->boat_id,
+        'departure_at' => $start,
+        'return_at' => $start->copy()->addHours(6),
+        'status' => 'open',
+        'seat_limit' => 10,
+        'physical_capacity' => 12,
+    ]);
+
     $this->get(route('boats.index'))
         ->assertOk()
         ->assertViewIs('website')
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/boats/Index')
-            ->has('experiences', 3));
+            ->has('experiences', 1)
+            ->where('experiences.0.slug', 'demo-island-hop')
+            ->where('experiences.0.title', 'Island hop')
+            ->where('experiences.0.priceFrom', '€150')
+            ->where('filters.date', null)
+            ->where('filters.guests', null));
 
-    $this->get(route('boats.show', 'discover-the-caribbean-of-europe'))
+    $this->get(route('boats.index', ['date' => '2027-06-18', 'guests' => 2]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/boats/Index')
+            ->has('experiences', 1)
+            ->where('filters.date', '2027-06-18')
+            ->where('filters.guests', 2));
+
+    $this->get(route('boats.index', ['date' => '2027-07-06', 'guests' => 2]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/boats/Index')
+            ->has('experiences', 0)
+            ->where('filters.date', '2027-07-06')
+            ->where('filters.guests', 2));
+
+    $this->get(route('boats.show', 'demo-island-hop'))
         ->assertOk()
         ->assertViewIs('website')
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/boats/Show')
-            ->where('experience.id', 1)
-            ->where('experience.slug', 'discover-the-caribbean-of-europe')
-            ->where('experience.title', 'Discover the Caribbean of Europe'));
+            ->where('experience.slug', 'demo-island-hop')
+            ->where('experience.name', 'Island hop')
+            ->where('experience.priceAdult', '€150')
+            ->where('experience.adultLabel', 'Adults')
+            ->where('experience.childLabel', 'Children')
+            ->where('experience.adultAgeRange', '9–99')
+            ->where('experience.childAgeRange', '2–8')
+            ->where('experience.deposit.rule_type', 'percentage')
+            ->where('experience.deposit.percentage', 10)
+            ->has('related')
+            ->has('availability.2027-06-18')
+            ->where('availability.2027-06-18.free', 10)
+            ->where('availability.2027-06-18.status', 'available'));
 
     $this->get(route('boats.show', 'missing-boat'))->assertNotFound();
+});
+
+test('website experience detail uses the active deposit setting percentage', function () {
+    websiteExperience(['slug' => 'deposit-trip']);
+
+    BoatDepositSetting::query()->create([
+        'scope_type' => 'global',
+        'boat_id' => null,
+        'experience_id' => null,
+        'rule_type' => 'percentage',
+        'percentage' => 22,
+        'fixed_amount' => null,
+        'effective_from' => now(),
+        'effective_to' => null,
+        'updated_by' => null,
+    ]);
+
+    $this->get(route('boats.show', 'deposit-trip'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/boats/Show')
+            ->where('experience.deposit.rule_type', 'percentage')
+            ->where('experience.deposit.percentage', 22));
+});
+
+test('website home page includes experience cards from the database', function () {
+    websiteExperience(['slug' => 'home-featured-trip']);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/Home')
+            ->has('experiences', 1)
+            ->where('experiences.0.slug', 'home-featured-trip')
+            ->where('depositPercentage', 10));
+});
+
+test('website home page uses the global deposit percentage for marketing copy', function () {
+    BoatDepositSetting::query()->create([
+        'scope_type' => 'global',
+        'boat_id' => null,
+        'experience_id' => null,
+        'rule_type' => 'percentage',
+        'percentage' => 22,
+        'fixed_amount' => null,
+        'effective_from' => now(),
+        'effective_to' => null,
+        'updated_by' => null,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/Home')
+            ->where('depositPercentage', 22));
 });
 
 test('website static, booking, and legal pages render their Inertia components', function (string $routeName, string $component) {
@@ -40,22 +208,47 @@ test('website static, booking, and legal pages render their Inertia components',
     'legal privacy' => ['legal.privacy', 'website/legal/Privacy'],
 ]);
 
-test('booking pages accept an optional boat query parameter', function () {
-    $this->get(route('booking.create', ['boat' => 'discover-the-caribbean-of-europe']))
+test('booking pages accept an optional boat query parameter from the catalog', function () {
+    websiteExperience(['slug' => 'demo-island-hop']);
+
+    $this->get(route('booking.create', ['boat' => 'demo-island-hop']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Create')
-            ->where('boat', 'discover-the-caribbean-of-europe'));
+            ->where('boat', 'demo-island-hop')
+            ->where('experience.slug', 'demo-island-hop')
+            ->has('availability')
+            ->has('experiences', 0));
 
-    $this->get(route('booking.visitor-information', ['boat' => 'discover-the-caribbean-of-europe']))
+    $this->get(route('booking.visitor-information', [
+        'boat' => 'demo-island-hop',
+        'date' => '2027-06-18',
+        'adults' => 1,
+        'children' => 0,
+    ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/VisitorInformation')
-            ->where('boat', 'discover-the-caribbean-of-europe'));
+            ->where('boat', 'demo-island-hop')
+            ->where('experience.slug', 'demo-island-hop')
+            ->where('date', '2027-06-18')
+            ->where('adults', 1)
+            ->where('children', 0));
 
-    $this->get(route('booking.summary', ['boat' => 'discover-the-caribbean-of-europe']))
+    $this->get(route('booking.summary', [
+        'boat' => 'demo-island-hop',
+        'date' => '2027-06-18',
+        'adults' => 1,
+        'children' => 2,
+    ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Summary')
-            ->where('boat', 'discover-the-caribbean-of-europe'));
+            ->where('boat', 'demo-island-hop')
+            ->where('experience.slug', 'demo-island-hop')
+            ->where('date', '2027-06-18')
+            ->where('adults', 1)
+            ->where('children', 2));
+
+    $this->get(route('booking.create', ['boat' => 'missing-boat']))->assertNotFound();
 });

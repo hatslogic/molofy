@@ -25,7 +25,8 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Force a full-page redirect on logout so the admin layout is discarded.
-        $this->app->instance(LogoutResponse::class, new class implements LogoutResponse {
+        $this->app->instance(LogoutResponse::class, new class implements LogoutResponse
+        {
             public function toResponse($request)
             {
                 return $request->wantsJson()

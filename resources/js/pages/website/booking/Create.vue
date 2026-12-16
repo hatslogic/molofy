@@ -3,35 +3,40 @@ import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
 import { visitorInformation } from '@/routes/booking';
+import type { WebsiteBookingPageProps } from '@/types';
 import AvailabilityCalendar from '@/website/components/AvailabilityCalendar.vue';
 import BoatGrid from '@/website/components/BoatGrid.vue';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
-import { getBoatDetail } from '@/website/data/boats';
-import { featuredBoats } from '@/website/data/home';
 import {
     calcPrice,
+    categoryLabels,
     formatMoney,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
+import {
+    bookingDraftUrlQuery,
+    draftFromProps,
+} from '@/website/utils/bookingDraftQuery';
 import { getAvailability } from '@/website/utils/availability';
 
-const props = withDefaults(
-    defineProps<{
-        boat?: string | null;
-    }>(),
-    {
-        boat: null,
-    },
-);
+const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
+    boat: null,
+    experience: null,
+    experiences: () => [],
+    availability: () => ({}),
+    date: null,
+    adults: null,
+    children: null,
+});
 
-const boat = computed(() =>
-    props.boat ? getBoatDetail(props.boat) : undefined,
-);
+const boat = computed(() => props.experience ?? undefined);
 
-const selectedDate = ref<string | null>(null);
-const adults = ref(2);
-const children = ref(0);
+const initialDraft = draftFromProps(props);
+
+const selectedDate = ref<string | null>(initialDraft.date);
+const adults = ref(initialDraft.adults);
+const children = ref(initialDraft.children);
 
 const draft = computed<BookingDraft>(() => ({
     date: selectedDate.value,
@@ -44,8 +49,16 @@ const price = computed(() => {
         return null;
     }
 
-    return calcPrice(boat.value.priceAdult, boat.value.priceChild, draft.value);
+    return calcPrice(
+        boat.value.priceAdult,
+        boat.value.priceChild,
+        draft.value,
+        boat.value.deposit,
+        boat.value,
+    );
 });
+
+const labels = computed(() => categoryLabels(boat.value));
 
 const maxGuests = computed(() => {
     if (!boat.value) {
@@ -58,8 +71,11 @@ const maxGuests = computed(() => {
 
     return Math.min(
         boat.value.capacity,
-        getAvailability(boat.value.id, boat.value.capacity, selectedDate.value)
-            .free,
+        getAvailability(
+            selectedDate.value,
+            props.availability,
+            boat.value.capacity,
+        ).free,
     );
 });
 
@@ -81,7 +97,7 @@ const guestNote = computed(() => {
 });
 
 const boatQuery = computed(() =>
-    boat.value ? { query: { boat: boat.value.slug } } : undefined,
+    bookingDraftUrlQuery(boat.value?.slug, draft.value),
 );
 
 const continueHref = computed(() => visitorInformation.url(boatQuery.value));
@@ -131,7 +147,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                         Pick one of our experiences to start your booking.
                     </p>
                 </div>
-                <BoatGrid :boats="featuredBoats" book />
+                <BoatGrid :boats="experiences" book />
             </template>
 
             <div v-else class="flow-layout">
@@ -146,8 +162,8 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                         </h2>
                         <AvailabilityCalendar
                             v-model="selectedDate"
-                            :boat-id="boat.id"
                             :capacity="boat.capacity"
+                            :availability="availability"
                             :compact="false"
                         />
                         <div class="time-block">
@@ -174,7 +190,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    aria-label="Decrease adults"
+                                    :aria-label="`Decrease ${labels.adultLabel}`"
                                     :disabled="adults <= 1"
                                     @click="adjustGuests('adults', -1)"
                                 >
@@ -187,13 +203,15 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                     <output aria-live="polite">{{
                                         adults
                                     }}</output>
-                                    <span>Adults</span>
-                                    <small>(ages 9–99)</small>
+                                    <span>{{ labels.adultLabel }}</span>
+                                    <small v-if="boat.adultAgeRange"
+                                        >(ages {{ boat.adultAgeRange }})</small
+                                    >
                                 </div>
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    aria-label="Increase adults"
+                                    :aria-label="`Increase ${labels.adultLabel}`"
                                     :disabled="totalGuests >= maxGuests"
                                     @click="adjustGuests('adults', 1)"
                                 >
@@ -203,7 +221,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                             <p class="guest-price">
                                 {{
                                     price
-                                        ? `${formatMoney(price.adultPrice)} per person`
+                                        ? `${formatMoney(price.adultPrice)} per ${labels.adultLabel.toLowerCase()}`
                                         : ''
                                 }}
                             </p>
@@ -214,7 +232,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    aria-label="Decrease children"
+                                    :aria-label="`Decrease ${labels.childLabel}`"
                                     :disabled="children <= 0"
                                     @click="adjustGuests('children', -1)"
                                 >
@@ -227,13 +245,15 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                     <output aria-live="polite">{{
                                         children
                                     }}</output>
-                                    <span>Children</span>
-                                    <small>(ages 2–8)</small>
+                                    <span>{{ labels.childLabel }}</span>
+                                    <small v-if="boat.childAgeRange"
+                                        >(ages {{ boat.childAgeRange }})</small
+                                    >
                                 </div>
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    aria-label="Increase children"
+                                    :aria-label="`Increase ${labels.childLabel}`"
                                     :disabled="totalGuests >= maxGuests"
                                     @click="adjustGuests('children', 1)"
                                 >
@@ -243,7 +263,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                             <p class="guest-price">
                                 {{
                                     price
-                                        ? `${formatMoney(price.childPrice)} per child`
+                                        ? `${formatMoney(price.childPrice)} per ${labels.childLabel.toLowerCase()}`
                                         : ''
                                 }}
                             </p>

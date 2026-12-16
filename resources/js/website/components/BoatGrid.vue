@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import BoatCard from './BoatCard.vue';
-import type { FeaturedBoat } from '@/website/data/home';
+import type { WebsiteExperienceCard } from '@/types';
 
 withDefaults(
     defineProps<{
-        boats: FeaturedBoat[];
+        boats: WebsiteExperienceCard[];
         book?: boolean;
     }>(),
     {
