@@ -134,7 +134,7 @@ function submit(): void {
 
         <BCardBody>
             <form @submit.prevent="submit">
-                <div class="mb-4">
+                <div class="mb-2">
                     <label for="deposit-target" class="form-label">
                         {{ t('Boat / Experience') }}
                     </label>
@@ -153,7 +153,7 @@ function submit(): void {
                     <InputError :message="form.errors.target" />
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-2">
                     <label class="form-label">
                         {{ t('Deposit calculation type') }}
                     </label>
@@ -164,7 +164,7 @@ function submit(): void {
                             class="col-md-6"
                         >
                             <label
-                                class="deposit-rule-card d-flex gap-3 align-items-start border rounded-3 p-3 h-100 mb-0"
+                                class="deposit-rule-card d-flex gap-2 align-items-start border rounded-3 p-2 h-100 mb-0"
                                 :class="{
                                     'is-selected':
                                         form.rule_type === option.value,
@@ -183,7 +183,7 @@ function submit(): void {
                                     <span class="fw-semibold d-block">
                                         {{ option.label }}
                                     </span>
-                                    <span class="text-muted small">
+                                    <span class="text-muted small d-block lh-sm mt-1">
                                         {{ option.description }}
                                     </span>
                                 </span>
@@ -193,7 +193,7 @@ function submit(): void {
                     <InputError :message="form.errors.rule_type" />
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-2">
                     <label for="deposit-value" class="form-label">
                         {{ t('Deposit value') }}
                     </label>
@@ -216,23 +216,30 @@ function submit(): void {
                     <InputError :message="form.errors.value" />
                 </div>
 
-                <BAlert show variant="light" class="border mb-4 d-flex gap-2">
-                    <Icon
-                        icon="information-line"
-                        class="text-muted flex-shrink-0 mt-1"
-                    />
-                    <span class="text-muted">
+                <div
+                    class="alert bg-dark bg-opacity-10  p-2 d-flex gap-2 align-items-start mb-2"
+                    role="alert"
+                >
+                    <span class="avatar-sm flex-shrink-0">
+                        <span
+                            class="avatar-title rounded fs-lg bg-primary-subtle text-primary"
+                        >
+                            <Icon icon="information-line" />
+                        </span>
+                    </span>
+                    <span>
                         {{
                             t(
                                 'Changes will apply to new bookings only. Existing confirmed bookings remain unchanged.',
                             )
                         }}
                     </span>
-                </BAlert>
+                </div>
 
                 <BButton
                     v-if="can('Settings Edit')"
                     type="submit"
+                    variant="primary"
                     class="w-100 btn-deposit-save"
                     :disabled="form.processing"
                 >
@@ -241,7 +248,7 @@ function submit(): void {
 
                 <LastUpdated :setting="settingsByTarget[form.target]" />
 
-                <p class="text-muted text-center small mt-3 mb-0">
+                <p class="text-muted text-left small mt-3 mb-0">
                     {{
                         t(
                             'All settings changes must be recorded with the administrator and timestamp.',
@@ -254,6 +261,9 @@ function submit(): void {
 </template>
 
 <style scoped>
+.deposit-settings-card{
+    max-width: 640px;
+}
 .deposit-settings-card :deep(.card-title) {
     position: relative;
     padding-inline-start: 0.75rem;
