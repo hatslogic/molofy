@@ -183,7 +183,9 @@ function submit(): void {
                                     <span class="fw-semibold d-block">
                                         {{ option.label }}
                                     </span>
-                                    <span class="text-muted small d-block lh-sm mt-1">
+                                    <span
+                                        class="text-muted small d-block lh-sm mt-1"
+                                    >
                                         {{ option.description }}
                                     </span>
                                 </span>
@@ -217,7 +219,7 @@ function submit(): void {
                 </div>
 
                 <div
-                    class="alert bg-dark bg-opacity-10  p-2 d-flex gap-2 align-items-start mb-2"
+                    class="alert bg-dark bg-opacity-10 p-2 d-flex gap-2 align-items-start mb-2"
                     role="alert"
                 >
                     <span class="avatar-sm flex-shrink-0">
@@ -261,7 +263,7 @@ function submit(): void {
 </template>
 
 <style scoped>
-.deposit-settings-card{
+.deposit-settings-card {
     max-width: 640px;
 }
 .deposit-settings-card :deep(.card-title) {
