@@ -11,6 +11,9 @@ const activePickers = new Set<DatePicker>();
 /**
  * Start Flatpickr on [data-provider="flatpickr"] inputs and drop pickers
  * whose inputs have left the page. Dates before today cannot be selected.
+ *
+ * The original input keeps YYYY-MM-DD for forms and filters. The visible
+ * field uses data-date-format (default d-m-Y).
  */
 export function syncDatePickers(): void {
     for (const picker of activePickers) {
@@ -28,9 +31,16 @@ export function syncDatePickers(): void {
             }
 
             const picker = flatpickr(input, {
-                dateFormat: input.dataset.dateFormat ?? 'd M, Y',
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: input.dataset.dateFormat ?? 'd-m-Y',
+                altInputClass: '',
                 disableMobile: true,
                 minDate: 'today',
+                defaultDate: input.value || undefined,
+                onChange: () => {
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                },
             });
 
             activePickers.add(picker);
