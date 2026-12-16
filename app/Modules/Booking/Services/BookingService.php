@@ -8,7 +8,7 @@ use App\Modules\Booking\Http\Resources\BookingResource;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingNote;
 use App\Modules\Booking\Repositories\BookingRepository;
-use Generator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -20,30 +20,6 @@ use Illuminate\Validation\ValidationException;
  */
 class BookingService
 {
-    /**
-     * CSV columns: BookingResource key => English header label.
-     *
-     * @var array<string, string>
-     */
-    private const EXPORT_COLUMNS = [
-        'booking_reference' => 'Booking Reference',
-        'booking_status' => 'Booking Status',
-        'payment_status' => 'Payment Status',
-        'entry_status' => 'Entry Status',
-        'experience_title' => 'Experience',
-        'guest_name' => 'Guest Name',
-        'guest_email' => 'Guest Email',
-        'departure_date' => 'Departure Date',
-        'departure_time' => 'Departure Time',
-        'provider_name' => 'Operator / Provider',
-        'guests' => 'Guests',
-        'currency' => 'Currency',
-        'total_amount' => 'Total Booking Amount',
-        'deposit_paid' => 'Down Payment Paid',
-        'balance_due' => 'Remaining Balance Due',
-        'needs_attention' => 'Unresolved Payment',
-    ];
-
     /**
      * Create a new booking service instance.
      */
@@ -74,23 +50,14 @@ class BookingService
     }
 
     /**
-     * Yield the CSV header followed by one row per filtered booking.
+     * Build the filtered bookings query used by the CSV export.
      *
      * @param  BookingFilters  $filters
-     * @return Generator<int, list<string|int|float>>
+     * @return Builder<BoatBooking>
      */
-    public function exportCsvRows(array $filters): Generator
+    public function exportQuery(array $filters): Builder
     {
-        yield array_map(__(...), array_values(self::EXPORT_COLUMNS));
-
-        foreach ($this->bookingsRepository->lazyForExport($filters) as $booking) {
-            $row = BookingResource::make($booking)->resolve();
-
-            yield array_map(
-                fn (string $key): string|int|float => $this->csvCell($key, $row),
-                array_keys(self::EXPORT_COLUMNS),
-            );
-        }
+        return $this->bookingsRepository->exportQuery($filters);
     }
 
     /**
@@ -178,27 +145,6 @@ class BookingService
             ->map(fn ($record): array => ['value' => (string) $record->id, 'label' => $record->{$labelColumn}])
             ->values()
             ->all();
-    }
-
-    /**
-     * Format one BookingResource field as a safe CSV cell.
-     *
-     * @param  array<string, mixed>  $row
-     */
-    private function csvCell(string $key, array $row): string|int|float
-    {
-        $value = match ($key) {
-            'guest_name', 'guest_email', 'balance_due' => $row[$key] ?? '',
-            'needs_attention' => $row['needs_attention'] ? __('Yes') : __('No'),
-            default => $row[$key],
-        };
-
-        return match (true) {
-            is_int($value), is_float($value) => $value,
-            ! is_string($value) => '',
-            $value !== '' && str_contains("=+-@\t\r", $value[0]) => "'".$value,
-            default => $value,
-        };
     }
 
     /**

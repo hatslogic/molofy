@@ -18,6 +18,7 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 beforeEach(function (): void {
     app()->setLocale('en');
@@ -346,6 +347,22 @@ describe('bookings index and filter', function () {
 
 describe('bookings csv export', function () {
     /**
+     * Download the export for the admin and return the raw CSV body.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    function exportContent(array $filters = []): string
+    {
+        $response = test()->actingAs(makeBookingAdmin())->post(route('bookings.export'), $filters);
+        $response->assertOk();
+
+        /** @var BinaryFileResponse $base */
+        $base = $response->baseResponse;
+
+        return (string) file_get_contents($base->getFile()->getPathname());
+    }
+
+    /**
      * Download the export for the admin and return the CSV lines.
      *
      * @param  array<string, mixed>  $filters
@@ -353,10 +370,7 @@ describe('bookings csv export', function () {
      */
     function exportLines(array $filters = []): array
     {
-        $response = test()->actingAs(makeBookingAdmin())->post(route('bookings.export'), $filters);
-        $response->assertOk();
-
-        return array_values(array_filter(explode("\n", str_replace("\r\n", "\n", $response->streamedContent()))));
+        return array_values(array_filter(explode("\n", str_replace("\r\n", "\n", exportContent($filters)))));
     }
 
     test('guests are redirected to login and users without permission are forbidden', function () {
@@ -374,7 +388,9 @@ describe('bookings csv export', function () {
         expect($response->headers->get('content-type'))->toContain('text/csv')
             ->and($response->headers->get('content-disposition'))->toContain('bookings-');
 
-        $content = $response->streamedContent();
+        /** @var BinaryFileResponse $base */
+        $base = $response->baseResponse;
+        $content = (string) file_get_contents($base->getFile()->getPathname());
         $lines = array_values(array_filter(explode("\n", str_replace("\r\n", "\n", $content))));
 
         expect($content)->toStartWith("\xEF\xBB\xBF")
@@ -415,7 +431,7 @@ describe('bookings csv export', function () {
         $booking = makeBooking();
         $booking->contactDetail->update(['first_name' => '=HYPERLINK("http://evil.test")', 'last_name' => 'Guest']);
 
-        expect(exportLines()[1])->toContain("\"'=HYPERLINK(");
+        expect(exportLines()[1])->toContain("'=HYPERLINK(");
     });
 
     test('export rejects invalid filters', function () {
