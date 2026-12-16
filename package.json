@@ -22,6 +22,7 @@
         "@laravel/passkeys": "^0.2.0",
         "bootstrap": "^5.3.8",
         "bootstrap-vue-next": "^0.44.2",
+        "flatpickr": "^4.6.13",
         "laravel-vite-plugin": "^3.0.0",
         "pinia": "^3.0.4",
         "pinia-plugin-persistedstate": "^4.7.1",

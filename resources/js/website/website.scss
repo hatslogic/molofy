@@ -7,3 +7,5 @@
 @use 'scss/components/icons';
 @use 'scss/components/buttons';
 @use 'scss/components/sections';
+@use 'flatpickr/dist/flatpickr.min.css' as flatpickr_base;
+@use 'scss/components/flatpickr';

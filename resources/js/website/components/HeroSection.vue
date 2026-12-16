@@ -33,7 +33,15 @@
                 >
                     <div class="search-field">
                         <label for="searchDate">When</label>
-                        <input id="searchDate" type="date" name="date" />
+                        <input
+                            id="searchDate"
+                            type="text"
+                            name="date"
+                            placeholder="Select a date"
+                            data-provider="flatpickr"
+                            data-date-format="d M, Y"
+                            autocomplete="off"
+                        />
                     </div>
                     <div class="search-field">
                         <label for="searchGuests">Guests</label>
@@ -276,6 +284,11 @@
 
         &[aria-invalid='true'] {
             color: $danger;
+        }
+
+        &::placeholder {
+            color: $muted;
+            font-weight: 400;
         }
     }
 }

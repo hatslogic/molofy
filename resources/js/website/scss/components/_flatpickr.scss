@@ -1,0 +1,67 @@
+@use '../variables' as *;
+
+.flatpickr-calendar {
+    border: 1px solid $line;
+    border-radius: $radius;
+    box-shadow: $shadow;
+    font-family: $font-body;
+}
+
+.flatpickr-months .flatpickr-month,
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+span.flatpickr-weekday {
+    color: $navy;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+    fill: $gold-600;
+}
+
+.flatpickr-day {
+    color: $ink;
+
+    &:hover,
+    &:focus {
+        background: $cream-100;
+        border-color: $cream-100;
+        color: $ink;
+    }
+
+    &.today {
+        border-color: $gold;
+    }
+
+    &.flatpickr-disabled,
+    &.flatpickr-disabled:hover,
+    &.prevMonthDay.flatpickr-disabled,
+    &.nextMonthDay.flatpickr-disabled {
+        background: transparent;
+        border-color: transparent;
+        color: rgba($ink, 0.28);
+        cursor: not-allowed;
+    }
+
+    &.selected,
+    &.startRange,
+    &.endRange,
+    &.selected.inRange,
+    &.startRange.inRange,
+    &.endRange.inRange,
+    &.selected:focus,
+    &.startRange:focus,
+    &.endRange:focus,
+    &.selected:hover,
+    &.startRange:hover,
+    &.endRange:hover,
+    &.selected.prevMonthDay,
+    &.startRange.prevMonthDay,
+    &.endRange.prevMonthDay,
+    &.selected.nextMonthDay,
+    &.startRange.nextMonthDay,
+    &.endRange.nextMonthDay {
+        background: $navy;
+        border-color: $navy;
+        color: $white;
+    }
+}
