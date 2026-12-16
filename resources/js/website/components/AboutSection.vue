@@ -1,7 +1,25 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { index as boatsIndex } from '@/routes/boats';
-import { aboutChecks, aboutStats } from '@/website/data/home';
+import {
+    aboutChecks as rawAboutChecks,
+    aboutStats,
+    withDeposit,
+} from '@/website/data/home';
+
+const props = withDefaults(
+    defineProps<{
+        depositPercentage?: number;
+    }>(),
+    {
+        depositPercentage: 10,
+    },
+);
+
+const aboutChecks = computed(() =>
+    rawAboutChecks.map((item) => withDeposit(item, props.depositPercentage)),
+);
 </script>
 
 <template>

@@ -7,7 +7,12 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Provider\Models\Provider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon $checked_in_at
+ * @property Carbon|null $undone_at
+ */
 class BoatBookingCheckIn extends Model
 {
     protected $guarded = [];

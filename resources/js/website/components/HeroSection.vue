@@ -1,3 +1,37 @@
+<script setup lang="ts">
+import { router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { index as boatsIndex } from '@/routes/boats';
+
+const date = ref('');
+const guests = ref(2);
+const error = ref('');
+
+/**
+ * Navigate to the boats list with the chosen date and guest count.
+ */
+function submitSearch(): void {
+    error.value = '';
+
+    if (!date.value) {
+        error.value = 'Please choose a date.';
+
+        return;
+    }
+
+    const guestCount = Math.min(12, Math.max(1, Number(guests.value) || 1));
+
+    router.get(
+        boatsIndex.url({
+            query: {
+                date: date.value,
+                guests: guestCount,
+            },
+        }),
+    );
+}
+</script>
+
 <template>
     <section class="hero" id="top" aria-labelledby="heroTitle">
         <div class="hero__media">
@@ -29,24 +63,34 @@
                 <form
                     class="search-form"
                     aria-label="Search boat experiences"
-                    @submit.prevent
+                    @submit.prevent="submitSearch"
                 >
                     <div class="search-field">
                         <label for="searchDate">When</label>
-                        <input id="searchDate" type="date" name="date" />
+                        <input
+                            id="searchDate"
+                            v-model="date"
+                            type="date"
+                            name="date"
+                            required
+                            :aria-invalid="error ? 'true' : undefined"
+                        />
                     </div>
                     <div class="search-field">
                         <label for="searchGuests">Guests</label>
                         <input
                             id="searchGuests"
+                            v-model.number="guests"
                             type="number"
                             name="guests"
                             min="1"
                             max="12"
-                            value="2"
                             inputmode="numeric"
                         />
                     </div>
+                    <p v-if="error" class="search-error" role="alert">
+                        {{ error }}
+                    </p>
                     <button class="btn btn-gold search-submit" type="submit">
                         <i class="icon-search" aria-hidden="true"></i>
                         Find an experience

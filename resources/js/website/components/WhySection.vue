@@ -1,6 +1,34 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import SectionHead from './SectionHead.vue';
-import { howSteps, whyCards } from '@/website/data/home';
+import {
+    howSteps as rawHowSteps,
+    whyCards as rawWhyCards,
+    withDeposit,
+} from '@/website/data/home';
+
+const props = withDefaults(
+    defineProps<{
+        depositPercentage?: number;
+    }>(),
+    {
+        depositPercentage: 10,
+    },
+);
+
+const whyCards = computed(() =>
+    rawWhyCards.map((card) => ({
+        ...card,
+        text: withDeposit(card.text, props.depositPercentage),
+    })),
+);
+
+const howSteps = computed(() =>
+    rawHowSteps.map((step) => ({
+        ...step,
+        text: withDeposit(step.text, props.depositPercentage),
+    })),
+);
 </script>
 
 <template>

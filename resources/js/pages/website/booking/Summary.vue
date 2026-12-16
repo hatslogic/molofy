@@ -7,66 +7,61 @@ import {
     create as bookingCreate,
     visitorInformation,
 } from '@/routes/booking';
+import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import { demoVisitor } from '@/website/data/booking';
-import { getBoatDetail } from '@/website/data/boats';
-import { firstAvailableDate, toISODate } from '@/website/utils/availability';
+import { toISODate } from '@/website/utils/availability';
 import { generateBookingReference } from '@/website/utils/boardingQr';
 import {
     calcPrice,
     formatBookingDate,
     formatMoney,
     guestText,
-    type BookingDraft,
 } from '@/website/utils/bookingPrice';
+import {
+    bookingDraftUrlQuery,
+    draftFromProps,
+} from '@/website/utils/bookingDraftQuery';
 
-const props = withDefaults(
-    defineProps<{
-        boat?: string | null;
-    }>(),
-    {
-        boat: null,
-    },
-);
+const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
+    boat: null,
+    experience: null,
+    experiences: () => [],
+    availability: () => ({}),
+    date: null,
+    adults: null,
+    children: null,
+});
 
-const boat = computed(() =>
-    props.boat ? getBoatDetail(props.boat) : undefined,
-);
+const boat = computed(() => props.experience ?? undefined);
+
+const draft = computed(() => draftFromProps(props));
 
 const boatQuery = computed(() =>
-    boat.value ? { query: { boat: boat.value.slug } } : undefined,
+    bookingDraftUrlQuery(boat.value?.slug, draft.value),
 );
-
-const draft = computed<BookingDraft>(() => {
-    if (!boat.value) {
-        return { date: null, adults: 2, children: 0 };
-    }
-
-    return {
-        date: toISODate(firstAvailableDate(boat.value.id, boat.value.capacity)),
-        adults: 2,
-        children: 0,
-    };
-});
 
 const price = computed(() => {
     if (!boat.value) {
         return null;
     }
 
-    return calcPrice(boat.value.priceAdult, boat.value.priceChild, draft.value);
+    return calcPrice(
+        boat.value.priceAdult,
+        boat.value.priceChild,
+        draft.value,
+        boat.value.deposit,
+        boat.value,
+    );
 });
 
 const confirmationHref = computed(() => {
     const date = draft.value.date ?? toISODate(new Date());
     const reference = generateBookingReference(date);
 
-    return bookingConfirmation.url({
-        query: {
-            ...(boat.value ? { boat: boat.value.slug } : {}),
-            ref: reference,
-        },
-    });
+    return bookingConfirmation.url(
+        bookingDraftUrlQuery(boat.value?.slug, draft.value, { ref: reference }),
+    );
 });
 
 const visitor = demoVisitor;
@@ -171,7 +166,7 @@ const visitor = demoVisitor;
                             <div class="info-row">
                                 <dt>Guests</dt>
                                 <dd>
-                                    {{ guestText(draft) }}
+                                    {{ guestText(draft, boat) }}
                                     <span class="muted"
                                         >· {{ price?.guests }} in total</span
                                     >
@@ -280,7 +275,7 @@ const visitor = demoVisitor;
                                 </div>
                                 <div class="sum-row">
                                     <dt>Guests</dt>
-                                    <dd>{{ guestText(draft) }}</dd>
+                                    <dd>{{ guestText(draft, boat) }}</dd>
                                 </div>
                                 <div class="sum-row">
                                     <dt>Time</dt>
@@ -306,7 +301,11 @@ const visitor = demoVisitor;
                                     <dd>{{ formatMoney(price.total) }}</dd>
                                 </div>
                                 <div class="sum-row">
-                                    <dt>Online deposit (10%)</dt>
+                                    <dt>
+                                        Online deposit ({{
+                                            price.depositLabel
+                                        }})
+                                    </dt>
                                     <dd>
                                         {{ formatMoney(price.deposit) }}
                                     </dd>

@@ -4,9 +4,16 @@ namespace App\Modules\Payments\Models;
 
 use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBookingCancellation;
+use App\Modules\Booking\Observers\BookingPaymentStatusObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $refunded_at
+ */
+#[ObservedBy(BookingPaymentStatusObserver::class)]
 class BoatRefund extends Model
 {
     protected $guarded = [];

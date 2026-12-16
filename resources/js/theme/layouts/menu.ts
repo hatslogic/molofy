@@ -4,6 +4,7 @@ import { edit as cancellationSettingsEdit } from '@/routes/cancellation-settings
 import { index as departuresIndex } from '@/routes/departures';
 import { edit as depositSettingsEdit } from '@/routes/deposit-settings';
 import { dashboard } from '@/routes';
+import { index as bookingsIndex } from '@/routes/bookings';
 import { index as providersIndex } from '@/routes/providers';
 import { index as usersIndex } from '@/routes/users';
 
@@ -31,6 +32,13 @@ export const menuItems: MenuItemType[] = [
         icon: 'group-line',
         url: usersIndex.url(),
         permission: 'Users View',
+    },
+    {
+        slug: 'bookings',
+        label: 'Bookings',
+        icon: 'calendar-check-line',
+        url: bookingsIndex.url(),
+        permission: 'Bookings View',
     },
     {
         slug: 'providers',

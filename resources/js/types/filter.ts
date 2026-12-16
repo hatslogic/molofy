@@ -11,6 +11,13 @@ export type FilterField =
           cols?: FilterColProps;
       }
     | {
+          type: 'date';
+          key: string;
+          label?: string;
+          placeholder?: string;
+          cols?: FilterColProps;
+      }
+    | {
           type: 'select';
           key: string;
           label?: string;

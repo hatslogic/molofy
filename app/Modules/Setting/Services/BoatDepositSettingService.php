@@ -69,4 +69,32 @@ class BoatDepositSettingService
             ->latest('effective_from')
             ->first();
     }
+
+    /**
+     * Resolve the deposit rule for a booking: experience, then boat, then global.
+     *
+     * @param  int|null  $boatId  Boat id for boat-scoped rules.
+     * @param  int|null  $experienceId  Experience id for experience-scoped rules.
+     * @return BoatDepositSetting|null The most specific active setting, or null if none exist.
+     */
+    public function resolveForBooking(?int $boatId, ?int $experienceId): ?BoatDepositSetting
+    {
+        if ($experienceId !== null) {
+            $experienceSetting = $this->findActive(null, $experienceId);
+
+            if ($experienceSetting !== null) {
+                return $experienceSetting;
+            }
+        }
+
+        if ($boatId !== null) {
+            $boatSetting = $this->findActive($boatId, null);
+
+            if ($boatSetting !== null) {
+                return $boatSetting;
+            }
+        }
+
+        return $this->findActive(null, null);
+    }
 }
