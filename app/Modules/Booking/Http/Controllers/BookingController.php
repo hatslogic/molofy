@@ -2,6 +2,7 @@
 
 namespace App\Modules\Booking\Http\Controllers;
 
+use App\Modules\Booking\Exports\BookingsExport;
 use App\Modules\Booking\Http\Requests\BookingListValidationRequest;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Services\BookingService;
@@ -9,8 +10,7 @@ use App\Modules\Core\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use SplFileObject;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookingController extends Controller
 {
@@ -45,21 +45,10 @@ class BookingController extends Controller
     /**
      * Download every booking matching the filters as a CSV file.
      */
-    public function export(BookingListValidationRequest $request): StreamedResponse
+    public function export(BookingListValidationRequest $request): BinaryFileResponse
     {
-        $filters = $this->filters($request);
-        $filename = 'bookings-'.now()->format('Y-m-d-His').'.csv';
-
-        return response()->streamDownload(function () use ($filters): void {
-            $output = new SplFileObject('php://output', 'w');
-
-            // Byte order mark, so Excel opens the file as UTF-8.
-            $output->fwrite("\xEF\xBB\xBF");
-
-            foreach ($this->bookingService->exportCsvRows($filters) as $row) {
-                $output->fputcsv($row, ',', '"', '');
-            }
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return (new BookingsExport($this->bookingService->exportQuery($this->filters($request))))
+            ->downloadCsv('bookings');
     }
 
     /**

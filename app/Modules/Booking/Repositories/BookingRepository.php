@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\LazyCollection;
 use stdClass;
 
 /**
@@ -96,14 +95,14 @@ class BookingRepository
     }
 
     /**
-     * Lazily load every filtered booking in chunks for exporting.
+     * Build the filtered, sorted bookings query for exporting.
      *
      * @param  BookingFilters  $filters
-     * @return LazyCollection<int, BoatBooking>
+     * @return Builder<BoatBooking>
      */
-    public function lazyForExport(array $filters): LazyCollection
+    public function exportQuery(array $filters): Builder
     {
-        return $this->orderedQuery($filters)->lazy(500);
+        return $this->orderedQuery($filters);
     }
 
     /**
