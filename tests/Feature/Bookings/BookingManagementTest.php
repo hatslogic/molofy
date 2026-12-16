@@ -20,6 +20,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function (): void {
+    app()->setLocale('en');
     $this->seed(RoleSeeder::class);
     $this->seed(PermissionSeeder::class);
 });

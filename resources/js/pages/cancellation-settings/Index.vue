@@ -123,7 +123,7 @@ function submit(): void {
                 </div>
 
                 <div
-                    class="alert bg-dark bg-opacity-10  p-2 d-flex gap-2 align-items-start mb-2"
+                    class="alert bg-dark bg-opacity-10 p-2 d-flex gap-2 align-items-start mb-2"
                     role="alert"
                 >
                     <span class="avatar-sm flex-shrink-0">
