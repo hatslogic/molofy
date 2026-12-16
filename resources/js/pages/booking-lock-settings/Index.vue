@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import {
-    BAlert,
     BButton,
     BCard,
     BCardBody,
@@ -18,7 +17,14 @@ import type { BookingLockSettingsPageProps } from '@/types/booking-lock-settings
 
 const props = defineProps<BookingLockSettingsPageProps>();
 
+const page = usePage();
 const { t } = useTranslations();
+
+/**
+ * Check whether the authenticated user has the given permission.
+ */
+const can = (permission: string): boolean =>
+    page.props.auth.permissions.includes(permission);
 
 const form = useForm({
     lock_days_before: props.setting.lock_days_before,
@@ -27,6 +33,10 @@ const form = useForm({
 });
 
 function submit(): void {
+    if (!can('Settings Edit')) {
+        return;
+    }
+
     form.put(BoatBookingLockSettingController.update.url(), {
         preserveScroll: true,
     });
@@ -36,7 +46,7 @@ function submit(): void {
 <template>
     <PageBreadcrumb
         :title="t('Booking Lock Settings')"
-        :description="
+        :subtitle="
             t(
                 'Close bookings for a departure day at a chosen time, optionally days earlier.',
             )
@@ -50,7 +60,7 @@ function submit(): void {
 
         <BCardBody>
             <form @submit.prevent="submit">
-                <div class="mb-3">
+                <div class="mb-2">
                     <label for="lock-days-before" class="form-label">
                         {{ t('Days before departure day') }}
                     </label>
@@ -69,7 +79,7 @@ function submit(): void {
                     <InputError :message="form.errors.lock_days_before" />
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-2">
                     <label for="lock-time" class="form-label">
                         {{ t('Lock time') }}
                     </label>
@@ -82,7 +92,7 @@ function submit(): void {
                     <InputError :message="form.errors.lock_time" />
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-2">
                     <label for="timezone" class="form-label">
                         {{ t('Timezone') }}
                     </label>
@@ -95,23 +105,31 @@ function submit(): void {
                     <InputError :message="form.errors.timezone" />
                 </div>
 
-                <BAlert show variant="light" class="border mb-4 d-flex gap-2">
-                    <Icon
-                        icon="information-line"
-                        class="text-muted flex-shrink-0 mt-1"
-                    />
-                    <span class="text-muted">
+                <div
+                    class="alert bg-dark bg-opacity-10 p-2 d-flex gap-2 align-items-start mb-2"
+                    role="alert"
+                >
+                    <span class="avatar-sm flex-shrink-0">
+                        <span
+                            class="avatar-title rounded fs-lg bg-primary-subtle text-primary"
+                        >
+                            <Icon icon="information-line" />
+                        </span>
+                    </span>
+                    <span>
                         {{
                             t(
                                 'Example: 2 days and 00:00 locks a 16 Dec departure from 14 Dec 00:00. Use 0 days for same-day lock at the lock time.',
                             )
                         }}
                     </span>
-                </BAlert>
+                </div>
 
                 <BButton
+                    v-if="can('Settings Edit')"
                     type="submit"
-                    class="w-100 btn-booking-lock-save"
+                    variant="primary"
+                    class="w-100"
                     :disabled="form.processing"
                 >
                     {{ t('Save settings') }}
@@ -126,20 +144,5 @@ function submit(): void {
 <style scoped>
 .booking-lock-settings-card {
     max-width: 640px;
-}
-
-.btn-booking-lock-save {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: #c4a04a;
-    --bs-btn-border-color: #c4a04a;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #b08f3e;
-    --bs-btn-hover-border-color: #b08f3e;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: #9c7e35;
-    --bs-btn-active-border-color: #9c7e35;
-    --bs-btn-disabled-color: #fff;
-    --bs-btn-disabled-bg: #c4a04a;
-    --bs-btn-disabled-border-color: #c4a04a;
 }
 </style>

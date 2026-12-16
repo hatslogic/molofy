@@ -266,10 +266,6 @@ function submit(): void {
 .deposit-settings-card {
     max-width: 640px;
 }
-.deposit-settings-card :deep(.card-title) {
-    position: relative;
-    padding-inline-start: 0.75rem;
-}
 
 .deposit-rule-card {
     cursor: pointer;
