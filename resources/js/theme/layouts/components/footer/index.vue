@@ -3,8 +3,7 @@
     <div class="container-fluid">
       <div class="row">
         <div class="col-12 text-center">
-          {{ currentYear }}
-          © {{ META_DATA.name }} - By <span class="fw-semibold">{{ META_DATA.author }}</span>
+          {{ currentYear }} © {{ META_DATA.name }}
         </div>
       </div>
     </div>

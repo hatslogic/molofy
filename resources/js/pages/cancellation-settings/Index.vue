@@ -35,12 +35,12 @@ const form = useForm({
 const rules = computed(() => [
     {
         icon: 'check-line',
-        title: t('Within the free cancellation period'),
+        title: t('Within The Free Cancellation Period'),
         description: t('Full deposit refund.'),
     },
     {
         icon: 'error-warning-line',
-        title: t('After the cancellation deadline / No-show'),
+        title: t('After The Cancellation Deadline / No-Show'),
         description: t(
             'No refund by default, unless the administrator approves a justified exception.',
         ),
@@ -77,7 +77,7 @@ function submit(): void {
             <form @submit.prevent="submit">
                 <div class="mb-3">
                     <label for="free-cancellation-hours" class="form-label">
-                        {{ t('Free cancellation period') }}
+                        {{ t('Free Cancellation Period') }}
                     </label>
                     <div class="input-group">
                         <BFormInput
@@ -90,7 +90,7 @@ function submit(): void {
                             required
                         />
                         <span class="input-group-text">
-                            {{ t('Hours before departure') }}
+                            {{ t('Hours Before Departure') }}
                         </span>
                     </div>
                     <InputError
@@ -134,7 +134,7 @@ function submit(): void {
                     class="w-100 btn-cancellation-save"
                     :disabled="form.processing"
                 >
-                    {{ t('Save settings') }}
+                    {{ t('Save Settings') }}
                 </BButton>
 
                 <LastUpdated :setting="setting" />

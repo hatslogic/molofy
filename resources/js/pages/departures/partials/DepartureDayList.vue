@@ -48,7 +48,7 @@ const { t, locale } = useTranslations();
                     <div class="text-end">
                         <div class="fs-sm">
                             {{
-                                t('{count} remaining', {
+                                t('{count} Remaining', {
                                     count: departure.remaining,
                                 })
                             }}
@@ -64,8 +64,8 @@ const { t, locale } = useTranslations();
                     <Link
                         :href="departuresShow.url(departure.id)"
                         class="btn btn-light btn-icon departure-view-button"
-                        :aria-label="t('View departure')"
-                        :title="t('View departure')"
+                        :aria-label="t('View Departure')"
+                        :title="t('View Departure')"
                     >
                         <Icon icon="eye-line" />
                     </Link>

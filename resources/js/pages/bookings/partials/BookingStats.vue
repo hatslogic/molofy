@@ -17,7 +17,7 @@ const { t } = useTranslations();
 const cards = computed(() => [
     {
         key: 'total' as const,
-        label: t('Total bookings'),
+        label: t('Total Bookings'),
         icon: 'calendar-event-line',
         tone: 'warning',
         value: props.stats?.total,
@@ -38,14 +38,14 @@ const cards = computed(() => [
     },
     {
         key: 'checked_in' as const,
-        label: t('Checked in'),
+        label: t('Checked In'),
         icon: 'qr-scan-2-line',
         tone: 'success',
         value: props.stats?.checked_in,
     },
     {
         key: 'unresolved' as const,
-        label: t('Unresolved payments'),
+        label: t('Unresolved Payments'),
         icon: 'error-warning-line',
         tone: 'danger',
         value: props.stats?.unresolved,

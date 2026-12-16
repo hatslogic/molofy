@@ -19,7 +19,7 @@ class BoatExperienceSeasonFactory extends Factory
             'experience_id' => BoatExperience::factory(),
             'name' => [
                 'de' => 'Hauptsaison',
-                'en' => 'Main season',
+                'en' => 'Main Season',
                 'it' => 'Stagione principale',
             ],
             'start_date' => now()->startOfYear()->toDateString(),

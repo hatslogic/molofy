@@ -26,6 +26,7 @@ export function useBookingFilters(defaultSort: DefaultSort) {
     const perPage = ref(10);
     const sortBy = ref(defaultSort.sortBy);
     const sortOrder = ref(defaultSort.sortOrder);
+    const loading = ref(false);
 
     let cancelFetch: (() => void) | undefined;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -139,6 +140,8 @@ export function useBookingFilters(defaultSort: DefaultSort) {
     const fetchBookings = (page = 1): void => {
         cancelFetch?.();
 
+        loading.value = true;
+
         const data = buildData();
 
         if (page > 1) {
@@ -153,6 +156,9 @@ export function useBookingFilters(defaultSort: DefaultSort) {
             replace: true,
             onCancelToken: ({ cancel }) => {
                 cancelFetch = cancel;
+            },
+            onFinish: () => {
+                loading.value = false;
             },
         });
     };
@@ -192,6 +198,7 @@ export function useBookingFilters(defaultSort: DefaultSort) {
     return {
         filters,
         perPage,
+        loading,
         exporting,
         exportBookings,
         activeStatKey,

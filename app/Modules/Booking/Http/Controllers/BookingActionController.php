@@ -37,7 +37,11 @@ class BookingActionController extends Controller
     {
         $this->bookingService->updateContact($booking, $request->validated());
 
-        return $this->back($booking, __('Guest contact details updated successfully.'));
+        return $this->redirectWithToast(
+            'bookings.show',
+            __('Guest contact details updated successfully.'),
+            parameters: ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -54,10 +58,19 @@ class BookingActionController extends Controller
         );
 
         if ($request->boolean('notify_guest') && ! $this->notificationService->resendConfirmation($booking->refresh(), 'first')) {
-            return $this->back($booking, __('Booking moved successfully, but the email could not be sent.'), false);
+            return $this->redirectWithToast(
+                'bookings.show',
+                __('Booking moved successfully, but the email could not be sent.'),
+                'error',
+                ['booking' => $booking->id],
+            );
         }
 
-        return $this->back($booking, __('Booking moved successfully.'));
+        return $this->redirectWithToast(
+            'bookings.show',
+            __('Booking moved successfully.'),
+            parameters: ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -69,7 +82,12 @@ class BookingActionController extends Controller
         $type = $request->validate(['type' => ['required', 'in:first,second']])['type'];
         $sent = $this->notificationService->resendConfirmation($booking, $type);
 
-        return $this->back($booking, $sent ? __('Confirmation email sent.') : __('The email could not be sent.'), $sent);
+        return $this->redirectWithToast(
+            'bookings.show',
+            $sent ? __('Confirmation email sent.') : __('The email could not be sent.'),
+            $sent ? 'success' : 'error',
+            ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -80,7 +98,12 @@ class BookingActionController extends Controller
         $this->assertConfirmed($booking);
         $sent = $this->notificationService->resendOperatorEmail($booking);
 
-        return $this->back($booking, $sent ? __('Booking email sent to the operator.') : __('The email could not be sent.'), $sent);
+        return $this->redirectWithToast(
+            'bookings.show',
+            $sent ? __('Booking email sent to the operator.') : __('The email could not be sent.'),
+            $sent ? 'success' : 'error',
+            ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -90,7 +113,11 @@ class BookingActionController extends Controller
     {
         $this->bookingService->addNote($booking, $request->user(), $request->string('note')->toString());
 
-        return $this->back($booking, __('Internal note added successfully.'));
+        return $this->redirectWithToast(
+            'bookings.show',
+            __('Internal note added successfully.'),
+            parameters: ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -105,7 +132,11 @@ class BookingActionController extends Controller
             $request->string('note')->toString() ?: null,
         );
 
-        return $this->back($booking, __('Check-in cancelled successfully.'));
+        return $this->redirectWithToast(
+            'bookings.show',
+            __('Check-in cancelled successfully.'),
+            parameters: ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -115,7 +146,11 @@ class BookingActionController extends Controller
     {
         $this->cancellationService->cancel($booking, $request->validated(), $request->user());
 
-        return $this->back($booking, __('Booking cancelled successfully.'));
+        return $this->redirectWithToast(
+            'bookings.show',
+            __('Booking cancelled successfully.'),
+            parameters: ['booking' => $booking->id],
+        );
     }
 
     /**
@@ -124,13 +159,5 @@ class BookingActionController extends Controller
     private function assertConfirmed(BoatBooking $booking): void
     {
         abort_unless($this->stateService->hasStatus($booking, 'confirmed'), 422);
-    }
-
-    /**
-     * Redirect to the booking details page with a success or error toast.
-     */
-    private function back(BoatBooking $booking, string $message, bool $success = true): RedirectResponse
-    {
-        return $this->redirectWithToast('bookings.show', $message, $success ? 'success' : 'error', ['booking' => $booking->id]);
     }
 }

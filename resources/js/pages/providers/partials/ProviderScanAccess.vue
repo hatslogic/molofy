@@ -35,7 +35,7 @@ const { pinVisible, copied, togglePin, copyLink } = useProviderCard();
                     </span>
                     <div class="text-truncate">
                         <div class="text-muted fs-xs">
-                            {{ t('Private scan link') }}
+                            {{ t('Private Scan Link') }}
                         </div>
                         <div class="fw-medium text-truncate">
                             {{ provider.scan_access.scan_link }}
@@ -46,8 +46,8 @@ const { pinVisible, copied, togglePin, copyLink } = useProviderCard();
                     variant="light"
                     size="sm"
                     class="btn-icon"
-                    :title="copied ? t('Copied') : t('Copy link')"
-                    :aria-label="t('Copy link')"
+                    :title="copied ? t('Copied') : t('Copy Link')"
+                    :aria-label="t('Copy Link')"
                     @click="copyLink(provider.scan_access.scan_link)"
                 >
                     <Icon
@@ -112,7 +112,7 @@ const { pinVisible, copied, togglePin, copyLink } = useProviderCard();
             @click="emit('renew', provider)"
         >
             <Icon icon="refresh-line" class="me-1" />
-            {{ t('Renew scan link and PIN') }}
+            {{ t('Renew Scan Link And PIN') }}
         </BButton>
     </div>
 </template>

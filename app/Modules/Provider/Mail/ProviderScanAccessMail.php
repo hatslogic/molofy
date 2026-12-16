@@ -28,7 +28,7 @@ class ProviderScanAccessMail extends Mailable
      */
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('Your new scan link and PIN'));
+        return new Envelope(subject: __('Your New Scan Link And PIN'));
     }
 
     /**

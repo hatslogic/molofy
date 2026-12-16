@@ -26,22 +26,22 @@ class BookingService
      * @var array<string, string>
      */
     private const EXPORT_COLUMNS = [
-        'booking_reference' => 'Booking reference',
-        'booking_status' => 'Booking status',
-        'payment_status' => 'Payment status',
-        'entry_status' => 'Entry status',
+        'booking_reference' => 'Booking Reference',
+        'booking_status' => 'Booking Status',
+        'payment_status' => 'Payment Status',
+        'entry_status' => 'Entry Status',
         'experience_title' => 'Experience',
-        'guest_name' => 'Guest name',
-        'guest_email' => 'Guest email',
-        'departure_date' => 'Departure date',
-        'departure_time' => 'Departure time',
+        'guest_name' => 'Guest Name',
+        'guest_email' => 'Guest Email',
+        'departure_date' => 'Departure Date',
+        'departure_time' => 'Departure Time',
         'provider_name' => 'Operator / Provider',
         'guests' => 'Guests',
         'currency' => 'Currency',
-        'total_amount' => 'Total booking amount',
-        'deposit_paid' => 'Down payment paid',
-        'balance_due' => 'Remaining balance due',
-        'needs_attention' => 'Unresolved payment',
+        'total_amount' => 'Total Booking Amount',
+        'deposit_paid' => 'Down Payment Paid',
+        'balance_due' => 'Remaining Balance Due',
+        'needs_attention' => 'Unresolved Payment',
     ];
 
     /**

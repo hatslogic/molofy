@@ -26,10 +26,10 @@ const { t } = useTranslations();
                 <div>
                     <h5 class="mb-0 fs-base">{{ provider.company_name }}</h5>
                     <span class="text-muted fs-xs">
-                        {{ t(':count boats', { count: provider.boats_count }) }}
+                        {{ t(':count Boats', { count: provider.boats_count }) }}
                         ·
                         {{
-                            t(':count experiences', {
+                            t(':count Experiences', {
                                 count: provider.experiences_count,
                             })
                         }}
@@ -40,8 +40,8 @@ const { t } = useTranslations();
                 variant="light"
                 size="sm"
                 class="btn-icon"
-                :title="t('View operator')"
-                :aria-label="t('View operator')"
+                :title="t('View Operator')"
+                :aria-label="t('View Operator')"
                 @click="emit('view', provider)"
             >
                 <Icon icon="eye-line" class="fs-lg" />

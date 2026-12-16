@@ -24,6 +24,7 @@ const defaultSort = { sortBy: 'created_at', sortOrder: 'desc' } as const;
 const {
     filters,
     perPage,
+    loading,
     exporting,
     exportBookings,
     activeStatKey,
@@ -51,16 +52,13 @@ const filterFields = computed<FilterField[]>(() => [
         options: props.filterOptions.experiences,
     },
     {
-        type: 'date',
-        key: 'departure_from',
-        label: t('Departure from'),
-        cols: { sm: 6, md: 3, lg: 2 },
-    },
-    {
-        type: 'date',
-        key: 'departure_to',
-        label: t('Departure to'),
-        cols: { sm: 6, md: 3, lg: 2 },
+        type: 'date-range',
+        key: 'departure',
+        fromKey: 'departure_from',
+        toKey: 'departure_to',
+        label: t('Departure Date'),
+        placeholder: t('Select Date Range'),
+        cols: { sm: 12, md: 6, lg: 4 },
     },
     {
         type: 'select',
@@ -73,22 +71,22 @@ const filterFields = computed<FilterField[]>(() => [
     {
         type: 'select',
         key: 'booking_status',
-        label: t('Booking status'),
+        label: t('Booking Status'),
         placeholder: t('All'),
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
             { value: 'confirmed', label: t('Confirmed') },
             { value: 'pending_payment', label: t('Pending') },
-            { value: 'partially_cancelled', label: t('Partially cancelled') },
+            { value: 'partially_cancelled', label: t('Partially Cancelled') },
             { value: 'cancelled', label: t('Cancelled') },
             { value: 'expired', label: t('Expired') },
-            { value: 'payment_unresolved', label: t('Examination required') },
+            { value: 'payment_unresolved', label: t('Examination Required') },
         ],
     },
     {
         type: 'select',
         key: 'payment_status',
-        label: t('Payment status'),
+        label: t('Payment Status'),
         placeholder: t('All'),
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
@@ -96,29 +94,29 @@ const filterFields = computed<FilterField[]>(() => [
             { value: 'pending', label: t('Pending') },
             { value: 'failed', label: t('Failed') },
             { value: 'refunded', label: t('Refunded') },
-            { value: 'partially_refunded', label: t('Partially refunded') },
-            { value: 'refund_pending', label: t('Refund pending') },
-            { value: 'examination_required', label: t('Examination required') },
+            { value: 'partially_refunded', label: t('Partially Refunded') },
+            { value: 'refund_pending', label: t('Refund Pending') },
+            { value: 'examination_required', label: t('Examination Required') },
         ],
     },
     {
         type: 'select',
         key: 'entry_status',
-        label: t('Entry status'),
+        label: t('Entry Status'),
         placeholder: t('All'),
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
-            { value: 'checked_in', label: t('Checked in') },
-            { value: 'not_checked_in', label: t('Did not check in') },
+            { value: 'checked_in', label: t('Checked In') },
+            { value: 'not_checked_in', label: t('Did Not Check In') },
         ],
     },
     {
         type: 'select',
         key: 'unresolved_payment',
-        label: t('Payment follow-up'),
+        label: t('Payment Follow-Up'),
         placeholder: t('All'),
         cols: { sm: 6, md: 3, lg: 3 },
-        options: [{ value: '1', label: t('Unresolved payments only') }],
+        options: [{ value: '1', label: t('Unresolved Payments Only') }],
     },
 ]);
 
@@ -153,7 +151,7 @@ const can = (permission: string): boolean =>
                     v-model="perPage"
                     class="form-select form-control"
                     style="width: 5rem"
-                    :aria-label="t('Rows per page')"
+                    :aria-label="t('Rows Per Page')"
                 >
                     <option
                         v-for="size in perPageOptions"
@@ -179,22 +177,23 @@ const can = (permission: string): boolean =>
             <DataTable
                 :paginator="bookings"
                 :label="t('bookings')"
+                :loading="loading"
                 :default-sort-by="defaultSort.sortBy"
                 :default-sort-order="defaultSort.sortOrder"
                 @page-change="onPageChange"
                 @sort="onSort"
             >
                 <th data-col-name="booking_reference" :sortable="true">
-                    {{ t('Booking reference') }}
+                    {{ t('Booking Reference') }}
                 </th>
                 <th data-col-name="experience" :sortable="false">
                     {{ t('Experience') }}
                 </th>
                 <th data-col-name="guest_name" :sortable="true">
-                    {{ t('Guest name') }}
+                    {{ t('Guest Name') }}
                 </th>
                 <th data-col-name="departure_at" :sortable="true">
-                    {{ t('Date and departure time') }}
+                    {{ t('Date And Departure Time') }}
                 </th>
                 <th data-col-name="provider" :sortable="false">
                     {{ t('Operator / Provider') }}
@@ -203,22 +202,22 @@ const can = (permission: string): boolean =>
                     {{ t('Guests') }}
                 </th>
                 <th data-col-name="total_amount" :sortable="true">
-                    {{ t('Total booking amount') }}
+                    {{ t('Total Booking Amount') }}
                 </th>
                 <th data-col-name="deposit_paid" :sortable="false">
-                    {{ t('Down payment paid') }}
+                    {{ t('Down Payment Paid') }}
                 </th>
                 <th data-col-name="balance_due" :sortable="false">
-                    {{ t('Remaining balance due') }}
+                    {{ t('Remaining Balance Due') }}
                 </th>
                 <th data-col-name="booking_status" :sortable="true">
-                    {{ t('Booking status') }}
+                    {{ t('Booking Status') }}
                 </th>
                 <th data-col-name="payment_status" :sortable="false">
-                    {{ t('Payment status') }}
+                    {{ t('Payment Status') }}
                 </th>
                 <th data-col-name="entry_status" :sortable="false">
-                    {{ t('Entry status') }}
+                    {{ t('Entry Status') }}
                 </th>
                 <th data-col-name="action" :sortable="false">
                     {{ t('Show') }}
@@ -245,7 +244,7 @@ const can = (permission: string): boolean =>
                             class="d-block text-danger fs-sm text-nowrap"
                         >
                             <Icon icon="error-warning-line" class="me-1" />
-                            {{ t('Payment needs attention') }}
+                            {{ t('Payment Needs Attention') }}
                         </span>
                     </div>
                 </template>
@@ -315,7 +314,7 @@ const can = (permission: string): boolean =>
                         v-if="can('Bookings View')"
                         :href="BookingController.show.url(item.id)"
                         class="btn btn-light btn-icon btn-sm rounded-circle"
-                        :title="t('View booking')"
+                        :title="t('View Booking')"
                     >
                         <Icon icon="eye-line" class="fs-lg" />
                     </Link>

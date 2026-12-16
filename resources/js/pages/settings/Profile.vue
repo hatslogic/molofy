@@ -32,13 +32,13 @@ const phone = ref(props.profile.phone ?? '');
 
 <template>
     <div>
-        <Head :title="t('Profile settings')" />
+        <Head :title="t('Profile Settings')" />
 
         <PageBreadcrumb :title="t('Profile')" :parent="t('Settings')" />
 
         <BCard no-body class="rounded-4 mb-4">
             <BCardHeader class="border-0">
-                <h4 class="card-title mb-1">{{ t('Profile information') }}</h4>
+                <h4 class="card-title mb-1">{{ t('Profile Information') }}</h4>
                 <p class="text-muted mb-0 fs-sm">
                     {{ t('Update your name, email address and phone number') }}
                 </p>
@@ -51,7 +51,7 @@ const phone = ref(props.profile.phone ?? '');
                     <BRow class="g-3 mb-3">
                         <BCol md="6">
                             <label for="first_name" class="form-label">
-                                {{ t('First name') }}
+                                {{ t('First Name') }}
                                 <span class="text-danger">*</span>
                             </label>
                             <BFormInput
@@ -66,7 +66,7 @@ const phone = ref(props.profile.phone ?? '');
 
                         <BCol md="6">
                             <label for="last_name" class="form-label">
-                                {{ t('Last name') }}
+                                {{ t('Last Name') }}
                                 <span class="text-danger">*</span>
                             </label>
                             <BFormInput
@@ -124,7 +124,7 @@ const phone = ref(props.profile.phone ?? '');
                             as="button"
                             class="btn btn-link p-0"
                         >
-                            {{ t('Resend verification email') }}
+                            {{ t('Resend Verification Email') }}
                         </Link>
                     </div>
 

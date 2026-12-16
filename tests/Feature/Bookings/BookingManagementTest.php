@@ -141,7 +141,7 @@ describe('bookings index and filter', function () {
                 ->where('stats', ['total' => 2, 'confirmed' => 1, 'cancelled' => 1, 'checked_in' => 1, 'unresolved' => 0])
                 ->has('bookings.data.0', fn (Assert $row) => $row
                     ->where('guest_email', fn (string $email) => $email !== '')
-                    ->where('experience_title', 'Demo trip')
+                    ->where('experience_title', 'Demo Trip')
                     ->etc()));
     });
 
@@ -378,11 +378,11 @@ describe('bookings csv export', function () {
 
         expect($content)->toStartWith("\xEF\xBB\xBF")
             ->and($lines)->toHaveCount(2)
-            ->and($lines[0])->toContain('Booking reference')
+            ->and($lines[0])->toContain('Booking Reference')
             ->and($lines[1])->toContain('MLF-2026-00042')
             ->and($lines[1])->toContain('Anna Müller')
             ->and($lines[1])->toContain('anna@example.test')
-            ->and($lines[1])->toContain('Demo trip');
+            ->and($lines[1])->toContain('Demo Trip');
     });
 
     test('export respects search and status filters', function () {
@@ -563,13 +563,13 @@ describe('booking contact, notes and check-in', function () {
         $admin = makeBookingAdmin();
 
         $this->actingAs($admin)
-            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned by mistake'])
+            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned By Mistake'])
             ->assertRedirect(route('bookings.show', $booking));
 
         $checkIn->refresh();
         expect($checkIn->undone_at)->not->toBeNull()
             ->and($checkIn->undone_by)->toBe($admin->id)
-            ->and($checkIn->undo_reason)->toBe('Scanned by mistake')
+            ->and($checkIn->undo_reason)->toBe('Scanned By Mistake')
             ->and(app(BookingStateService::class)->entryStatus($booking->fresh(['checkIns'])))->toBe('not_checked_in');
     });
 
@@ -579,7 +579,7 @@ describe('booking contact, notes and check-in', function () {
         $admin = makeBookingAdmin();
 
         $this->actingAs($admin)
-            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned by mistake', 'note' => 'Wrong QR code'])
+            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned By Mistake', 'note' => 'Wrong QR code'])
             ->assertRedirect(route('bookings.show', $booking));
 
         expect($booking->notes()->first()->only(['user_id', 'note']))
