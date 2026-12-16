@@ -56,9 +56,11 @@ test('users can not authenticate with invalid password', function () {
 test('users can logout', function () {
     $user = User::factory()->create();
 
-    $response = $this->actingAs($user)->post(route('logout'));
-
-    $response->assertRedirect(route('home'));
+    $this->actingAs($user)
+        ->withHeaders(['X-Inertia' => 'true'])
+        ->post(route('logout'))
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', url('/'));
 
     $this->assertGuest();
 });

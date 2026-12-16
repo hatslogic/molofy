@@ -2,36 +2,38 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { confirmation, summary } from '@/routes/booking';
-import { getBoatDetail } from '@/website/data/boats';
-import { firstAvailableDate, toISODate } from '@/website/utils/availability';
+import type { WebsiteBookingPageProps } from '@/types';
+import { toISODate } from '@/website/utils/availability';
 import { generateBookingReference } from '@/website/utils/boardingQr';
+import {
+    bookingDraftUrlQuery,
+    draftFromProps,
+} from '@/website/utils/bookingDraftQuery';
 
-const props = withDefaults(
-    defineProps<{
-        boat?: string | null;
-    }>(),
-    {
-        boat: null,
-    },
+const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
+    boat: null,
+    experience: null,
+    experiences: () => [],
+    availability: () => ({}),
+    date: null,
+    adults: null,
+    children: null,
+});
+
+const boat = computed(() => props.experience ?? undefined);
+const draft = computed(() => draftFromProps(props));
+
+const boatQuery = computed(() =>
+    bookingDraftUrlQuery(boat.value?.slug, draft.value),
 );
 
-const boat = computed(() =>
-    props.boat ? getBoatDetail(props.boat) : undefined,
-);
+const confirmationQuery = computed(() => {
+    const date = draft.value.date ?? toISODate(new Date());
+    const reference = generateBookingReference(date);
 
-const boatQuery = computed(() => {
-    const reference = boat.value
-        ? generateBookingReference(
-              toISODate(firstAvailableDate(boat.value.id, boat.value.capacity)),
-          )
-        : generateBookingReference(toISODate(new Date()));
-
-    return {
-        query: {
-            ...(boat.value ? { boat: boat.value.slug } : {}),
-            ref: reference,
-        },
-    };
+    return bookingDraftUrlQuery(boat.value?.slug, draft.value, {
+        ref: reference,
+    });
 });
 </script>
 
@@ -46,17 +48,13 @@ const boatQuery = computed(() => {
         </p>
 
         <div class="d-flex gap-2 mt-3">
-            <Link
-                :href="
-                    summary.url(
-                        boat ? { query: { boat: boat.slug } } : undefined,
-                    )
-                "
-                class="btn-outline btn-sm"
-            >
+            <Link :href="summary.url(boatQuery)" class="btn-outline btn-sm">
                 Back
             </Link>
-            <Link :href="confirmation.url(boatQuery)" class="btn-gold btn-sm">
+            <Link
+                :href="confirmation.url(confirmationQuery)"
+                class="btn-gold btn-sm"
+            >
                 Complete booking
                 <i class="icon-arrow-right" aria-hidden="true"></i>
             </Link>

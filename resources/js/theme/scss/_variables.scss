@@ -496,7 +496,7 @@ $body-text-align: null;
 $body-color: #4c4c5c;
 $body-bg: #f9f9f9;
 
-$body-secondary-color: #9ba6b7; //#8e92ad
+$body-secondary-color: #8a969c; //#8e92ad
 $body-secondary-bg: $white;
 
 $body-tertiary-color: rgba($body-color, 0.5);
@@ -665,8 +665,8 @@ $font-family-code: var(--#{$prefix}font-monospace);
 // $font-size-root affects the value of `rem`, which is used for as well font sizes, paddings, and margins
 // $font-size-base affects the font size of the body text
 $font-size-root: null;
-$font-size-base: 0.8125rem; // Assumes the browser default, typically `16px`
-$font-size-sm: $font-size-base - 0.1;
+$font-size-base: 0.9375rem; // 15px
+$font-size-sm: 0.8125rem; // 13px
 $font-size-lg: $font-size-base * 1.25;
 
 $font-weight-lighter: lighter;
@@ -816,7 +816,7 @@ $utilities: (
 $lead-font-size: calc(var(--#{$prefix}font-size-base) * 1.25);
 $lead-font-weight: 300;
 
-$small-font-size: 0.85em;
+$small-font-size: 0.8125rem; // 13px
 
 $sub-sup-font-size: 0.75em;
 
@@ -1011,10 +1011,10 @@ $form-text-color: var(--#{$prefix}secondary-color);
 
 // scss-docs-start form-label-variables
 $form-label-margin-bottom: 0.5rem;
-$form-label-font-size: null;
+$form-label-font-size: 13px;
 $form-label-font-style: null;
-$form-label-font-weight: $font-weight-semibold;
-$form-label-color: null;
+$form-label-font-weight: $font-weight-normal;
+$form-label-color: #8a969c;
 // scss-docs-end form-label-variables
 
 // scss-docs-start form-input-variables

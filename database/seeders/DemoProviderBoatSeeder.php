@@ -4,11 +4,13 @@ namespace Database\Seeders;
 
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatAmenityCatalog;
+use App\Modules\Boat\Models\BoatImage;
 use App\Modules\Boat\Models\BoatType;
 use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Models\BoatExperienceImage;
 use App\Modules\Experience\Models\BoatExperienceItinerary;
 use App\Modules\Experience\Models\BoatExperienceListItem;
 use App\Modules\Experience\Models\BoatExperienceSeason;
@@ -36,6 +38,7 @@ class DemoProviderBoatSeeder extends Seeder
             $provider = $this->seedProvider($operator, $providerType);
             $boat = $this->seedBoat($provider, $operator, $amenities);
             $experience = $this->seedExperience($boat, $operator);
+            $this->seedImages($boat, $experience, $operator);
             $this->seedCategoriesAndPrices($experience, $operator);
             $this->seedItinerary($experience);
             $this->seedDepartures($experience, $boat, $operator);
@@ -89,6 +92,12 @@ class DemoProviderBoatSeeder extends Seeder
                     'max_tickets' => 10,
                     'adult_price' => '100.00',
                     'child_price' => '60.00',
+                    'images' => [
+                        '/images/website/boat-day-excursion.jpg',
+                        '/images/website/gallery-sunset.jpg',
+                        '/images/website/gallery-on-deck.jpg',
+                        '/images/website/gallery-helm.jpg',
+                    ],
                 ],
                 'departures' => ['2026-12-13', '2026-12-20', '2027-06-15', '2027-07-06', '2027-08-10'],
             ],
@@ -130,6 +139,12 @@ class DemoProviderBoatSeeder extends Seeder
                     'max_tickets' => 6,
                     'adult_price' => '120.00',
                     'child_price' => '70.00',
+                    'images' => [
+                        '/images/website/boat-sailing-yacht.jpg',
+                        '/images/website/gallery-cove.jpg',
+                        '/images/website/gallery-shallows.jpg',
+                        '/images/website/gallery-anchorage.jpg',
+                    ],
                 ],
                 'departures' => ['2026-12-13', '2026-12-20', '2027-06-16', '2027-07-07', '2027-08-11'],
             ],
@@ -171,6 +186,12 @@ class DemoProviderBoatSeeder extends Seeder
                     'max_tickets' => 12,
                     'adult_price' => '150.00',
                     'child_price' => '90.00',
+                    'images' => [
+                        '/images/website/boat-motor-yacht.jpg',
+                        '/images/website/gallery-islet.jpg',
+                        '/images/website/gallery-cliff.jpg',
+                        '/images/website/gallery-aerial-coast.jpg',
+                    ],
                 ],
                 'departures' => ['2026-12-13', '2026-12-20', '2027-06-18', '2027-07-09', '2027-08-13'],
             ],
@@ -335,6 +356,62 @@ class DemoProviderBoatSeeder extends Seeder
                 'sort_order' => 0,
             ],
         );
+    }
+
+    /**
+     * Attach public demo gallery images to the boat and experience.
+     *
+     * Paths point at files under public/images/website so the catalog can
+     * serve them without copying into storage.
+     *
+     * @param  array<string, mixed>  $operator
+     */
+    private function seedImages(Boat $boat, BoatExperience $experience, array $operator): void
+    {
+        /** @var list<string> $paths */
+        $paths = $operator['experience']['images'] ?? [];
+
+        if ($paths === []) {
+            return;
+        }
+
+        $title = (string) $experience->getTranslation('title', 'en');
+
+        foreach ($paths as $index => $path) {
+            $alt = $this->tr([
+                'de' => $title,
+                'en' => $title,
+                'it' => $title,
+            ]);
+
+            BoatExperienceImage::query()->updateOrCreate(
+                [
+                    'experience_id' => $experience->id,
+                    'file_path' => $path,
+                ],
+                [
+                    'alt_text' => $alt,
+                    'is_primary' => $index === 0,
+                    'is_public' => true,
+                    'sort_order' => $index,
+                ],
+            );
+
+            if ($index === 0) {
+                BoatImage::query()->updateOrCreate(
+                    [
+                        'boat_id' => $boat->id,
+                        'file_path' => $path,
+                    ],
+                    [
+                        'alt_text' => $alt,
+                        'is_primary' => true,
+                        'is_public' => true,
+                        'sort_order' => 0,
+                    ],
+                );
+            }
+        }
     }
 
     /**

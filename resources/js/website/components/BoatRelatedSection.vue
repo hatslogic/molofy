@@ -2,10 +2,10 @@
 import { Link } from '@inertiajs/vue3';
 import BoatGrid from './BoatGrid.vue';
 import { index as boatsIndex } from '@/routes/boats';
-import type { FeaturedBoat } from '@/website/data/home';
+import type { WebsiteExperienceCard } from '@/types';
 
 defineProps<{
-    boats: FeaturedBoat[];
+    boats: WebsiteExperienceCard[];
 }>();
 </script>
 

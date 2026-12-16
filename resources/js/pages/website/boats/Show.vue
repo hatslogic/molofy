@@ -10,23 +10,19 @@ import BoatDetailMain from '@/website/components/BoatDetailMain.vue';
 import BoatMobileBookBar from '@/website/components/BoatMobileBookBar.vue';
 import BoatRelatedSection from '@/website/components/BoatRelatedSection.vue';
 import Breadcrumbs from '@/website/components/Breadcrumbs.vue';
-import { getBoatDetail, getRelatedBoats } from '@/website/data/boats';
 
 const props = defineProps<WebsiteBoatShowPageProps>();
 
-const boat = computed(() => getBoatDetail(props.experience.slug));
-const relatedBoats = computed(() =>
-    boat.value ? getRelatedBoats(boat.value.id) : [],
-);
+const boat = computed(() => props.experience);
+const selectedDate = ref<string | null>(null);
+const bookingCard = ref<InstanceType<typeof BoatBookingCard> | null>(null);
+const bookCardEl = ref<HTMLElement | null>(null);
 
 const crumbs = computed(() => [
     { label: 'Home', href: home.url() },
     { label: 'Our boats', href: boatsIndex.url() },
-    { label: boat.value?.name ?? props.experience.title },
+    { label: boat.value.name },
 ]);
-
-const bookingCard = ref<InstanceType<typeof BoatBookingCard> | null>(null);
-const bookCardEl = ref<HTMLElement | null>(null);
 
 watch(
     bookingCard,
@@ -38,7 +34,7 @@ watch(
 </script>
 
 <template>
-    <div v-if="boat" class="boat-details-page">
+    <div class="boat-details-page">
         <Head :title="boat.name" />
 
         <div class="container">
@@ -52,24 +48,24 @@ watch(
                 <BoatDetailMain :boat="boat" />
 
                 <aside class="detail-aside">
-                    <BoatBookingCard ref="bookingCard" :boat="boat" />
+                    <BoatBookingCard
+                        ref="bookingCard"
+                        v-model:date="selectedDate"
+                        :boat="boat"
+                        :availability="availability"
+                    />
                 </aside>
             </div>
         </div>
 
-        <BoatRelatedSection :boats="relatedBoats" />
+        <BoatRelatedSection :boats="related" />
 
         <BoatMobileBookBar
             :price="boat.priceAdult"
             :boat-slug="boat.slug"
+            :date="selectedDate"
             :target="bookCardEl"
         />
-    </div>
-
-    <div v-else class="container py-5">
-        <Head :title="experience.title" />
-        <h1>{{ experience.title }}</h1>
-        <p>{{ experience.description }}</p>
     </div>
 </template>
 

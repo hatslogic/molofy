@@ -6,7 +6,7 @@ import type { WebsiteBoatIndexPageProps } from '@/types';
 import BoatsListSection from '@/website/components/BoatsListSection.vue';
 import Breadcrumbs from '@/website/components/Breadcrumbs.vue';
 
-defineProps<WebsiteBoatIndexPageProps>();
+const props = defineProps<WebsiteBoatIndexPageProps>();
 
 const crumbs = computed(() => [
     { label: 'Home', href: home.url() },
@@ -22,6 +22,6 @@ const crumbs = computed(() => [
             <Breadcrumbs :items="crumbs" />
         </div>
 
-        <BoatsListSection />
+        <BoatsListSection :boats="props.experiences" :filters="props.filters" />
     </div>
 </template>
