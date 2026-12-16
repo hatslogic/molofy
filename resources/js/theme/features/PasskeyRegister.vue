@@ -65,12 +65,12 @@ const handleSubmit = async (event: Event) => {
         variant="outline-primary"
         @click="showForm = true"
     >
-        {{ t('Add passkey') }}
+        {{ t('Add Passkey') }}
     </BButton>
 
     <form v-else class="border rounded-4 p-3" @submit="handleSubmit">
         <label for="passkey-name" class="form-label">{{
-            t('Passkey name')
+            t('Passkey Name')
         }}</label>
         <BFormInput
             id="passkey-name"
@@ -91,7 +91,7 @@ const handleSubmit = async (event: Event) => {
                 variant="primary"
                 :disabled="isLoading || !name.trim()"
             >
-                {{ isLoading ? t('Registering...') : t('Register passkey') }}
+                {{ isLoading ? t('Registering...') : t('Register Passkey') }}
             </BButton>
             <BButton
                 type="button"

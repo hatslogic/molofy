@@ -6,11 +6,13 @@ import {
     BCardHeader,
     BCol,
     BFormInput,
-    BFormSelect,
     BRow,
 } from 'bootstrap-vue-next';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
+import ChoicesSelect from '@/theme/components/ChoicesSelect.vue';
+import FlatpickrInput from '@/theme/components/FlatpickrInput.vue';
+import FlatpickrRangeInput from '@/theme/components/FlatpickrRangeInput.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import type { FilterColProps, FilterField } from '@/types/filter';
 
@@ -22,8 +24,16 @@ const { t } = useTranslations();
 
 const activeFilterCount = computed(
     () =>
-        props.fields.filter((field) => Boolean(model.value[field.key]?.trim()))
-            .length,
+        props.fields.filter((field) => {
+            if (field.type === 'date-range') {
+                return Boolean(
+                    model.value[field.fromKey]?.trim() ||
+                        model.value[field.toKey]?.trim(),
+                );
+            }
+
+            return Boolean(model.value[field.key]?.trim());
+        }).length,
 );
 
 /**
@@ -49,13 +59,67 @@ const update = (key: string, value: string): void => {
 };
 
 /**
+ * Build a complete Flatpickr range value from the from/to filter keys.
+ */
+const rangeValue = (fromKey: string, toKey: string): string => {
+    const from = model.value[fromKey]?.trim() ?? '';
+    const to = model.value[toKey]?.trim() ?? '';
+
+    if (from && to) {
+        return `${from} to ${to}`;
+    }
+
+    return '';
+};
+
+/**
+ * Split a complete Flatpickr range (`Y-m-d to Y-m-d`) into from/to keys.
+ * Incomplete mid-selection values are ignored so the picker can finish.
+ */
+const updateRange = (fromKey: string, toKey: string, value: string): void => {
+    const trimmed = value.trim();
+
+    if (!trimmed) {
+        if (model.value[fromKey] === '' && model.value[toKey] === '') {
+            return;
+        }
+
+        model.value = { ...model.value, [fromKey]: '', [toKey]: '' };
+
+        return;
+    }
+
+    const parts = trimmed
+        .split(/\s+to\s+/i)
+        .map((part) => part.trim())
+        .filter(Boolean);
+
+    if (parts.length < 2) {
+        return;
+    }
+
+    const [nextFrom, nextTo] = parts;
+
+    if (model.value[fromKey] === nextFrom && model.value[toKey] === nextTo) {
+        return;
+    }
+
+    model.value = { ...model.value, [fromKey]: nextFrom, [toKey]: nextTo };
+};
+
+/**
  * Clear all configured filter values.
  */
 const resetAll = (): void => {
     const cleared = { ...model.value };
 
     for (const field of props.fields) {
-        cleared[field.key] = '';
+        if (field.type === 'date-range') {
+            cleared[field.fromKey] = '';
+            cleared[field.toKey] = '';
+        } else {
+            cleared[field.key] = '';
+        }
     }
 
     model.value = cleared;
@@ -92,7 +156,7 @@ const resetAll = (): void => {
         </BCardHeader>
 
         <BCardBody>
-            <BRow class="g-3 align-items-end">
+            <BRow class="g-3 align-items-start">
                 <BCol
                     v-for="field in fields"
                     :key="field.key"
@@ -110,7 +174,7 @@ const resetAll = (): void => {
 
                     <div
                         v-if="field.type === 'search'"
-                        class="app-search position-relative"
+                        class="app-search"
                     >
                         <BFormInput
                             :id="`filter-${field.key}`"
@@ -139,13 +203,26 @@ const resetAll = (): void => {
                         </button>
                     </div>
 
-                    <BFormInput
+                    <FlatpickrInput
                         v-else-if="field.type === 'date'"
                         :id="`filter-${field.key}`"
                         :model-value="model[field.key] ?? ''"
-                        type="date"
+                        :placeholder="field.placeholder"
                         @update:model-value="
-                            (value) => update(field.key, String(value ?? ''))
+                            (value) => update(field.key, value)
+                        "
+                    />
+
+                    <FlatpickrRangeInput
+                        v-else-if="field.type === 'date-range'"
+                        :id="`filter-${field.key}`"
+                        :model-value="
+                            rangeValue(field.fromKey, field.toKey)
+                        "
+                        :placeholder="field.placeholder"
+                        @update:model-value="
+                            (value) =>
+                                updateRange(field.fromKey, field.toKey, value)
                         "
                     />
 
@@ -153,10 +230,10 @@ const resetAll = (): void => {
                         v-else-if="field.type === 'select'"
                         :class="{ 'app-search': Boolean(field.icon) }"
                     >
-                        <BFormSelect
+                        <ChoicesSelect
                             :id="`filter-${field.key}`"
+                            class="form-control"
                             :model-value="model[field.key] ?? ''"
-                            class="form-select form-control"
                             @update:model-value="
                                 (value) =>
                                     update(field.key, String(value ?? ''))
@@ -172,7 +249,7 @@ const resetAll = (): void => {
                             >
                                 {{ option.label }}
                             </option>
-                        </BFormSelect>
+                        </ChoicesSelect>
                         <Icon
                             v-if="field.icon"
                             :icon="field.icon"

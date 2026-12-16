@@ -18,32 +18,32 @@ const { t } = useTranslations();
 </script>
 
 <template>
-    <section :aria-label="t('Booking information')">
+    <section :aria-label="t('Booking Information')">
         <div class="row g-3">
             <!-- Guest details -->
             <div class="col-12 col-md-6">
                 <BookingInfoCard
-                    :title="t('Guest details')"
+                    :title="t('Guest Details')"
                     :subtitle="`${booking.guest.firstName} ${booking.guest.lastName}`"
                 >
                     <dl class="mb-0">
                         <BookingInfoRow
-                            :label="t('First name')"
+                            :label="t('First Name')"
                             :value="booking.guest.firstName"
                         />
 
                         <BookingInfoRow
-                            :label="t('Last name')"
+                            :label="t('Last Name')"
                             :value="booking.guest.lastName"
                         />
 
                         <BookingInfoRow
-                            :label="t('Email address')"
+                            :label="t('Email Address')"
                             :value="booking.guest.email"
                         />
 
                         <BookingInfoRow
-                            :label="t('Mobile number')"
+                            :label="t('Mobile Number')"
                             :value="booking.guest.phone"
                         />
                     </dl>
@@ -53,7 +53,7 @@ const { t } = useTranslations();
             <!-- Experience details -->
             <div class="col-12 col-md-6">
                 <BookingInfoCard
-                    :title="t('Experience details')"
+                    :title="t('Experience Details')"
                     :subtitle="booking.experience.name"
                 >
                     <dl class="mb-0">
@@ -73,7 +73,7 @@ const { t } = useTranslations();
                         />
 
                         <BookingInfoRow
-                            :label="t('Total tickets')"
+                            :label="t('Total Tickets')"
                             :value="booking.experience.ticketCount"
                         />
                     </dl>
@@ -83,27 +83,27 @@ const { t } = useTranslations();
             <!-- Payment details -->
             <div class="col-12 col-md-6">
                 <BookingInfoCard
-                    :title="t('Payment details')"
+                    :title="t('Payment Details')"
                     :subtitle="booking.payment.status"
                 >
                     <dl class="mb-0">
                         <BookingInfoRow
-                            :label="t('Total amount')"
+                            :label="t('Total Amount')"
                             :value="booking.payment.totalLabel"
                         />
 
                         <BookingInfoRow
-                            :label="t('Deposit paid')"
+                            :label="t('Deposit Paid')"
                             :value="booking.payment.depositLabel"
                         />
 
                         <BookingInfoRow
-                            :label="t('Balance payable')"
+                            :label="t('Balance Payable')"
                             :value="booking.payment.balanceLabel"
                         />
 
                         <BookingInfoRow
-                            :label="t('Payment status')"
+                            :label="t('Payment Status')"
                             :value="booking.payment.status"
                         />
                     </dl>
@@ -113,22 +113,22 @@ const { t } = useTranslations();
             <!-- Boarding details -->
             <div class="col-12 col-md-6">
                 <BookingInfoCard
-                    :title="t('Boarding details')"
+                    :title="t('Boarding Details')"
                     :subtitle="booking.boarding.status"
                 >
                     <dl class="mb-0">
                         <BookingInfoRow
-                            :label="t('Boarding status')"
+                            :label="t('Boarding Status')"
                             :value="booking.boarding.status"
                         />
 
                         <BookingInfoRow
-                            :label="t('Checked in at')"
+                            :label="t('Checked In At')"
                             :value="booking.boarding.checkedInAt"
                         />
 
                         <BookingInfoRow
-                            :label="t('Ticket status')"
+                            :label="t('Ticket Status')"
                             :value="booking.boarding.ticketStatus"
                         />
                     </dl>

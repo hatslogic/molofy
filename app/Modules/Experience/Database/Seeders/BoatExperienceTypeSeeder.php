@@ -22,7 +22,7 @@ class BoatExperienceTypeSeeder extends Seeder
             ],
             'island' => [
                 'de' => 'Inselausflug',
-                'en' => 'Island trip',
+                'en' => 'Island Trip',
                 'it' => 'Gita alle isole',
             ],
         ];

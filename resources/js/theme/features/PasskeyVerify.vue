@@ -48,7 +48,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             {{
                 isLoading
                     ? (props.loadingLabel ?? t('Authenticating...'))
-                    : (props.label ?? t('Sign in with a passkey'))
+                    : (props.label ?? t('Sign In With A Passkey'))
             }}
         </BButton>
 
@@ -61,7 +61,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <span
                 class="position-absolute top-50 start-50 translate-middle bg-body px-2 text-muted text-uppercase fs-xs"
             >
-                {{ props.separator ?? t('Or continue with email') }}
+                {{ props.separator ?? t('Or Continue With Email') }}
             </span>
         </div>
     </div>

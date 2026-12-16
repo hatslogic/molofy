@@ -28,10 +28,10 @@ watch(searchText, (value) => emit('update:search', value));
         >
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <h5 class="card-title departure-title mb-0">
-                    {{ t('Booking list') }}
+                    {{ t('Booking List') }}
                 </h5>
                 <span class="text-muted fs-sm">
-                    {{ t('{count} bookings', { count: bookings.total }) }}
+                    {{ t('{count} Bookings', { count: bookings.total }) }}
                 </span>
             </div>
 
@@ -39,8 +39,8 @@ watch(searchText, (value) => emit('update:search', value));
                 v-model="searchText"
                 type="search"
                 class="departure-search"
-                :placeholder="t('Search booking')"
-                :aria-label="t('Search booking')"
+                :placeholder="t('Search Booking')"
+                :aria-label="t('Search Booking')"
             />
         </BCardHeader>
 
@@ -51,15 +51,15 @@ watch(searchText, (value) => emit('update:search', value));
         >
             <th data-col-name="booking_reference">{{ t('Booking') }}</th>
             <th data-col-name="guest_name">{{ t('Guest') }}</th>
-            <th data-col-name="travel_date">{{ t('Travel date') }}</th>
+            <th data-col-name="travel_date">{{ t('Travel Date') }}</th>
             <th data-col-name="operator">{{ t('Operator') }}</th>
             <th data-col-name="experience">{{ t('Experience') }}</th>
             <th data-col-name="guests" class="text-end">{{ t('Guests') }}</th>
             <th data-col-name="total_amount" class="text-end">
-                {{ t('Booking value') }}
+                {{ t('Booking Value') }}
             </th>
             <th data-col-name="deposit_amount" class="text-end">
-                {{ t('Down payment') }}
+                {{ t('Down Payment') }}
             </th>
             <th data-col-name="refund_amount" class="text-end">
                 {{ t('Refund') }}
@@ -111,8 +111,8 @@ watch(searchText, (value) => emit('update:search', value));
                 <button
                     type="button"
                     class="btn btn-light btn-icon departure-view-button"
-                    :aria-label="t('View booking')"
-                    :title="t('View booking')"
+                    :aria-label="t('View Booking')"
+                    :title="t('View Booking')"
                 >
                     <Icon icon="eye-line" />
                 </button>

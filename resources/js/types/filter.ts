@@ -18,6 +18,15 @@ export type FilterField =
           cols?: FilterColProps;
       }
     | {
+          type: 'date-range';
+          key: string;
+          fromKey: string;
+          toKey: string;
+          label?: string;
+          placeholder?: string;
+          cols?: FilterColProps;
+      }
+    | {
           type: 'select';
           key: string;
           label?: string;

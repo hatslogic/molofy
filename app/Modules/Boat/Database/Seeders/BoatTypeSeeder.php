@@ -17,7 +17,7 @@ class BoatTypeSeeder extends Seeder
             ],
             'sailing' => [
                 'de' => 'Segelboot',
-                'en' => 'Sailing boat',
+                'en' => 'Sailing Boat',
                 'it' => 'Barca a vela',
             ],
             'catamaran' => [

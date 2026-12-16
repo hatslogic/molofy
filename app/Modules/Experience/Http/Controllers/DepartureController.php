@@ -93,15 +93,17 @@ class DepartureController extends Controller
      *
      * @param  UpdateDepartureSeatLimitRequest  $request  Validated assigned places.
      * @param  BoatDeparture  $departure  The departure resolved from the route.
-     * @return RedirectResponse Redirect back to the departure details.
+     * @return RedirectResponse Redirect to the departure details.
      */
     public function updateSeatLimit(UpdateDepartureSeatLimitRequest $request, BoatDeparture $departure): RedirectResponse
     {
         $this->availabilityService->adjustSeatLimit($departure, $request->integer('seat_limit'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Assigned places saved.')]);
-
-        return back();
+        return $this->redirectWithToast(
+            'departures.show',
+            __('Assigned places saved.'),
+            parameters: ['departure' => $departure],
+        );
     }
 
     /**
@@ -109,7 +111,7 @@ class DepartureController extends Controller
      *
      * @param  CloseDepartureRequest  $request  Validated closing options.
      * @param  BoatDeparture  $departure  The departure resolved from the route.
-     * @return RedirectResponse Redirect back to the departure details.
+     * @return RedirectResponse Redirect to the departure details.
      */
     public function close(CloseDepartureRequest $request, BoatDeparture $departure): RedirectResponse
     {
@@ -118,23 +120,27 @@ class DepartureController extends Controller
 
         $this->closureService->close($departure, $request->boolean('cancel_bookings'), $request->string('closure_reason')->trim()->toString(), $user);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Departure closed.')]);
-
-        return back();
+        return $this->redirectWithToast(
+            'departures.show',
+            __('Departure closed.'),
+            parameters: ['departure' => $departure],
+        );
     }
 
     /**
      * Reopen a closed departure so its remaining seats can be booked again.
      *
      * @param  BoatDeparture  $departure  The departure resolved from the route.
-     * @return RedirectResponse Redirect back to the departure details.
+     * @return RedirectResponse Redirect to the departure details.
      */
     public function reopen(BoatDeparture $departure): RedirectResponse
     {
         $this->closureService->reopen($departure);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Departure reopened.')]);
-
-        return back();
+        return $this->redirectWithToast(
+            'departures.show',
+            __('Departure reopened.'),
+            parameters: ['departure' => $departure],
+        );
     }
 }

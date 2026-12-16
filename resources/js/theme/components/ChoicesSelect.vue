@@ -3,7 +3,14 @@
     {{ label }}
   </label>
 
-  <select ref="selectRef" :id="id" :value="modelValue" @change="updateValue" v-bind="$attrs">
+  <select
+    ref="selectRef"
+    :id="id"
+    data-choices
+    :value="modelValue"
+    @change="updateValue"
+    v-bind="$attrs"
+  >
     <slot />
     <template v-if="options">
       <option v-for="(option, idx) in options" :key="idx" :value="option.value">
@@ -16,6 +23,8 @@
 <script setup lang="ts">
 import type Choices from 'choices.js'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+defineOptions({ inheritAttrs: false })
 
 type ChoicesSelectPropsType = {
   id: string
@@ -42,8 +51,15 @@ onMounted(async () => {
 
   if (selectRef.value) {
     choicesInstance = new ChoicesLib(selectRef.value, {
+      searchEnabled: true,
+      itemSelectText: '',
+      shouldSort: false,
       ...props.choiceOptions,
     })
+
+    if (props.modelValue !== undefined && props.modelValue !== '') {
+      choicesInstance.setChoiceByValue(String(props.modelValue))
+    }
   }
 })
 
@@ -58,5 +74,6 @@ watch(
 
 onBeforeUnmount(() => {
   choicesInstance?.destroy()
+  choicesInstance = null
 })
 </script>

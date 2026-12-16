@@ -35,7 +35,7 @@ const departure = (event: BookingTimelineEvent, key: string): string => {
  */
 const sourceLabel = (source: string): string =>
     ({
-        guest: t('Guest request'),
+        guest: t('Guest Request'),
         provider: t('Operator / Provider'),
         weather: t('Weather'),
         no_show: t('No-show'),
@@ -54,7 +54,7 @@ const describe = (
     switch (event.type) {
         case 'booking_created':
             return {
-                title: t('Booking created'),
+                title: t('Booking Created'),
                 description: t(
                     ':name has reserved :count places for :experience.',
                     {
@@ -70,8 +70,8 @@ const describe = (
             return {
                 title:
                     text(event, 'payment_type') === 'deposit'
-                        ? t('Down payment')
-                        : t('Balance payment'),
+                        ? t('Down Payment')
+                        : t('Balance Payment'),
                 description: t(':amount recorded via :provider (:reference).', {
                     amount,
                     provider: text(event, 'provider'),
@@ -82,7 +82,7 @@ const describe = (
             };
         case 'payment_failed':
             return {
-                title: t('Payment failed'),
+                title: t('Payment Failed'),
                 description: text(event, 'reason') || amount,
                 name: guestName.value,
                 className: 'bg-danger',
@@ -94,7 +94,7 @@ const describe = (
                     amount,
                     status:
                         text(event, 'status') === 'succeeded'
-                            ? t('paid out')
+                            ? t('Paid Out')
                             : text(event, 'status') === 'pending'
                               ? t('pending')
                               : text(event, 'status'),
@@ -104,14 +104,14 @@ const describe = (
             };
         case 'email': {
             const titles: Record<string, string> = {
-                boat_booking_confirmation: t('Confirmation email sent'),
-                boat_booking_second_confirmation: t('Meeting point email sent'),
-                boat_booking_cancellation: t('Cancellation email sent'),
-                boat_operator_booking: t('Operator notified'),
+                boat_booking_confirmation: t('Confirmation Email Sent'),
+                boat_booking_second_confirmation: t('Meeting Point Email Sent'),
+                boat_booking_cancellation: t('Cancellation Email Sent'),
+                boat_operator_booking: t('Operator Notified'),
             };
 
             return {
-                title: titles[text(event, 'template_code')] ?? t('Email sent'),
+                title: titles[text(event, 'template_code')] ?? t('Email Sent'),
                 description: t('Email sent to :email.', {
                     email: text(event, 'recipient_email'),
                 }),
@@ -127,7 +127,7 @@ const describe = (
         }
         case 'check_in':
             return {
-                title: t('Guest checked in'),
+                title: t('Guest Checked In'),
                 description:
                     text(event, 'method') === 'qr'
                         ? t('QR ticket scanned at boarding.')
@@ -137,7 +137,7 @@ const describe = (
             };
         case 'check_in_cancelled':
             return {
-                title: t('Check-in cancelled'),
+                title: t('Check-In Cancelled'),
                 description: t(':reason (by :by)', {
                     reason: text(event, 'reason'),
                     by: text(event, 'by') || '—',
@@ -147,7 +147,7 @@ const describe = (
             };
         case 'move':
             return {
-                title: t('Booking moved'),
+                title: t('Booking Moved'),
                 description: t(
                     'Moved from :from to :to by :by. Reason: :reason',
                     {
@@ -162,7 +162,7 @@ const describe = (
             };
         case 'cancellation':
             return {
-                title: t('Booking cancelled'),
+                title: t('Booking Cancelled'),
                 description: t(
                     'Cancelled by :by (:source). :reason Refundable: :amount.',
                     {
@@ -194,7 +194,7 @@ const activities = computed(() =>
     <section class="card mb-3" aria-labelledby="booking-history-heading">
         <div class="card-header">
             <h5 id="booking-history-heading" class="card-title mb-0">
-                {{ t('Booking process') }}
+                {{ t('Booking Process') }}
             </h5>
         </div>
 
@@ -243,7 +243,7 @@ const activities = computed(() =>
                 <i class="ri ri-information-line fs-xl" aria-hidden="true"></i>
 
                 <div>
-                    <strong class="d-block">{{ t('Internal note') }}</strong>
+                    <strong class="d-block">{{ t('Internal Note') }}</strong>
                     {{ note.note }}
                 </div>
             </div>

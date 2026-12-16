@@ -25,7 +25,7 @@ const { t } = useTranslations();
 </script>
 
 <template>
-    <Head :title="t('Reset password')" />
+    <Head :title="t('Reset Password')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -33,7 +33,7 @@ const { t } = useTranslations();
                 <BCol cols="12" sm="8" md="6" xxl="4">
                     <div class="auth-brand text-center mb-4">
                         <AuthLogo />
-                        <h4 class="fw-bold mt-3">{{ t('Reset password') }}</h4>
+                        <h4 class="fw-bold mt-3">{{ t('Reset Password') }}</h4>
                         <p class="text-muted w-lg-75 mx-auto">
                             {{ t('Choose a new password for your account.') }}
                         </p>
@@ -79,7 +79,7 @@ const { t } = useTranslations();
                                     for="password_confirmation"
                                     class="form-label"
                                 >
-                                    {{ t('Confirm password') }}
+                                    {{ t('Confirm Password') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <PasswordInput
@@ -100,7 +100,7 @@ const { t } = useTranslations();
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >
-                                    {{ t('Reset password') }}
+                                    {{ t('Reset Password') }}
                                 </BButton>
                             </div>
                         </Form>
@@ -110,7 +110,7 @@ const { t } = useTranslations();
                                 :href="login()"
                                 class="text-decoration-underline link-offset-3 fw-semibold"
                             >
-                                {{ t('Back to sign in') }}
+                                {{ t('Back To Sign In') }}
                             </Link>
                         </p>
                     </BCard>

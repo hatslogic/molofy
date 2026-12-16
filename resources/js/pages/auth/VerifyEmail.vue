@@ -22,7 +22,7 @@ const { t } = useTranslations();
 </script>
 
 <template>
-    <Head :title="t('Verify email')" />
+    <Head :title="t('Verify Email')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -31,7 +31,7 @@ const { t } = useTranslations();
                     <div class="auth-brand text-center mb-4">
                         <AuthLogo />
                         <h4 class="fw-bold mt-3">
-                            {{ t('Verify your email') }}
+                            {{ t('Verify Your Email') }}
                         </h4>
                         <p class="text-muted w-lg-75 mx-auto">
                             {{
@@ -66,7 +66,7 @@ const { t } = useTranslations();
                                 class="fw-semibold py-2"
                                 :disabled="processing"
                             >
-                                {{ t('Resend verification email') }}
+                                {{ t('Resend Verification Email') }}
                             </BButton>
                         </Form>
 
@@ -76,7 +76,7 @@ const { t } = useTranslations();
                             as="button"
                             class="btn btn-link w-100"
                         >
-                            {{ t('Log out') }}
+                            {{ t('Log Out') }}
                         </Link>
                     </BCard>
 

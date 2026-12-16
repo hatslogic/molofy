@@ -23,13 +23,13 @@ const { t } = useTranslations();
 
 <template>
     <div>
-        <Head :title="t('Security settings')" />
+        <Head :title="t('Security Settings')" />
 
         <PageBreadcrumb :title="t('Security')" :parent="t('Settings')" />
 
         <BCard no-body class="rounded-4 mb-4">
             <BCardHeader class="border-0">
-                <h4 class="card-title mb-1">{{ t('Update password') }}</h4>
+                <h4 class="card-title mb-1">{{ t('Update Password') }}</h4>
                 <p class="text-muted mb-0 fs-sm">
                     {{ t('Use a long, random password to stay secure') }}
                 </p>
@@ -44,7 +44,7 @@ const { t } = useTranslations();
                 >
                     <div class="mb-3">
                         <label for="password" class="form-label">{{
-                            t('New password')
+                            t('New Password')
                         }}</label>
                         <PasswordInput
                             id="password"
@@ -57,7 +57,7 @@ const { t } = useTranslations();
 
                     <div class="mb-3">
                         <label for="password_confirmation" class="form-label">
-                            {{ t('Confirm password') }}
+                            {{ t('Confirm Password') }}
                         </label>
                         <PasswordInput
                             id="password_confirmation"
@@ -74,7 +74,7 @@ const { t } = useTranslations();
                         :disabled="processing"
                         data-test="update-password-button"
                     >
-                        {{ t('Save password') }}
+                        {{ t('Save Password') }}
                     </BButton>
                 </Form>
             </BCardBody>

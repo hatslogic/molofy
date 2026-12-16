@@ -34,7 +34,7 @@ const resetNote = (): void => {
 <template>
     <div class="booking-notes-form">
         <div class="mb-3">
-            <h6 class="mb-1">{{ t('Add internal notes') }}</h6>
+            <h6 class="mb-1">{{ t('Add Internal Notes') }}</h6>
             <p class="text-muted mb-0">
                 {{ props.booking.reference }}
             </p>
@@ -42,7 +42,7 @@ const resetNote = (): void => {
 
         <div class="mb-3">
             <label for="internal-note" class="form-label">
-                {{ t('Internal note') }}
+                {{ t('Internal Note') }}
                 <span class="text-danger">*</span>
             </label>
 
@@ -81,12 +81,12 @@ const resetNote = (): void => {
                 :disabled="form.processing"
                 @click="saveNote"
             >
-                {{ t('Save note') }}
+                {{ t('Save Note') }}
             </button>
         </div>
 
         <div v-if="booking.notes.length" class="mt-4">
-            <h6 class="mb-3">{{ t('Previous notes') }}</h6>
+            <h6 class="mb-3">{{ t('Previous Notes') }}</h6>
 
             <div
                 v-for="savedNote in booking.notes"

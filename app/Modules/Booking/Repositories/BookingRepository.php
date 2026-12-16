@@ -107,14 +107,14 @@ class BookingRepository
     }
 
     /**
-     * Count the filtered bookings for the stat cards.
+     * Count all bookings for the stat cards; list filters do not affect these totals.
      *
      * @param  BookingFilters  $filters
      * @return array{total: int, confirmed: int, cancelled: int, checked_in: int, unresolved: int}
      */
     public function stats(array $filters): array
     {
-        $query = $this->filteredQuery($filters);
+        $query = $this->filteredQuery([]);
 
         /** @var stdClass $counts */
         $counts = (clone $query)

@@ -23,7 +23,7 @@ const { t } = useTranslations();
 </script>
 
 <template>
-    <Head :title="t('Forgot password')" />
+    <Head :title="t('Forgot Password')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -32,7 +32,7 @@ const { t } = useTranslations();
                     <div class="auth-brand text-center mb-4">
                         <AuthLogo />
                         <h4 class="fw-bold mt-3">
-                            {{ t('Forgot password?') }}
+                            {{ t('Forgot Password?') }}
                         </h4>
                         <p class="text-muted w-lg-75 mx-auto">
                             {{
@@ -54,7 +54,7 @@ const { t } = useTranslations();
                         >
                             <div class="mb-3">
                                 <label for="email" class="form-label">
-                                    {{ t('Email address') }}
+                                    {{ t('Email Address') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <BFormInput
@@ -76,18 +76,18 @@ const { t } = useTranslations();
                                     class="fw-semibold py-2"
                                     :disabled="processing"
                                 >
-                                    {{ t('Send reset link') }}
+                                    {{ t('Send Reset Link') }}
                                 </BButton>
                             </div>
                         </Form>
 
                         <p class="text-muted text-center mt-4 mb-0">
-                            {{ t('Return to') }}
+                            {{ t('Return To') }}
                             <Link
                                 :href="login()"
                                 class="text-decoration-underline link-offset-3 fw-semibold"
                             >
-                                {{ t('Sign in') }}
+                                {{ t('Sign In') }}
                             </Link>
                         </p>
                     </BCard>

@@ -34,7 +34,8 @@ defineProps<ProviderIndexPageProps>();
 
 const page = usePage();
 const { t } = useTranslations();
-const { filters, perPage, onPageChange, refresh } = useProviderFilters();
+const { filters, perPage, loading, onPageChange, refresh } =
+    useProviderFilters();
 const { renewingId, renew } = useProviderRenewal(refresh);
 
 type ViewMode = 'list' | 'table';
@@ -119,19 +120,19 @@ const openEdit = (provider: ProviderListItem, boat: ProviderBoat): void => {
             >
                 <PerPageSelect v-model="perPage" />
 
-                <BButtonGroup size="sm" :aria-label="t('View mode')">
+                <BButtonGroup size="sm" :aria-label="t('View Mode')">
                     <BButton
                         :variant="viewMode === 'list' ? 'primary' : 'light'"
-                        :title="t('List view')"
-                        :aria-label="t('List view')"
+                        :title="t('List View')"
+                        :aria-label="t('List View')"
                         @click="setViewMode('list')"
                     >
                         <Icon icon="list-unordered" class="fs-base" />
                     </BButton>
                     <BButton
                         :variant="viewMode === 'table' ? 'primary' : 'light'"
-                        :title="t('Table view')"
-                        :aria-label="t('Table view')"
+                        :title="t('Table View')"
+                        :aria-label="t('Table View')"
                         @click="setViewMode('table')"
                     >
                         <Icon icon="table-line" class="fs-base" />
@@ -143,6 +144,7 @@ const openEdit = (provider: ProviderListItem, boat: ProviderBoat): void => {
                 v-if="viewMode === 'table'"
                 :paginator="providers"
                 :label="t('operators')"
+                :loading="loading"
                 @page-change="onPageChange"
             >
                 <th
@@ -178,13 +180,13 @@ const openEdit = (provider: ProviderListItem, boat: ProviderBoat): void => {
                         class="btn-icon btn-sm rounded-circle"
                         :title="
                             expansionShowing
-                                ? t('Hide boats & experiences')
-                                : t('Show boats & experiences')
+                                ? t('Hide Boats & Experiences')
+                                : t('Show Boats & Experiences')
                         "
                         :aria-label="
                             expansionShowing
-                                ? t('Hide boats & experiences')
-                                : t('Show boats & experiences')
+                                ? t('Hide Boats & Experiences')
+                                : t('Show Boats & Experiences')
                         "
                         :aria-expanded="expansionShowing"
                         @click="toggleExpansion"
@@ -242,8 +244,8 @@ const openEdit = (provider: ProviderListItem, boat: ProviderBoat): void => {
                         <BButton
                             variant="light"
                             class="btn-icon btn-sm rounded-circle"
-                            :title="t('View operator')"
-                            :aria-label="t('View operator')"
+                            :title="t('View Operator')"
+                            :aria-label="t('View Operator')"
                             @click="openView(item)"
                         >
                             <Icon icon="eye-line" class="fs-lg" />
@@ -253,8 +255,8 @@ const openEdit = (provider: ProviderListItem, boat: ProviderBoat): void => {
                             variant="light"
                             class="btn-icon btn-sm rounded-circle"
                             :disabled="renewingId === item.id"
-                            :title="t('Regenerate scan access')"
-                            :aria-label="t('Regenerate scan access')"
+                            :title="t('Regenerate Scan Access')"
+                            :aria-label="t('Regenerate Scan Access')"
                             @click="renew(item.id)"
                         >
                             <Icon icon="refresh-line" class="fs-lg" />

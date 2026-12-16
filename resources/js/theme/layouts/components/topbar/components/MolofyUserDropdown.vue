@@ -50,7 +50,7 @@
                 data-test="logout-button"
             >
                 <Icon icon="logout-box-line" class="me-1 fs-lg align-middle" />
-                <span class="align-middle">{{ t('Log out') }}</span>
+                <span class="align-middle">{{ t('Log Out') }}</span>
             </Link>
         </BDropdown>
     </div>
