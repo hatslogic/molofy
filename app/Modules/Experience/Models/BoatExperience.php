@@ -6,6 +6,7 @@ use App\Modules\Boat\Models\Boat;
 use App\Modules\Experience\Database\Factories\BoatExperienceFactory;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,6 +39,17 @@ class BoatExperience extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Limit experiences to those that are active.
+     *
+     * @param  Builder<BoatExperience>  $query
+     * @return Builder<BoatExperience>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     /** @return BelongsTo<Boat, $this> */

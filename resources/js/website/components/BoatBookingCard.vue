@@ -3,20 +3,35 @@ import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AvailabilityCalendar from './AvailabilityCalendar.vue';
 import { create as bookingCreate } from '@/routes/booking';
-import type { BoatDetail } from '@/website/data/boats';
+import type { WebsiteAvailabilityMap, WebsiteExperienceDetail } from '@/types';
 import { getAvailability } from '@/website/utils/availability';
+import { bookingDraftUrlQuery } from '@/website/utils/bookingDraftQuery';
+import { depositLabel } from '@/website/utils/bookingPrice';
 
-const props = defineProps<{
-    boat: BoatDetail;
-}>();
+const props = withDefaults(
+    defineProps<{
+        boat: WebsiteExperienceDetail;
+        availability?: WebsiteAvailabilityMap;
+    }>(),
+    {
+        availability: () => ({}),
+    },
+);
 
+const selectedDate = defineModel<string | null>('date', { default: null });
 const rootEl = ref<HTMLElement | null>(null);
 
-defineExpose({
-    rootEl,
-});
+defineExpose({ rootEl });
 
-const selectedDate = ref<string | null>(null);
+const bookHref = computed(() =>
+    bookingCreate(
+        bookingDraftUrlQuery(props.boat.slug, {
+            date: selectedDate.value,
+            adults: 1,
+            children: 0,
+        }),
+    ),
+);
 
 const selectedSummary = computed(() => {
     if (!selectedDate.value) {
@@ -24,9 +39,9 @@ const selectedSummary = computed(() => {
     }
 
     const availability = getAvailability(
-        props.boat.id,
-        props.boat.capacity,
         selectedDate.value,
+        props.availability,
+        props.boat.capacity,
     );
 
     if (availability.free <= 0) {
@@ -88,8 +103,8 @@ const selectedSummary = computed(() => {
             <p class="book-card__label">Check availability</p>
             <AvailabilityCalendar
                 v-model="selectedDate"
-                :boat-id="boat.id"
                 :capacity="boat.capacity"
+                :availability="availability"
                 compact
             />
             <p class="book-card__selected" aria-live="polite">
@@ -106,11 +121,7 @@ const selectedSummary = computed(() => {
             </p>
         </div>
 
-        <Link
-            :href="bookingCreate({ query: { boat: boat.slug } })"
-            class="btn-gold btn-block btn-lg"
-            id="bookBtn"
-        >
+        <Link :href="bookHref" class="btn-gold btn-block btn-lg" id="bookBtn">
             Book this boat
             <i class="icon-arrow-right" aria-hidden="true"></i>
         </Link>
@@ -122,7 +133,7 @@ const selectedSummary = computed(() => {
             </li>
             <li>
                 <i class="icon-wallet" aria-hidden="true"></i>
-                10% deposit · remainder on board
+                {{ depositLabel(boat.deposit) }} deposit · remainder on board
             </li>
             <li>
                 <i class="icon-globe" aria-hidden="true"></i>

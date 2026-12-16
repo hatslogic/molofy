@@ -9,21 +9,6 @@ export type AboutStat = {
     label: string;
 };
 
-export type FeaturedBoat = {
-    id: number;
-    slug: string;
-    title: string;
-    location: string;
-    description: string;
-    image: string;
-    duration: string;
-    capacity: string;
-    vessel: string;
-    vesselIcon?: string;
-    priceFrom: string;
-    isNew?: boolean;
-};
-
 export type GalleryItem = {
     src: string;
     caption: string;
@@ -44,6 +29,9 @@ export type HowStep = {
     text: string;
 };
 
+/** Placeholder replaced with the active global deposit percentage. */
+const DEPOSIT = '{deposit}';
+
 export const trustItems: TrustItem[] = [
     {
         icon: 'badge-check',
@@ -57,7 +45,7 @@ export const trustItems: TrustItem[] = [
     },
     {
         icon: 'wallet',
-        title: 'Only 10% online',
+        title: `Only ${DEPOSIT}% online`,
         text: 'Pay the rest on site',
     },
     {
@@ -70,59 +58,13 @@ export const trustItems: TrustItem[] = [
 export const aboutChecks: string[] = [
     'Handpicked boats and local skippers',
     'Final prices with no hidden fees',
-    'Secure your spot with a 10% deposit, pay the rest on site',
+    `Secure your spot with a ${DEPOSIT}% deposit, pay the rest on site`,
 ];
 
 export const aboutStats: AboutStat[] = [
     { value: '3', label: 'selected experiences' },
     { value: '3', label: 'departure harbours' },
     { value: '3+', label: 'languages on board' },
-];
-
-export const featuredBoats: FeaturedBoat[] = [
-    {
-        id: 1,
-        slug: 'discover-the-caribbean-of-europe',
-        title: 'Discover the Caribbean of Europe',
-        location: 'Port of Palau',
-        description:
-            'Explore the islands, crystal-clear water and beaches of the La Maddalena Archipelago.',
-        image: '/images/website/boat-day-excursion.jpg',
-        duration: '7 hours',
-        capacity: 'Up to 12 guests',
-        vessel: 'Motor yacht',
-        vesselIcon: 'ship',
-        priceFrom: '€150',
-        isNew: true,
-    },
-    {
-        id: 2,
-        slug: 'maddalena-sailing-day',
-        title: 'Maddalena sailing day',
-        location: 'Cannigione',
-        description:
-            'A calm day under sail on a classic yacht, with swim stops in quiet coves.',
-        image: '/images/website/boat-sailing-yacht.jpg',
-        duration: '8.5 hours',
-        capacity: 'Up to 8 guests',
-        vessel: 'Sailing yacht',
-        vesselIcon: 'sailboat',
-        priceFrom: '€135',
-    },
-    {
-        id: 3,
-        slug: 'private-motor-yacht',
-        title: 'Private motor yacht',
-        location: 'Porto Cervo',
-        description:
-            'A private charter for your group, with flexible stops around the archipelago.',
-        image: '/images/website/boat-motor-yacht.jpg',
-        duration: 'Full day',
-        capacity: 'Private group',
-        vessel: 'Motor yacht',
-        vesselIcon: 'ship',
-        priceFrom: '€890',
-    },
 ];
 
 export const galleryItems: GalleryItem[] = [
@@ -189,7 +131,7 @@ export const whyCards: WhyCard[] = [
     {
         icon: 'wallet',
         title: 'Easy booking, small deposit',
-        text: 'Book in three simple steps and secure your place with a 10% online deposit. Pay the rest on site, cash or card.',
+        text: `Book in three simple steps and secure your place with a ${DEPOSIT}% online deposit. Pay the rest on site, cash or card.`,
     },
     {
         icon: 'cloud-sun',
@@ -222,6 +164,17 @@ export const howSteps: HowStep[] = [
     {
         step: '3',
         title: 'Confirm and cast off',
-        text: '10% deposit online, remainder on site.',
+        text: `${DEPOSIT}% deposit online, remainder on site.`,
     },
 ];
+
+/**
+ * Replace the deposit placeholder in marketing copy.
+ */
+export function withDeposit(text: string, percent: number): string {
+    const value = Number.isInteger(percent)
+        ? String(percent)
+        : String(Number(percent.toFixed(2)));
+
+    return text.replaceAll(DEPOSIT, value);
+}

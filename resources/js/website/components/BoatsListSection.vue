@@ -4,19 +4,24 @@ import { computed } from 'vue';
 import BoatGrid from './BoatGrid.vue';
 import SectionHead from './SectionHead.vue';
 import { index as boatsIndex } from '@/routes/boats';
-import { featuredBoats, type FeaturedBoat } from '@/website/data/home';
+import type { WebsiteBoatIndexFilters, WebsiteExperienceCard } from '@/types';
 
 const props = withDefaults(
     defineProps<{
-        boats?: FeaturedBoat[];
+        boats?: WebsiteExperienceCard[];
+        filters?: WebsiteBoatIndexFilters;
     }>(),
     {
-        boats: undefined,
+        boats: () => [],
+        filters: () => ({ date: null, guests: null }),
     },
 );
 
-const list = computed(() => props.boats ?? featuredBoats);
+const list = computed(() => props.boats);
 const isEmpty = computed(() => list.value.length === 0);
+const hasSearch = computed(
+    () => Boolean(props.filters?.date) || Boolean(props.filters?.guests),
+);
 </script>
 
 <template>
@@ -37,9 +42,25 @@ const isEmpty = computed(() => list.value.length === 0);
                     class="icon-compass empty-state__icon"
                     aria-hidden="true"
                 ></i>
-                <h3>No boats match your search</h3>
-                <p>Try a different date or fewer guests.</p>
-                <Link :href="boatsIndex()" class="btn-outline btn-sm">
+                <h3>
+                    {{
+                        hasSearch
+                            ? 'No boats match your search'
+                            : 'No boats available yet'
+                    }}
+                </h3>
+                <p>
+                    {{
+                        hasSearch
+                            ? 'Try a different date or fewer guests.'
+                            : 'Check back soon for new experiences.'
+                    }}
+                </p>
+                <Link
+                    v-if="hasSearch"
+                    :href="boatsIndex()"
+                    class="btn-outline btn-sm"
+                >
                     Reset search
                 </Link>
             </div>
