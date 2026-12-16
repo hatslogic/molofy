@@ -2,8 +2,9 @@
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { index as boatsIndex } from '@/routes/boats';
+import { toISODate } from '@/website/utils/availability';
 
-const date = ref('');
+const date = ref(toISODate(new Date()));
 const guests = ref(2);
 const error = ref('');
 
@@ -13,7 +14,7 @@ const error = ref('');
 function submitSearch(): void {
     error.value = '';
 
-    if (!date.value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) {
         error.value = 'Please choose a date.';
 
         return;
@@ -65,16 +66,25 @@ function submitSearch(): void {
                     aria-label="Search boat experiences"
                     @submit.prevent="submitSearch"
                 >
-                    <div class="search-field">
+                    <div class="search-field search-field--date">
                         <label for="searchDate">When</label>
-                        <input
-                            id="searchDate"
-                            v-model="date"
-                            type="date"
-                            name="date"
-                            required
-                            :aria-invalid="error ? 'true' : undefined"
-                        />
+                        <div class="search-field__control">
+                            <input
+                                id="searchDate"
+                                v-model="date"
+                                type="text"
+                                name="date"
+                                placeholder="Select a date"
+                                data-provider="flatpickr"
+                                data-date-format="j M Y"
+                                autocomplete="off"
+                                :aria-invalid="error ? 'true' : undefined"
+                            />
+                            <i
+                                class="icon-calendar search-field__icon"
+                                aria-hidden="true"
+                            ></i>
+                        </div>
                     </div>
                     <div class="search-field">
                         <label for="searchGuests">Guests</label>
@@ -321,7 +331,25 @@ function submitSearch(): void {
         &[aria-invalid='true'] {
             color: $danger;
         }
+
+        &::placeholder {
+            color: $muted;
+            font-weight: 400;
+        }
     }
+}
+
+.search-field__control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.search-field__icon {
+    flex-shrink: 0;
+    color: $gold-600;
+    font-size: $text-icon;
+    pointer-events: none;
 }
 
 .search-submit {
