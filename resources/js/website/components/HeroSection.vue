@@ -76,7 +76,7 @@ function submitSearch(): void {
                                 name="date"
                                 placeholder="Select a date"
                                 data-provider="flatpickr"
-                                data-date-format="d-m-Y"
+                                data-date-format="j M Y"
                                 autocomplete="off"
                                 :aria-invalid="error ? 'true' : undefined"
                             />
