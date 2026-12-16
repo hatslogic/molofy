@@ -272,6 +272,26 @@ describe('bookings index and filter', function () {
             ->assertInertia(fn (Assert $page) => $page->has('bookings.data', 1)->where('bookings.data.0.id', $first->id));
     });
 
+    test('stats stay global when list filters narrow the results', function () {
+        $first = makeBooking();
+        $first->departure->experience->update(['title' => 'Sunset Island Cruise']);
+        makeBooking(['booking_status' => 'cancelled'], paid: false);
+        makeBooking();
+
+        $this->actingAs(makeBookingAdmin())
+            ->post(route('bookings.filter'), ['search' => 'island cruise'])
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('bookings.data', 1)
+                ->where('bookings.data.0.id', $first->id)
+                ->where('stats', [
+                    'total' => 3,
+                    'confirmed' => 2,
+                    'cancelled' => 1,
+                    'checked_in' => 0,
+                    'unresolved' => 0,
+                ]));
+    });
+
     test('filter and stats flag unresolved payments only on open bookings', function () {
         makeBooking(['booking_status' => 'payment_unresolved']);
         $failed = makeBooking(['booking_status' => 'pending_payment'], paid: false);
@@ -288,7 +308,7 @@ describe('bookings index and filter', function () {
                 ->where('bookings.data.0.needs_attention', true)
                 ->where('bookings.data.1.needs_attention', true)
                 ->where('stats.unresolved', 2)
-                ->where('stats.total', 2));
+                ->where('stats.total', 5));
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.filter'))

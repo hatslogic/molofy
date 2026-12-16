@@ -6,11 +6,12 @@ import {
     BCardHeader,
     BCol,
     BFormInput,
-    BFormSelect,
     BRow,
 } from 'bootstrap-vue-next';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
+import ChoicesSelect from '@/theme/components/ChoicesSelect.vue';
+import FlatpickrInput from '@/theme/components/FlatpickrInput.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import type { FilterColProps, FilterField } from '@/types/filter';
 
@@ -92,7 +93,7 @@ const resetAll = (): void => {
         </BCardHeader>
 
         <BCardBody>
-            <BRow class="g-3 align-items-end">
+            <BRow class="g-3 align-items-start">
                 <BCol
                     v-for="field in fields"
                     :key="field.key"
@@ -110,7 +111,7 @@ const resetAll = (): void => {
 
                     <div
                         v-if="field.type === 'search'"
-                        class="app-search position-relative"
+                        class="app-search"
                     >
                         <BFormInput
                             :id="`filter-${field.key}`"
@@ -139,13 +140,13 @@ const resetAll = (): void => {
                         </button>
                     </div>
 
-                    <BFormInput
+                    <FlatpickrInput
                         v-else-if="field.type === 'date'"
                         :id="`filter-${field.key}`"
                         :model-value="model[field.key] ?? ''"
-                        type="date"
+                        :placeholder="field.placeholder"
                         @update:model-value="
-                            (value) => update(field.key, String(value ?? ''))
+                            (value) => update(field.key, value)
                         "
                     />
 
@@ -153,10 +154,10 @@ const resetAll = (): void => {
                         v-else-if="field.type === 'select'"
                         :class="{ 'app-search': Boolean(field.icon) }"
                     >
-                        <BFormSelect
+                        <ChoicesSelect
                             :id="`filter-${field.key}`"
+                            class="form-control"
                             :model-value="model[field.key] ?? ''"
-                            class="form-select form-control"
                             @update:model-value="
                                 (value) =>
                                     update(field.key, String(value ?? ''))
@@ -172,7 +173,7 @@ const resetAll = (): void => {
                             >
                                 {{ option.label }}
                             </option>
-                        </BFormSelect>
+                        </ChoicesSelect>
                         <Icon
                             v-if="field.icon"
                             :icon="field.icon"

@@ -3,6 +3,8 @@
  */
 
 @import 'simplebar-vue/dist/simplebar.min.css';
+@import 'flatpickr/dist/flatpickr.min.css';
+@import 'choices.js/public/assets/styles/choices.min.css';
 
 @import './scss/bootstrap/scss/functions';
 @import './scss/bootstrap/scss/variables';
@@ -49,6 +51,8 @@
 @import './scss/components/widgets';
 
 @import './scss/plugins/simplebar';
+@import './scss/plugins/flatpickr';
+@import './scss/plugins/choice';
 @import './scss/plugins/pass-bar';
 @import './scss/plugins/calendar';
 

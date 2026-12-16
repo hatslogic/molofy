@@ -21,8 +21,16 @@ const page = usePage();
 const { t } = useTranslations();
 const { formatMoney, formatDeparture } = useBookingFormat();
 const defaultSort = { sortBy: 'created_at', sortOrder: 'desc' } as const;
-const { filters, perPage, exporting, exportBookings, onSort, onPageChange } =
-    useBookingFilters(defaultSort);
+const {
+    filters,
+    perPage,
+    exporting,
+    exportBookings,
+    activeStatKey,
+    applyStatFilter,
+    onSort,
+    onPageChange,
+} = useBookingFilters(defaultSort);
 
 const perPageOptions = [5, 10, 15, 20, 50];
 
@@ -129,7 +137,11 @@ const can = (permission: string): boolean =>
             :parent="t('Administration')"
         />
 
-        <BookingStats :stats="stats" />
+        <BookingStats
+            :stats="stats"
+            :active-key="activeStatKey"
+            @select="applyStatFilter"
+        />
 
         <FilterBar v-model="filters" :fields="filterFields" />
 

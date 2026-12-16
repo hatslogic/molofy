@@ -63,7 +63,7 @@ class BookingService
     }
 
     /**
-     * Get the stat card counts for the filtered bookings.
+     * Get the global stat card counts; list filters do not affect these totals.
      *
      * @param  BookingFilters  $filters
      * @return array{total: int, confirmed: int, cancelled: int, checked_in: int, unresolved: int}

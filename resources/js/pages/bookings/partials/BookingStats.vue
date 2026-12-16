@@ -3,55 +3,91 @@ import { BCard, BCardBody, BCol, BRow } from 'bootstrap-vue-next';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import Icon from '@/theme/components/wrappers/Icon.vue';
-import type { BookingStatsProps } from '@/types/booking';
+import type {
+    BookingStatKey,
+    BookingStatsEmits,
+    BookingStatsProps,
+} from '@/types/booking';
 
 const props = defineProps<BookingStatsProps>();
+const emit = defineEmits<BookingStatsEmits>();
 
 const { t } = useTranslations();
 
 const cards = computed(() => [
     {
-        key: 'total',
+        key: 'total' as const,
         label: t('Total bookings'),
         icon: 'calendar-event-line',
         tone: 'warning',
         value: props.stats?.total,
     },
     {
-        key: 'confirmed',
+        key: 'confirmed' as const,
         label: t('Confirmed'),
         icon: 'check-line',
         tone: 'success',
         value: props.stats?.confirmed,
     },
     {
-        key: 'cancelled',
+        key: 'cancelled' as const,
         label: t('Cancelled'),
         icon: 'close-circle-line',
         tone: 'danger',
         value: props.stats?.cancelled,
     },
     {
-        key: 'checked_in',
+        key: 'checked_in' as const,
         label: t('Checked in'),
         icon: 'qr-scan-2-line',
         tone: 'success',
         value: props.stats?.checked_in,
     },
     {
-        key: 'unresolved',
+        key: 'unresolved' as const,
         label: t('Unresolved payments'),
         icon: 'error-warning-line',
         tone: 'danger',
         value: props.stats?.unresolved,
     },
 ]);
+
+/**
+ * Emit the selected stats card key.
+ */
+const onSelect = (key: BookingStatKey): void => {
+    emit('select', key);
+};
+
+/**
+ * Activate a stats card from the keyboard.
+ */
+const onCardKeydown = (event: KeyboardEvent, key: BookingStatKey): void => {
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onSelect(key);
+    }
+};
 </script>
 
 <template>
     <BRow class="g-3 mb-3">
         <BCol v-for="card in cards" :key="card.key" sm="6" :lg="true">
-            <BCard no-body class="h-100 mb-0">
+            <BCard
+                no-body
+                class="h-100 mb-0 cursor-pointer"
+                :class="
+                    activeKey === card.key
+                        ? `border-${card.tone} bg-${card.tone}-subtle`
+                        : ''
+                "
+                role="button"
+                tabindex="0"
+                :aria-pressed="activeKey === card.key"
+                :aria-label="card.label"
+                @click="onSelect(card.key)"
+                @keydown="onCardKeydown($event, card.key)"
+            >
                 <BCardBody class="d-flex align-items-center gap-3">
                     <span
                         class="avatar-title rounded-circle flex-shrink-0"
