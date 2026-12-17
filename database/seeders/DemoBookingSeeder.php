@@ -47,7 +47,12 @@ class DemoBookingSeeder extends Seeder
             ->with(['categories', 'boat'])
             ->get()
             ->each(function (BoatExperience $experience): void {
-                $experience->departures()->orderBy('departure_at')->get()->values()
+                // Only upcoming departures get demo statuses; past dates cannot be closed.
+                $experience->departures()
+                    ->orderBy('departure_at')
+                    ->get()
+                    ->reject(fn (BoatDeparture $departure): bool => $departure->dateReached())
+                    ->values()
                     ->each(fn (BoatDeparture $departure, int $position) => $this->seedDeparture($experience, $departure, $position));
             });
     }
