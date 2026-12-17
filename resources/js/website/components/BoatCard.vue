@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { show as boatShow } from '@/routes/boats';
 import { create as bookingCreate } from '@/routes/booking';
 import type { WebsiteExperienceCard } from '@/types';
@@ -15,13 +16,17 @@ const props = withDefaults(
     },
 );
 
+const { t } = useTranslations();
+
 const href = computed(() =>
     props.book
         ? bookingCreate.url({ query: { boat: props.boat.slug } })
         : boatShow.url(props.boat.slug),
 );
 
-const actionLabel = computed(() => (props.book ? 'Book now' : 'View details'));
+const actionLabel = computed(() =>
+    props.book ? t('Book Now') : t('View Details'),
+);
 </script>
 
 <template>
@@ -63,7 +68,7 @@ const actionLabel = computed(() => (props.book ? 'Book now' : 'View details'));
             <div class="boat-card__foot">
                 <p class="price">
                     <strong>{{ boat.priceFrom }}</strong>
-                    <span class="price__unit">/ Per person</span>
+                    <span class="price__unit">{{ t('/ Per Person') }}</span>
                 </p>
                 <Link :href="href" class="btn-outline btn-sm">
                     {{ actionLabel }}

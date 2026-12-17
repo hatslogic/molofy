@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { confirmation, summary } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import { toISODate } from '@/website/utils/availability';
@@ -19,6 +20,8 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     adults: null,
     children: null,
 });
+
+const { t } = useTranslations();
 
 const boat = computed(() => props.experience ?? undefined);
 const draft = computed(() => draftFromProps(props));
@@ -39,23 +42,26 @@ const confirmationQuery = computed(() => {
 
 <template>
     <div class="container py-4">
-        <Head title="Checkout" />
+        <Head :title="t('Checkout')" />
 
-        <h1>Checkout</h1>
+        <h1>{{ t('Checkout') }}</h1>
         <p class="muted mt-2">
-            Deposit payment will be wired here. Continue to view the
-            confirmation shell.
+            {{
+                t(
+                    'Deposit payment will be wired here. Continue to view the confirmation shell.',
+                )
+            }}
         </p>
 
         <div class="d-flex gap-2 mt-3">
             <Link :href="summary.url(boatQuery)" class="btn-outline btn-sm">
-                Back
+                {{ t('Back') }}
             </Link>
             <Link
                 :href="confirmation.url(confirmationQuery)"
                 class="btn-gold btn-sm"
             >
-                Complete booking
+                {{ t('Complete Booking') }}
                 <i class="icon-arrow-right" aria-hidden="true"></i>
             </Link>
         </div>

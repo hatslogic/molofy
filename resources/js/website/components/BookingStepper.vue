@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
 import {
     create as bookingCreate,
@@ -13,6 +14,8 @@ const props = defineProps<{
     current: number;
     boatSlug?: string | null;
 }>();
+
+const { t } = useTranslations();
 
 const gaps = bookingSteps.length - 1;
 
@@ -42,6 +45,7 @@ const items = computed(() => {
 
         return {
             ...step,
+            label: t(step.label),
             index,
             href,
             isDone: index < props.current,
@@ -55,7 +59,7 @@ const items = computed(() => {
 <template>
     <ol
         class="stepper"
-        aria-label="Booking progress"
+        :aria-label="t('Booking Progress')"
         :style="{ '--progress': progress }"
     >
         <li

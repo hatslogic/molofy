@@ -4,6 +4,8 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Setting\Models\BoatDepositSetting;
+use App\Modules\Website\Database\Seeders\WebsiteGalleryMediaSeeder;
+use App\Modules\Website\Models\WebsiteGalleryMedia;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -135,6 +137,31 @@ test('website boat pages render catalog props from the database', function () {
     $this->get(route('boats.show', 'missing-boat'))->assertNotFound();
 });
 
+test('website experience detail localises duration and skipper key facts', function () {
+    $experience = websiteExperience([
+        'slug' => 'locale-trip',
+        'duration_minutes' => 180,
+    ]);
+    $experience->boat->update(['skipper_included' => true]);
+
+    $this->withSession(['locale' => 'de'])
+        ->get(route('boats.show', 'locale-trip'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/boats/Show')
+            ->where('experience.duration', '3 Stunden')
+            ->where('experience.specs.Duration', '3 Stunden')
+            ->where('experience.specs.Skipper included', 'Ja')
+            ->where(
+                'experience.guidelines.0',
+                'Please arrive at the meeting point 20 minutes before departure. The boat cannot wait for late guests.',
+            )
+            ->where(
+                'experience.policy.0',
+                'Free cancellation: cancel at least 24 hours before departure for a full refund of your online deposit.',
+            ));
+});
+
 test('website experience detail uses the active deposit setting percentage', function () {
     websiteExperience(['slug' => 'deposit-trip']);
 
@@ -168,6 +195,47 @@ test('website home page includes experience cards from the database', function (
             ->has('experiences', 1)
             ->where('experiences.0.slug', 'home-featured-trip')
             ->where('depositPercentage', 10));
+});
+
+test('website home page includes ordered gallery media from the database', function () {
+    $this->seed(WebsiteGalleryMediaSeeder::class);
+
+    $covePath = '/images/website/gallery-cove.jpg';
+    $coveUrl = asset('images/website/gallery-cove.jpg');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/Home')
+            ->has('galleryItems', 8)
+            ->where('galleryItems.0.path', $covePath)
+            ->where('galleryItems.0.filename', 'gallery-cove.jpg')
+            ->where('galleryItems.0.caption', 'Hidden coves')
+            ->where('galleryItems.0.src', $coveUrl)
+            ->where('galleryItems.0.wide', true)
+            ->where('galleryItems.7.filename', 'gallery-marina.jpg'));
+});
+
+test('website gallery page includes ordered gallery media from the database', function () {
+    $this->seed(WebsiteGalleryMediaSeeder::class);
+
+    $this->get(route('gallery'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/Gallery')
+            ->has('galleryItems', 8)
+            ->where('galleryItems.0.filename', 'gallery-cove.jpg'));
+});
+
+test('website gallery media seeder is idempotent by filename', function () {
+    $this->seed(WebsiteGalleryMediaSeeder::class);
+    $this->seed(WebsiteGalleryMediaSeeder::class);
+
+    expect(WebsiteGalleryMedia::query()->count())->toBe(8)
+        ->and(WebsiteGalleryMedia::query()->ordered()->value('filename'))
+        ->toBe('gallery-cove.jpg')
+        ->and(WebsiteGalleryMedia::query()->ordered()->value('path'))
+        ->toBe('/images/website/gallery-cove.jpg');
 });
 
 test('website home page uses the global deposit percentage for marketing copy', function () {

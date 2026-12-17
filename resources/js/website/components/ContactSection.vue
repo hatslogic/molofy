@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslations } from '@/composables/useTranslations';
 import SectionHead from './SectionHead.vue';
+
+const { t } = useTranslations();
 </script>
 
 <template>
@@ -12,10 +15,16 @@ import SectionHead from './SectionHead.vue';
             <div class="contact__info">
                 <SectionHead
                     light
-                    eyebrow="Contact"
+                    :eyebrow="t('Contact')"
                     title-id="contactTitle"
-                    title-html="Let’s plan your <em>perfect day</em> at sea"
-                    text="Have a question about a boat, a special occasion or a larger group? Call or write to us – our team in Palau will get back to you."
+                    :title-html="
+                        t('Let’s plan your <em>perfect day</em> at sea')
+                    "
+                    :text="
+                        t(
+                            'Have a question about a boat, a special occasion or a larger group? Call or write to us – our team in Palau will get back to you.',
+                        )
+                    "
                 />
 
                 <ul class="contact__list">
@@ -24,7 +33,7 @@ import SectionHead from './SectionHead.vue';
                             <i class="icon-phone" aria-hidden="true"></i>
                         </span>
                         <div>
-                            <strong>Call</strong>
+                            <strong>{{ t('Call') }}</strong>
                             <a href="tel:+390789123456">+39 0789 123 456</a>
                         </div>
                     </li>
@@ -33,7 +42,7 @@ import SectionHead from './SectionHead.vue';
                             <i class="icon-mail" aria-hidden="true"></i>
                         </span>
                         <div>
-                            <strong>Email</strong>
+                            <strong>{{ t('Email') }}</strong>
                             <a href="mailto:hello@molofy.com"
                                 >hello@molofy.com</a
                             >

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import {
     create as bookingCreate,
     summary as bookingSummary,
@@ -14,6 +15,8 @@ import {
     bookingDraftUrlQuery,
     draftFromProps,
 } from '@/website/utils/bookingDraftQuery';
+
+const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -33,9 +36,11 @@ const boatQuery = computed(() =>
     bookingDraftUrlQuery(boat.value?.slug, draft.value),
 );
 
-const guestCountLabel = computed(
-    () =>
-        `${guestText(draft.value, boat.value)} (${draft.value.adults + draft.value.children} in total)`,
+const guestCountLabel = computed(() =>
+    t('{guests} ({total} in total)', {
+        guests: guestText(draft.value, boat.value),
+        total: draft.value.adults + draft.value.children,
+    }),
 );
 
 const newsletter = ref(false);
@@ -43,12 +48,12 @@ const newsletter = ref(false);
 
 <template>
     <div class="flow-page">
-        <Head title="Your details" />
+        <Head :title="t('Your Details')" />
 
         <BookingFlowHero
-            title="Your details"
+            :title="t('Your Details')"
             :back-href="bookingCreate.url(boatQuery)"
-            back-label="Back to date & guests"
+            :back-label="t('Back to Date & Guests')"
             :current-step="2"
             :boat-slug="boat?.slug"
         />
@@ -56,12 +61,16 @@ const newsletter = ref(false);
         <div class="container">
             <div v-if="!boat" class="state-card flow-card">
                 <i class="icon-ship" aria-hidden="true"></i>
-                <h2>No booking in progress</h2>
+                <h2>{{ t('No Booking in Progress') }}</h2>
                 <p>
-                    Choose a boat to start your booking. It only takes a minute.
+                    {{
+                        t(
+                            'Choose a boat to start your booking. It only takes a minute.',
+                        )
+                    }}
                 </p>
                 <Link :href="bookingCreate()" class="btn-gold">
-                    Discover our boats
+                    {{ t('Discover Our Boats') }}
                     <i class="icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>
@@ -73,19 +82,22 @@ const newsletter = ref(false);
                         aria-labelledby="visitorTitle"
                         @submit.prevent
                     >
-                        <span class="step-label">Step 3</span>
+                        <span class="step-label">{{ t('Step 3') }}</span>
                         <h2 class="step-title" id="visitorTitle">
-                            Your contact details
+                            {{ t('Your Contact Details') }}
                         </h2>
                         <p class="step-intro">
-                            We only use these details for your booking. Fields
-                            marked with <span class="req">*</span> are required.
+                            {{
+                                t(
+                                    'We only use these details for your booking. Fields marked with * are required.',
+                                )
+                            }}
                         </p>
 
                         <div class="form-grid">
                             <div class="field">
                                 <label for="firstName"
-                                    >First name
+                                    >{{ t('First Name') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -101,7 +113,7 @@ const newsletter = ref(false);
                             </div>
                             <div class="field">
                                 <label for="lastName"
-                                    >Last name
+                                    >{{ t('Last Name') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -117,7 +129,7 @@ const newsletter = ref(false);
                             </div>
                             <div class="field">
                                 <label for="email"
-                                    >Email
+                                    >{{ t('Email') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -133,7 +145,7 @@ const newsletter = ref(false);
                             </div>
                             <div class="field">
                                 <label for="phone"
-                                    >Phone
+                                    >{{ t('Phone') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -149,9 +161,9 @@ const newsletter = ref(false);
                             </div>
 
                             <div class="field field--full">
-                                <label for="visitorCount"
-                                    >Number of guests</label
-                                >
+                                <label for="visitorCount">{{
+                                    t('Number of Guests')
+                                }}</label>
                                 <div class="input-addon">
                                     <input
                                         id="visitorCount"
@@ -164,18 +176,21 @@ const newsletter = ref(false);
                                     <Link
                                         :href="bookingCreate.url(boatQuery)"
                                         class="link-btn"
-                                        >Change</Link
+                                        >{{ t('Change') }}</Link
                                     >
                                 </div>
                                 <p class="field-hint" id="visitorCountHint">
-                                    Taken from your booking. You can note
-                                    children’s ages in special requests.
+                                    {{
+                                        t(
+                                            'Taken from your booking. You can note children’s ages in special requests.',
+                                        )
+                                    }}
                                 </p>
                             </div>
 
                             <div class="field field--full">
                                 <label for="referral"
-                                    >How did you hear about us?
+                                    >{{ t('How Did You Hear About Us?') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -185,20 +200,22 @@ const newsletter = ref(false);
                                     class="input"
                                     name="referral"
                                 >
-                                    <option value="">— Please select —</option>
+                                    <option value="">
+                                        {{ t('— Please Select —') }}
+                                    </option>
                                     <option
                                         v-for="option in referralOptions"
                                         :key="option"
                                         :value="option"
                                     >
-                                        {{ option }}
+                                        {{ t(option) }}
                                     </option>
                                 </select>
                             </div>
 
                             <div class="field field--full">
                                 <label for="street"
-                                    >Street and number
+                                    >{{ t('Street and Number') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -214,7 +231,7 @@ const newsletter = ref(false);
                             </div>
                             <div class="field">
                                 <label for="postalCity"
-                                    >Postcode and city
+                                    >{{ t('Postcode and City') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -230,7 +247,7 @@ const newsletter = ref(false);
                             </div>
                             <div class="field">
                                 <label for="country"
-                                    >Country
+                                    >{{ t('Country') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -241,23 +258,25 @@ const newsletter = ref(false);
                                     name="country"
                                     autocomplete="country-name"
                                 >
-                                    <option value="">— Please select —</option>
+                                    <option value="">
+                                        {{ t('— Please Select —') }}
+                                    </option>
                                     <option
                                         v-for="option in countryOptions"
                                         :key="option"
                                         :value="option"
                                     >
-                                        {{ option }}
+                                        {{ t(option) }}
                                     </option>
                                 </select>
                             </div>
 
                             <div class="field field--full">
                                 <label for="requests"
-                                    >Special requests / allergies
-                                    <span class="optional"
-                                        >(optional)</span
-                                    ></label
+                                    >{{ t('Special Requests / Allergies') }}
+                                    <span class="optional">{{
+                                        t('(optional)')
+                                    }}</span></label
                                 >
                                 <textarea
                                     id="requests"
@@ -265,7 +284,11 @@ const newsletter = ref(false);
                                     name="requests"
                                     rows="4"
                                     maxlength="500"
-                                    placeholder="e.g. vegetarian lunch, nut allergy, children aged 4 and 7, birthday on board…"
+                                    :placeholder="
+                                        t(
+                                            'e.g. vegetarian lunch, nut allergy, children aged 4 and 7, birthday on board…',
+                                        )
+                                    "
                                 ></textarea>
                             </div>
 
@@ -285,11 +308,11 @@ const newsletter = ref(false);
                                             aria-hidden="true"
                                         ></i>
                                     </span>
-                                    <span
-                                        >Receive new experiences and seasonal
-                                        tips from MOLOFY by email (double
-                                        opt-in, unsubscribe anytime).</span
-                                    >
+                                    <span>{{
+                                        t(
+                                            'Receive new experiences and seasonal tips from MOLOFY by email (double opt-in, unsubscribe anytime).',
+                                        )
+                                    }}</span>
                                 </label>
                             </div>
                         </div>
@@ -303,13 +326,13 @@ const newsletter = ref(false);
                                     class="icon-arrow-left"
                                     aria-hidden="true"
                                 ></i>
-                                Date &amp; guests
+                                {{ t('Date & Guests') }}
                             </Link>
                             <Link
                                 :href="bookingSummary.url(boatQuery)"
                                 class="btn-gold btn-lg"
                             >
-                                Continue to booking summary
+                                {{ t('Continue to Booking Summary') }}
                                 <i
                                     class="icon-arrow-right"
                                     aria-hidden="true"
@@ -319,7 +342,7 @@ const newsletter = ref(false);
                     </form>
                 </div>
 
-                <aside class="flow-aside" aria-label="Booking overview">
+                <aside class="flow-aside" :aria-label="t('Booking Overview')">
                     <BookingSummaryCard
                         :boat="boat"
                         :draft="draft"

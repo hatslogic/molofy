@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import BoatGrid from './BoatGrid.vue';
 import SectionHead from './SectionHead.vue';
 import { index as boatsIndex } from '@/routes/boats';
@@ -17,6 +18,8 @@ const props = withDefaults(
     },
 );
 
+const { t } = useTranslations();
+
 const list = computed(() => props.boats);
 const isEmpty = computed(() => list.value.length === 0);
 const hasSearch = computed(
@@ -28,11 +31,15 @@ const hasSearch = computed(
     <section class="section boats-list" aria-labelledby="boatsListTitle">
         <div class="container">
             <SectionHead
-                eyebrow="Our boats"
+                :eyebrow="t('Our Boats')"
                 title-id="boatsListTitle"
                 heading-tag="h1"
-                title-html="Choose your day <em>on the water</em>"
-                text="From full-day island trips to private yacht charters – find the right experience for your day."
+                :title-html="t('Choose your day <em>on the water</em>')"
+                :text="
+                    t(
+                        'From full-day island trips to private yacht charters – find the right experience for your day.',
+                    )
+                "
             />
 
             <BoatGrid v-if="!isEmpty" :boats="list" />
@@ -45,15 +52,15 @@ const hasSearch = computed(
                 <h3>
                     {{
                         hasSearch
-                            ? 'No boats match your search'
-                            : 'No boats available yet'
+                            ? t('No Boats Match Your Search')
+                            : t('No Boats Available Yet')
                     }}
                 </h3>
                 <p>
                     {{
                         hasSearch
-                            ? 'Try a different date or fewer guests.'
-                            : 'Check back soon for new experiences.'
+                            ? t('Try a different date or fewer guests.')
+                            : t('Check back soon for new experiences.')
                     }}
                 </p>
                 <Link
@@ -61,7 +68,7 @@ const hasSearch = computed(
                     :href="boatsIndex()"
                     class="btn-outline btn-sm"
                 >
-                    Reset search
+                    {{ t('Reset Search') }}
                 </Link>
             </div>
         </div>

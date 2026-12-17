@@ -21,6 +21,7 @@ class HomeController extends Controller
         return Inertia::render('website/Home', [
             'experiences' => $this->catalog->listCards(),
             'depositPercentage' => $this->catalog->publicDepositPercentage(),
+            'galleryItems' => $this->catalog->galleryItems(),
         ]);
     }
 }
