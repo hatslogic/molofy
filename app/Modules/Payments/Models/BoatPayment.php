@@ -3,13 +3,20 @@
 namespace App\Modules\Payments\Models;
 
 use App\Modules\Booking\Models\BoatBooking;
+use App\Modules\Booking\Observers\BookingPaymentStatusObserver;
 use App\Modules\Payments\Database\Factories\BoatPaymentFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $paid_at
+ */
+#[ObservedBy(BookingPaymentStatusObserver::class)]
 #[UseFactory(BoatPaymentFactory::class)]
 class BoatPayment extends Model
 {

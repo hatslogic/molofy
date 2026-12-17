@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useForm, usePage } from '@inertiajs/vue3';
 import {
-    BAlert,
     BButton,
     BCard,
     BCardBody,
@@ -35,11 +34,13 @@ const form = useForm({
 const rules = computed(() => [
     {
         icon: 'check-line',
+        iconClass: 'bg-success-subtle text-success',
         title: t('Within the free cancellation period'),
         description: t('Full deposit refund.'),
     },
     {
-        icon: 'error-warning-line',
+        icon: 'information-line',
+        iconClass: 'bg-primary-subtle text-primary',
         title: t('After the cancellation deadline / No-show'),
         description: t(
             'No refund by default, unless the administrator approves a justified exception.',
@@ -75,7 +76,7 @@ function submit(): void {
 
         <BCardBody>
             <form @submit.prevent="submit">
-                <div class="mb-3">
+                <div class="mb-2">
                     <label for="free-cancellation-hours" class="form-label">
                         {{ t('Free cancellation period') }}
                     </label>
@@ -101,9 +102,16 @@ function submit(): void {
                 <div
                     v-for="rule in rules"
                     :key="rule.icon"
-                    class="d-flex gap-3 align-items-start border rounded-3 p-3 mb-3"
+                    class="d-flex gap-2 align-items-start bg-body-tertiary border rounded-3 p-2 mb-2"
                 >
-                    <Icon :icon="rule.icon" class="flex-shrink-0 mt-1 fs-lg" />
+                    <span class="avatar-sm flex-shrink-0">
+                        <span
+                            class="avatar-title rounded fs-lg"
+                            :class="rule.iconClass"
+                        >
+                            <Icon :icon="rule.icon" />
+                        </span>
+                    </span>
                     <span>
                         <span class="fw-semibold d-block">{{
                             rule.title
@@ -114,24 +122,31 @@ function submit(): void {
                     </span>
                 </div>
 
-                <BAlert show variant="light" class="border mb-4 d-flex gap-2">
-                    <Icon
-                        icon="information-line"
-                        class="text-muted flex-shrink-0 mt-1"
-                    />
-                    <span class="text-muted">
+                <div
+                    class="alert bg-dark bg-opacity-10 p-2 d-flex gap-2 align-items-start mb-2"
+                    role="alert"
+                >
+                    <span class="avatar-sm flex-shrink-0">
+                        <span
+                            class="avatar-title rounded fs-lg bg-primary-subtle text-primary"
+                        >
+                            <Icon icon="information-line" />
+                        </span>
+                    </span>
+                    <span>
                         {{
                             t(
                                 'Cancellations are processed manually by the administrator. Setting changes apply to new bookings only.',
                             )
                         }}
                     </span>
-                </BAlert>
+                </div>
 
                 <BButton
                     v-if="can('Settings Edit')"
                     type="submit"
-                    class="w-100 btn-cancellation-save"
+                    variant="primary"
+                    class="w-100"
                     :disabled="form.processing"
                 >
                     {{ t('Save settings') }}
@@ -146,20 +161,5 @@ function submit(): void {
 <style scoped>
 .cancellation-settings-card {
     max-width: 640px;
-}
-
-.btn-cancellation-save {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: #c4a04a;
-    --bs-btn-border-color: #c4a04a;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #b08f3e;
-    --bs-btn-hover-border-color: #b08f3e;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: #9c7e35;
-    --bs-btn-active-border-color: #9c7e35;
-    --bs-btn-disabled-color: #fff;
-    --bs-btn-disabled-bg: #c4a04a;
-    --bs-btn-disabled-border-color: #c4a04a;
 }
 </style>

@@ -21,6 +21,13 @@ const { layout } = storeToRefs(layoutStore)
 const { updateLayout } = layoutStore
 
 const toggleTheme = () => {
-  updateLayout({ theme: layout.value.theme === 'light' ? 'dark' : 'light' })
+  const nextTheme = layout.value.theme === 'light' ? 'dark' : 'light'
+
+  updateLayout({
+    theme: nextTheme,
+    ...(nextTheme === 'dark'
+      ? { sidenavColor: 'dark', topbarColor: 'dark' }
+      : {}),
+  })
 }
 </script>

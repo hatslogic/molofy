@@ -5,9 +5,11 @@ namespace App\Modules\Booking\Models;
 use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Booking\Database\Factories\BoatBookingFactory;
+use App\Modules\Booking\Observers\BookingPaymentStatusObserver;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Payments\Models\BoatPayment;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use App\Modules\Provider\Models\Provider;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +18,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon $free_cancel_until
+ */
+#[ObservedBy(BookingPaymentStatusObserver::class)]
 #[UseFactory(BoatBookingFactory::class)]
 class BoatBooking extends Model
 {
