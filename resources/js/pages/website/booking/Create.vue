@@ -15,7 +15,11 @@ import {
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
-import { getAvailability } from '@/website/utils/availability';
+import {
+    firstAvailableDate,
+    getAvailability,
+    toISODate,
+} from '@/website/utils/availability';
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -31,7 +35,17 @@ const boat = computed(() => props.experience ?? undefined);
 
 const initialDraft = draftFromProps(props);
 
-const selectedDate = ref<string | null>(initialDraft.date);
+const selectedDate = ref<string | null>(
+    initialDraft.date ??
+        (boat.value
+            ? toISODate(
+                  firstAvailableDate(
+                      props.availability ?? {},
+                      boat.value.capacity,
+                  ),
+              )
+            : null),
+);
 const adults = ref(initialDraft.adults);
 const children = ref(initialDraft.children);
 
@@ -43,7 +57,7 @@ const draft = computed<BookingDraft>(() => ({
 
 const form = useForm({
     boat: props.boat ?? '',
-    date: initialDraft.date ?? '',
+    date: selectedDate.value ?? '',
     adults: initialDraft.adults,
     children: initialDraft.children,
 });

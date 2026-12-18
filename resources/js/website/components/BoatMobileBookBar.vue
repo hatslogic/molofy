@@ -1,21 +1,14 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
+import { onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps<{
     price: string;
-    boatSlug: string;
-    date?: string | null;
     target: HTMLElement | null;
 }>();
 
-const startData = computed(() => ({
-    boat: props.boatSlug,
-    date: props.date ?? '',
-    adults: 1,
-    children: 0,
-}));
+const emit = defineEmits<{
+    book: [];
+}>();
 
 const isVisible = ref(false);
 let observer: IntersectionObserver | null = null;
@@ -54,14 +47,9 @@ onBeforeUnmount(() => {
             <strong>{{ price }}</strong>
             <span>/ person</span>
         </p>
-        <Link
-            :href="BookingController.start.url()"
-            method="post"
-            :data="startData"
-            class="btn-gold"
-        >
+        <button type="button" class="btn-gold" @click="emit('book')">
             Book this boat
-        </Link>
+        </button>
     </div>
 </template>
 
