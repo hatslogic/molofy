@@ -1,6 +1,6 @@
 <template>
   <ul class="side-nav">
-    <template v-for="item in menuItems" :key="item.slug">
+    <template v-for="item in resolvedMenuItems" :key="item.slug">
       <template v-if="!item.permission || can(item.permission)">
         <li v-if="item.isTitle" class="side-nav-title">{{ t(item.label) }}</li>
         <template v-else>
@@ -16,11 +16,13 @@
 
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useTranslations } from '@/composables/useTranslations'
+import { experiences } from '@/routes/operator'
 import { menuItems } from '@/theme/layouts/menu'
 import MenuItem from '@/theme/layouts/components/sidenav/components/MenuItem.vue'
 import MenuItemWithChildren from '@/theme/layouts/components/sidenav/components/MenuItemWithChildren.vue'
+import type { MenuItemType } from '@/theme/types'
 import { scrollToElement } from '@/theme/utils/helpers'
 
 const page = usePage()
@@ -32,6 +34,21 @@ const openMenuKey = ref<string | null>(null)
  */
 const can = (permission: string): boolean =>
   page.props.auth.permissions.includes(permission)
+
+/**
+ * Fill the operator experiences URL when a portal scan key is present.
+ */
+const resolvedMenuItems = computed((): MenuItemType[] => {
+  const scanKey = page.props.operator?.scan_key
+
+  return menuItems
+    .filter((item) => item.slug !== 'operator-experiences' || !!scanKey)
+    .map((item) =>
+      item.slug === 'operator-experiences' && scanKey
+        ? { ...item, url: experiences.url(scanKey) }
+        : item,
+    )
+})
 
 const setOpenMenuKey = (key: string | null) => {
   openMenuKey.value = key

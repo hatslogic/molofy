@@ -3,7 +3,7 @@
 use App\Modules\Experience\Http\Controllers\DepartureController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'verified'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'permission:Departures View'])->group(function (): void {
     Route::get('departures', [DepartureController::class, 'index'])
         ->name('departures.index');
     Route::get('departures/{departure}', [DepartureController::class, 'show'])
