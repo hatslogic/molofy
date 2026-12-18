@@ -20,16 +20,16 @@ const { t } = useTranslations();
 
 <template>
     <div>
-        <Head :title="t('Confirm password')" />
+        <Head :title="t('Confirm Password')" />
 
         <PageBreadcrumb
-            :title="t('Confirm password')"
+            :title="t('Confirm Password')"
             :parent="t('Settings')"
         />
 
         <BCard no-body class="rounded-4 mb-4">
             <BCardHeader class="border-0">
-                <h4 class="card-title mb-1">{{ t('Confirm password') }}</h4>
+                <h4 class="card-title mb-1">{{ t('Confirm Password') }}</h4>
                 <p class="text-muted mb-0 fs-sm">
                     {{
                         t(
@@ -42,8 +42,8 @@ const { t } = useTranslations();
                 <!-- Passkey confirmation is disabled for now.
                 <PasskeyVerify
                     :routes="passkeyRoutes"
-                    :label="t('Confirm with a passkey')"
-                    :separator="t('Or confirm with password')"
+                    :label="t('Confirm With A Passkey')"
+                    :separator="t('Or Confirm With Password')"
                 />
                 -->
 

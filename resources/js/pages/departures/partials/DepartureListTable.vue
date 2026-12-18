@@ -33,11 +33,11 @@ watch(searchText, (value) => emit('update:search', value));
         >
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <h5 class="card-title departure-title mb-0">
-                    {{ t('Departure list') }}
+                    {{ t('Departure List') }}
                 </h5>
                 <span class="text-muted fs-sm">
                     {{
-                        t('{count} departures · {boat}', {
+                        t('{count} Departures · {boat}', {
                             count: list.total,
                             boat: boatName,
                         })
@@ -49,8 +49,8 @@ watch(searchText, (value) => emit('update:search', value));
                 v-model="searchText"
                 type="search"
                 class="departure-search"
-                :placeholder="t('Search booking')"
-                :aria-label="t('Search booking')"
+                :placeholder="t('Search Booking')"
+                :aria-label="t('Search Booking')"
             />
         </BCardHeader>
 
@@ -73,7 +73,7 @@ watch(searchText, (value) => emit('update:search', value));
                 {{ t('Remaining') }}
             </th>
             <th data-col-name="checked_in" class="text-end">
-                {{ t('Checked in') }}
+                {{ t('Checked In') }}
             </th>
             <th data-col-name="status">{{ t('Status') }}</th>
             <th data-col-name="actions">{{ t('Actions') }}</th>
@@ -101,8 +101,8 @@ watch(searchText, (value) => emit('update:search', value));
                 <Link
                     :href="departuresShow.url(item.id)"
                     class="btn btn-light btn-icon departure-view-button"
-                    :aria-label="t('View departure')"
-                    :title="t('View departure')"
+                    :aria-label="t('View Departure')"
+                    :title="t('View Departure')"
                 >
                     <Icon icon="eye-line" />
                 </Link>

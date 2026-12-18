@@ -7,12 +7,12 @@ export const bookingStatusMeta: Record<
     DepartureBookingStatus,
     { label: string; variant: 'success' | 'warning' | 'danger' | 'secondary' }
 > = {
-    pending_payment: { label: 'Pending payment', variant: 'warning' },
+    pending_payment: { label: 'Pending Payment', variant: 'warning' },
     confirmed: { label: 'Confirmed', variant: 'success' },
-    partially_cancelled: { label: 'Partially cancelled', variant: 'warning' },
+    partially_cancelled: { label: 'Partially Cancelled', variant: 'warning' },
     cancelled: { label: 'Cancelled', variant: 'danger' },
     expired: { label: 'Expired', variant: 'secondary' },
-    payment_unresolved: { label: 'Payment unresolved', variant: 'danger' },
+    payment_unresolved: { label: 'Payment Unresolved', variant: 'danger' },
     refunded: { label: 'Refunded', variant: 'warning' },
-    refund_pending: { label: 'Refund pending', variant: 'warning' },
+    refund_pending: { label: 'Refund Pending', variant: 'warning' },
 };

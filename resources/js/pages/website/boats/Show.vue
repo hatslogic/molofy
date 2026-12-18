@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteBoatShowPageProps } from '@/types';
@@ -14,6 +15,8 @@ import { firstAvailableDate, toISODate } from '@/website/utils/availability';
 
 const props = defineProps<WebsiteBoatShowPageProps>();
 
+const { t } = useTranslations();
+
 const boat = computed(() => props.experience);
 const selectedDate = ref<string | null>(
     toISODate(
@@ -25,7 +28,7 @@ const bookCardEl = ref<HTMLElement | null>(null);
 
 const crumbs = computed(() => [
     { label: 'Home', href: home.url() },
-    { label: 'Our boats', href: boatsIndex.url() },
+    { label: 'Our Boats', href: boatsIndex.url() },
     { label: boat.value.name },
 ]);
 

@@ -10,25 +10,25 @@ const { t } = useTranslations();
 
 const stats = computed(() => [
     {
-        label: t('Online space limit'),
+        label: t('Online Space Limit'),
         value: props.departure.seat_limit,
         icon: 'ticket-line',
         variant: 'warning',
     },
     {
-        label: t('Assigned seats'),
+        label: t('Assigned Seats'),
         value: props.departure.seat_limit,
         icon: 'equalizer-line',
         variant: 'info',
     },
     {
-        label: t('Sold seats'),
+        label: t('Sold Seats'),
         value: props.departure.booked,
         icon: 'check-line',
         variant: 'success',
     },
     {
-        label: t('Remaining places'),
+        label: t('Remaining Places'),
         value: props.departure.remaining,
         icon: 'calendar-line',
         variant: 'warning',

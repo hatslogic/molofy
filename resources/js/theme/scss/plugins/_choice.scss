@@ -3,6 +3,9 @@
 //
 
 .choices {
+    // Override choices.js default gutter so filter rows stay aligned.
+    margin-bottom: 0;
+
     &[data-type*='select-one'] {
         cursor: pointer;
 

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+
+const { t } = useTranslations();
 
 const props = defineProps<{
     price: string;
@@ -45,10 +48,10 @@ onBeforeUnmount(() => {
     <div class="mobile-book-bar" :class="{ 'is-visible': isVisible }">
         <p>
             <strong>{{ price }}</strong>
-            <span>/ person</span>
+            <span>{{ t('/ Person') }}</span>
         </p>
         <button type="button" class="btn-gold" @click="emit('book')">
-            Book this boat
+            {{ t('Book This Boat') }}
         </button>
     </div>
 </template>

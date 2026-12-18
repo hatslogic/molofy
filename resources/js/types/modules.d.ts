@@ -26,7 +26,8 @@ declare module 'choices.js' {
             options?: Record<string, unknown>,
         );
         destroy(): void;
-        setChoiceByValue(value: string | string[]): void;
+        removeActiveItems(excludedId?: number): this;
+        setChoiceByValue(value: string | string[]): this;
     }
 }
 declare module 'vue3-dropzone';

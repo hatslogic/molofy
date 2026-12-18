@@ -20,7 +20,7 @@ class BoatFactory extends Factory
             'provider_id' => Provider::factory(),
             'name' => [
                 'de' => 'Demo-Boot',
-                'en' => 'Demo boat',
+                'en' => 'Demo Boat',
                 'it' => 'Barca demo',
             ],
             'boat_type_id' => BoatType::factory(),
@@ -31,7 +31,7 @@ class BoatFactory extends Factory
             'cabin_count' => 1,
             'home_port' => [
                 'de' => 'Demo-Hafen',
-                'en' => 'Demo port',
+                'en' => 'Demo Port',
                 'it' => 'Porto demo',
             ],
             'description' => [
@@ -41,7 +41,7 @@ class BoatFactory extends Factory
             ],
             'general_departure_area' => [
                 'de' => 'Demo-Hafen',
-                'en' => 'Demo marina',
+                'en' => 'Demo Marina',
                 'it' => 'Marina demo',
             ],
             'meeting_instructions' => [
@@ -51,7 +51,7 @@ class BoatFactory extends Factory
             ],
             'exact_meeting_point' => [
                 'de' => 'Demo-Pier 1',
-                'en' => 'Demo pier 1',
+                'en' => 'Demo Pier 1',
                 'it' => 'Molo demo 1',
             ],
             'skipper_name' => fake()->name(),

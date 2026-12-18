@@ -47,7 +47,7 @@ watch(
     <BRow class="g-3">
         <BCol md="6">
             <label for="first_name" class="form-label">
-                {{ t('First name') }}
+                {{ t('First Name') }}
                 <span class="text-danger">*</span>
             </label>
             <BFormInput
@@ -62,7 +62,7 @@ watch(
 
         <BCol md="6">
             <label for="last_name" class="form-label">
-                {{ t('Last name') }}
+                {{ t('Last Name') }}
                 <span class="text-danger">*</span>
             </label>
             <BFormInput

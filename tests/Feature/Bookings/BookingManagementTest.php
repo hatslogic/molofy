@@ -2,11 +2,11 @@
 
 use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Auth\Models\User;
-use App\Modules\Booking\Mail\BookingTemplateMail;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Notifications\BookingTemplateNotification;
 use App\Modules\Booking\Services\BookingStateService;
 use App\Modules\Core\Database\Seeders\EmailTemplateSeeder;
 use App\Modules\Core\Models\EmailTemplate;
@@ -15,9 +15,10 @@ use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Payments\Models\BoatPayment;
 use App\Modules\Payments\Models\BoatRefund;
 use Database\Seeders\PermissionSeeder;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 beforeEach(function (): void {
     app()->setLocale('en');
@@ -142,7 +143,7 @@ describe('bookings index and filter', function () {
                 ->where('stats', ['total' => 2, 'confirmed' => 1, 'cancelled' => 1, 'checked_in' => 1, 'unresolved' => 0])
                 ->has('bookings.data.0', fn (Assert $row) => $row
                     ->where('guest_email', fn (string $email) => $email !== '')
-                    ->where('experience_title', 'Demo trip')
+                    ->where('experience_title', 'Demo Trip')
                     ->etc()));
     });
 
@@ -273,6 +274,26 @@ describe('bookings index and filter', function () {
             ->assertInertia(fn (Assert $page) => $page->has('bookings.data', 1)->where('bookings.data.0.id', $first->id));
     });
 
+    test('stats stay global when list filters narrow the results', function () {
+        $first = makeBooking();
+        $first->departure->experience->update(['title' => 'Sunset Island Cruise']);
+        makeBooking(['booking_status' => 'cancelled'], paid: false);
+        makeBooking();
+
+        $this->actingAs(makeBookingAdmin())
+            ->post(route('bookings.filter'), ['search' => 'island cruise'])
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('bookings.data', 1)
+                ->where('bookings.data.0.id', $first->id)
+                ->where('stats', [
+                    'total' => 3,
+                    'confirmed' => 2,
+                    'cancelled' => 1,
+                    'checked_in' => 0,
+                    'unresolved' => 0,
+                ]));
+    });
+
     test('filter and stats flag unresolved payments only on open bookings', function () {
         makeBooking(['booking_status' => 'payment_unresolved']);
         $failed = makeBooking(['booking_status' => 'pending_payment'], paid: false);
@@ -289,7 +310,7 @@ describe('bookings index and filter', function () {
                 ->where('bookings.data.0.needs_attention', true)
                 ->where('bookings.data.1.needs_attention', true)
                 ->where('stats.unresolved', 2)
-                ->where('stats.total', 2));
+                ->where('stats.total', 5));
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.filter'))
@@ -320,11 +341,47 @@ describe('bookings index and filter', function () {
     test('filter rejects unknown statuses and bad dates', function () {
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.filter'), ['booking_status' => 'nope', 'departure_from' => '12/12/2026', 'departure_to' => '2026-01-01', 'unresolved_payment' => 'maybe'])
-            ->assertSessionHasErrors(['booking_status', 'departure_from', 'unresolved_payment']);
+            ->assertSessionHasErrors(['booking_status.0', 'departure_from', 'unresolved_payment']);
+    });
+
+    test('filter accepts multiple statuses and experiences', function () {
+        $pending = makeBooking(['booking_status' => 'pending_payment'], paid: false);
+        $cancelled = makeBooking(['booking_status' => 'cancelled']);
+        makeBooking(['booking_status' => 'confirmed']);
+        $admin = makeBookingAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('bookings.filter'), ['booking_status' => 'pending_payment,cancelled'])
+            ->assertInertia(fn (Assert $page) => $page->has('bookings.data', 2));
+
+        $this->actingAs($admin)
+            ->post(route('bookings.filter'), [
+                'experience' => [
+                    $pending->departure->experience_id,
+                    $cancelled->departure->experience_id,
+                ],
+            ])
+            ->assertInertia(fn (Assert $page) => $page->has('bookings.data', 2));
     });
 });
 
 describe('bookings csv export', function () {
+    /**
+     * Download the export for the admin and return the raw CSV body.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    function exportContent(array $filters = []): string
+    {
+        $response = test()->actingAs(makeBookingAdmin())->post(route('bookings.export'), $filters);
+        $response->assertOk();
+
+        /** @var BinaryFileResponse $base */
+        $base = $response->baseResponse;
+
+        return (string) file_get_contents($base->getFile()->getPathname());
+    }
+
     /**
      * Download the export for the admin and return the CSV lines.
      *
@@ -333,10 +390,7 @@ describe('bookings csv export', function () {
      */
     function exportLines(array $filters = []): array
     {
-        $response = test()->actingAs(makeBookingAdmin())->post(route('bookings.export'), $filters);
-        $response->assertOk();
-
-        return array_values(array_filter(explode("\n", str_replace("\r\n", "\n", $response->streamedContent()))));
+        return array_values(array_filter(explode("\n", str_replace("\r\n", "\n", exportContent($filters)))));
     }
 
     test('guests are redirected to login and users without permission are forbidden', function () {
@@ -354,16 +408,18 @@ describe('bookings csv export', function () {
         expect($response->headers->get('content-type'))->toContain('text/csv')
             ->and($response->headers->get('content-disposition'))->toContain('bookings-');
 
-        $content = $response->streamedContent();
+        /** @var BinaryFileResponse $base */
+        $base = $response->baseResponse;
+        $content = (string) file_get_contents($base->getFile()->getPathname());
         $lines = array_values(array_filter(explode("\n", str_replace("\r\n", "\n", $content))));
 
         expect($content)->toStartWith("\xEF\xBB\xBF")
             ->and($lines)->toHaveCount(2)
-            ->and($lines[0])->toContain('Booking reference')
+            ->and($lines[0])->toContain('Booking Reference')
             ->and($lines[1])->toContain('MLF-2026-00042')
             ->and($lines[1])->toContain('Anna Müller')
             ->and($lines[1])->toContain('anna@example.test')
-            ->and($lines[1])->toContain('Demo trip');
+            ->and($lines[1])->toContain('Demo Trip');
     });
 
     test('export respects search and status filters', function () {
@@ -395,7 +451,7 @@ describe('bookings csv export', function () {
         $booking = makeBooking();
         $booking->contactDetail->update(['first_name' => '=HYPERLINK("http://evil.test")', 'last_name' => 'Guest']);
 
-        expect(exportLines()[1])->toContain("\"'=HYPERLINK(");
+        expect(exportLines()[1])->toContain("'=HYPERLINK(");
     });
 
     test('export rejects invalid filters', function () {
@@ -544,13 +600,13 @@ describe('booking contact, notes and check-in', function () {
         $admin = makeBookingAdmin();
 
         $this->actingAs($admin)
-            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned by mistake'])
+            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned By Mistake'])
             ->assertRedirect(route('bookings.show', $booking));
 
         $checkIn->refresh();
         expect($checkIn->undone_at)->not->toBeNull()
             ->and($checkIn->undone_by)->toBe($admin->id)
-            ->and($checkIn->undo_reason)->toBe('Scanned by mistake')
+            ->and($checkIn->undo_reason)->toBe('Scanned By Mistake')
             ->and(app(BookingStateService::class)->entryStatus($booking->fresh(['checkIns'])))->toBe('not_checked_in');
     });
 
@@ -560,7 +616,7 @@ describe('booking contact, notes and check-in', function () {
         $admin = makeBookingAdmin();
 
         $this->actingAs($admin)
-            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned by mistake', 'note' => 'Wrong QR code'])
+            ->post(route('bookings.check-in.cancel', $booking), ['reason' => 'Scanned By Mistake', 'note' => 'Wrong QR code'])
             ->assertRedirect(route('bookings.show', $booking));
 
         expect($booking->notes()->first()->only(['user_id', 'note']))
@@ -632,7 +688,7 @@ describe('moving a booking', function () {
 
     test('the guest gets the confirmation email again when requested on a move', function () {
         $this->seed(EmailTemplateSeeder::class);
-        Mail::fake();
+        Notification::fake();
         $booking = makeBooking();
         $target = makeMoveTarget($booking);
 
@@ -640,11 +696,14 @@ describe('moving a booking', function () {
             ->post(route('bookings.move', $booking), ['departure_id' => $target->id, 'reason' => 'Weather', 'notify_guest' => true])
             ->assertRedirect(route('bookings.show', $booking));
 
-        Mail::assertSent(BookingTemplateMail::class, fn (BookingTemplateMail $mail) => $mail->hasTo($booking->contactDetail->email));
+        Notification::assertSentOnDemand(
+            BookingTemplateNotification::class,
+            fn (BookingTemplateNotification $notification, array $channels, object $notifiable): bool => ($notifiable->routes['mail'] ?? null) === $booking->contactDetail->email,
+        );
     });
 
     test('no email is sent on a move unless requested', function () {
-        Mail::fake();
+        Notification::fake();
         $booking = makeBooking();
         $target = makeMoveTarget($booking);
 
@@ -652,7 +711,7 @@ describe('moving a booking', function () {
             ->post(route('bookings.move', $booking), ['departure_id' => $target->id, 'reason' => 'Weather'])
             ->assertRedirect(route('bookings.show', $booking));
 
-        Mail::assertNothingSent();
+        Notification::assertNothingSent();
     });
 
     test('an active hold follows the booking to the new departure', function () {
@@ -732,7 +791,7 @@ describe('moving a booking', function () {
 describe('resending emails', function () {
     beforeEach(function () {
         $this->seed(EmailTemplateSeeder::class);
-        Mail::fake();
+        Notification::fake();
     });
 
     test('the first confirmation is sent to the guest and logged', function () {
@@ -742,13 +801,16 @@ describe('resending emails', function () {
             ->post(route('bookings.resend-confirmation', $booking), ['type' => 'first'])
             ->assertRedirect(route('bookings.show', $booking));
 
-        Mail::assertSent(BookingTemplateMail::class, fn (BookingTemplateMail $mail) => $mail->hasTo($booking->contactDetail->email)
-            && $mail->subjectLine === "Buchungsbestätigung {$booking->booking_reference}");
+        Notification::assertSentOnDemand(
+            BookingTemplateNotification::class,
+            fn (BookingTemplateNotification $notification, array $channels, object $notifiable): bool => ($notifiable->routes['mail'] ?? null) === $booking->contactDetail->email
+                && $notification->subjectLine === "Buchungsbestätigung {$booking->booking_reference}",
+        );
 
         $notification = $booking->notifications()->first();
-        expect($notification->status)->toBe('sent')
+        expect($notification->status)->toBe('queued')
             ->and($notification->recipient_type)->toBe('guest')
-            ->and($notification->sent_at)->not->toBeNull();
+            ->and($notification->sent_at)->toBeNull();
     });
 
     test('the second confirmation uses the meeting point template', function () {
@@ -758,7 +820,10 @@ describe('resending emails', function () {
             ->post(route('bookings.resend-confirmation', $booking), ['type' => 'second'])
             ->assertRedirect(route('bookings.show', $booking));
 
-        Mail::assertSent(BookingTemplateMail::class, fn (BookingTemplateMail $mail) => str_starts_with($mail->subjectLine, 'Treffpunkt für'));
+        Notification::assertSentOnDemand(
+            BookingTemplateNotification::class,
+            fn (BookingTemplateNotification $notification): bool => str_starts_with($notification->subjectLine, 'Treffpunkt für'),
+        );
     });
 
     test('the operator email goes to the provider', function () {
@@ -769,7 +834,10 @@ describe('resending emails', function () {
             ->post(route('bookings.resend-operator', $booking))
             ->assertRedirect(route('bookings.show', $booking));
 
-        Mail::assertSent(BookingTemplateMail::class, fn (BookingTemplateMail $mail) => $mail->hasTo($provider->email));
+        Notification::assertSentOnDemand(
+            BookingTemplateNotification::class,
+            fn (BookingTemplateNotification $notification, array $channels, object $notifiable): bool => ($notifiable->routes['mail'] ?? null) === $provider->email,
+        );
         expect($booking->notifications()->first()->provider_id)->toBe($provider->id);
     });
 
@@ -794,7 +862,7 @@ describe('resending emails', function () {
             ->post(route('bookings.resend-confirmation', makeBooking(['booking_status' => 'pending_payment'])), ['type' => 'first'])
             ->assertStatus(422);
 
-        Mail::assertNothingSent();
+        Notification::assertNothingSent();
     });
 
     test('a missing template reports an error instead of sending', function () {
@@ -805,7 +873,7 @@ describe('resending emails', function () {
             ->post(route('bookings.resend-confirmation', $booking), ['type' => 'first'])
             ->assertRedirect(route('bookings.show', $booking));
 
-        Mail::assertNothingSent();
+        Notification::assertNothingSent();
         expect($booking->notifications()->count())->toBe(0);
     });
 });
@@ -813,7 +881,7 @@ describe('resending emails', function () {
 describe('cancelling a booking', function () {
     beforeEach(function () {
         $this->seed(EmailTemplateSeeder::class);
-        Mail::fake();
+        Notification::fake();
     });
 
     test('cancelling within the free period records the cancellation and a pending refund', function () {
@@ -851,8 +919,11 @@ describe('cancelling a booking', function () {
             ->and((float) $refund->amount)->toBe(20.0)
             ->and($refund->initiated_by)->toBe($admin->id);
 
-        Mail::assertSent(BookingTemplateMail::class, fn (BookingTemplateMail $mail) => $mail->hasTo($booking->contactDetail->email)
-            && str_starts_with($mail->subjectLine, 'Stornierung'));
+        Notification::assertSentOnDemand(
+            BookingTemplateNotification::class,
+            fn (BookingTemplateNotification $notification, array $channels, object $notifiable): bool => ($notifiable->routes['mail'] ?? null) === $booking->contactDetail->email
+                && str_starts_with($notification->subjectLine, 'Stornierung'),
+        );
     });
 
     test('cancelling after the free period does not refund a guest cancellation', function () {

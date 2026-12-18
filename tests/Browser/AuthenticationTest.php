@@ -7,7 +7,7 @@ it('renders the login page', function (): void {
 
     $page->assertSee('Log in to your account')
         ->assertSee('Enter your email and password below to log in')
-        ->assertSee('Or continue with email')
+        ->assertSee('Or Continue With Email')
         ->assertNoJavaScriptErrors();
 });
 

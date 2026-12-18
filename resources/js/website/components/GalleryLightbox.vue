@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { GalleryItem } from '@/website/data/home';
+import { useTranslations } from '@/composables/useTranslations';
+import type { WebsiteGalleryItem } from '@/types/website';
 
 const props = defineProps<{
-    items: GalleryItem[];
+    items: WebsiteGalleryItem[];
     index: number;
 }>();
+
+const { t } = useTranslations();
 
 const emit = defineEmits<{
     close: [];
@@ -98,7 +101,7 @@ onBeforeUnmount(() => {
             class="gallery-lightbox"
             role="dialog"
             aria-modal="true"
-            aria-label="Gallery image viewer"
+            :aria-label="t('Gallery image viewer')"
             tabindex="-1"
             ref="dialogRef"
             @click.self="close"
@@ -106,7 +109,7 @@ onBeforeUnmount(() => {
             <button
                 type="button"
                 class="gallery-lightbox__close"
-                aria-label="Close gallery"
+                :aria-label="t('Close gallery')"
                 @click="close"
             >
                 <i class="icon-close" aria-hidden="true"></i>
@@ -116,7 +119,7 @@ onBeforeUnmount(() => {
                 v-if="canPrev"
                 type="button"
                 class="gallery-lightbox__nav gallery-lightbox__nav--prev"
-                aria-label="Previous image"
+                :aria-label="t('Previous image')"
                 @click="go(-1)"
             >
                 <i class="icon-chevron-left" aria-hidden="true"></i>
@@ -135,11 +138,11 @@ onBeforeUnmount(() => {
                     >
                         <img
                             :src="current.src"
-                            :alt="current.alt"
+                            :alt="t(current.alt)"
                             class="gallery-lightbox__image"
                         />
                         <figcaption class="gallery-lightbox__caption">
-                            <span>{{ current.caption }}</span>
+                            <span>{{ t(current.caption) }}</span>
                             <span class="gallery-lightbox__counter">{{
                                 counter
                             }}</span>
@@ -152,7 +155,7 @@ onBeforeUnmount(() => {
                 v-if="canNext"
                 type="button"
                 class="gallery-lightbox__nav gallery-lightbox__nav--next"
-                aria-label="Next image"
+                :aria-label="t('Next image')"
                 @click="go(1)"
             >
                 <i class="icon-chevron-right" aria-hidden="true"></i>

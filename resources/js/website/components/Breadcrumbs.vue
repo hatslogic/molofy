@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { useTranslations } from '@/composables/useTranslations';
+
+const { t } = useTranslations();
 
 export type BreadcrumbItem = {
     label: string;
@@ -12,10 +15,12 @@ defineProps<{
 </script>
 
 <template>
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <nav class="breadcrumbs" :aria-label="t('Breadcrumb')">
         <ol>
             <li v-for="(item, index) in items" :key="`${item.label}-${index}`">
-                <Link v-if="item.href" :href="item.href">{{ item.label }}</Link>
+                <Link v-if="item.href" :href="item.href">{{
+                    t(item.label)
+                }}</Link>
                 <span v-else aria-current="page">{{ item.label }}</span>
             </li>
         </ol>

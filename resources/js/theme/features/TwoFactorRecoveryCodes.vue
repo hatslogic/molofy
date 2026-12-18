@@ -21,7 +21,7 @@ onMounted(async () => {
 <template>
     <BCard no-body class="rounded-4 mt-4">
         <BCardHeader class="border-0">
-            <h4 class="card-title mb-1">{{ t('Recovery codes') }}</h4>
+            <h4 class="card-title mb-1">{{ t('Recovery Codes') }}</h4>
             <p class="text-muted mb-0 fs-sm">
                 {{ t('Store these in a secure place. Each code works once.') }}
             </p>
@@ -31,8 +31,8 @@ onMounted(async () => {
                 <Icon :icon="visible ? 'eye-off-line' : 'eye-line'" class="me-1" />
                 {{
                     visible
-                        ? t('Hide recovery codes')
-                        : t('View recovery codes')
+                        ? t('Hide Recovery Codes')
+                        : t('View Recovery Codes')
                 }}
             </BButton>
 
@@ -66,7 +66,7 @@ onMounted(async () => {
                         variant="secondary"
                         :disabled="processing"
                     >
-                        {{ t('Regenerate codes') }}
+                        {{ t('Regenerate Codes') }}
                     </BButton>
                 </Form>
             </div>

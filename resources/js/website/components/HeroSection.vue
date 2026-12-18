@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { index as boatsIndex } from '@/routes/boats';
 import { toISODate } from '@/website/utils/availability';
+
+const { t } = useTranslations();
 
 const date = ref(toISODate(new Date()));
 const guests = ref(2);
@@ -15,7 +18,7 @@ function submitSearch(): void {
     error.value = '';
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) {
-        error.value = 'Please choose a date.';
+        error.value = t('Please choose a date.');
 
         return;
     }
@@ -38,7 +41,7 @@ function submitSearch(): void {
         <div class="hero__media">
             <img
                 src="/images/website/hero.jpg"
-                alt="Aerial view of boats anchored in clear emerald water"
+                :alt="t('Aerial view of boats anchored in clear emerald water')"
                 width="2200"
                 height="1238"
                 fetchpriority="high"
@@ -50,31 +53,35 @@ function submitSearch(): void {
             <div class="hero__card">
                 <span class="eyebrow-pill">
                     <span class="dot" aria-hidden="true"></span>
-                    Boat tours with heart
+                    {{ t('Boat tours with heart') }}
                 </span>
-                <h1 class="hero__title" id="heroTitle">
-                    Find your <em>experience</em> on the water
-                </h1>
+                <h1
+                    class="hero__title"
+                    id="heroTitle"
+                    v-html="t('Find your <em>experience</em> on the water')"
+                ></h1>
                 <p class="hero__text">
-                    Boat experiences in the La Maddalena Archipelago – the
-                    Caribbean of Europe. Handpicked trips and transparent
-                    prices.
+                    {{
+                        t(
+                            'Boat experiences in the La Maddalena Archipelago – the Caribbean of Europe. Handpicked trips and transparent prices.',
+                        )
+                    }}
                 </p>
 
                 <form
                     class="search-form"
-                    aria-label="Search boat experiences"
+                    :aria-label="t('Search boat experiences')"
                     @submit.prevent="submitSearch"
                 >
                     <div class="search-field search-field--date">
-                        <label for="searchDate">When</label>
+                        <label for="searchDate">{{ t('When') }}</label>
                         <div class="search-field__control">
                             <input
                                 id="searchDate"
                                 v-model="date"
                                 type="text"
                                 name="date"
-                                placeholder="Select a date"
+                                :placeholder="t('Select a date')"
                                 data-provider="flatpickr"
                                 data-date-format="j M Y"
                                 autocomplete="off"
@@ -87,7 +94,7 @@ function submitSearch(): void {
                         </div>
                     </div>
                     <div class="search-field">
-                        <label for="searchGuests">Guests</label>
+                        <label for="searchGuests">{{ t('Guests') }}</label>
                         <input
                             id="searchGuests"
                             v-model.number="guests"
@@ -103,7 +110,7 @@ function submitSearch(): void {
                     </p>
                     <button class="btn btn-gold search-submit" type="submit">
                         <i class="icon-search" aria-hidden="true"></i>
-                        Find an experience
+                        {{ t('Find an Experience') }}
                     </button>
                 </form>
             </div>
@@ -112,7 +119,7 @@ function submitSearch(): void {
         <a
             class="hero__scroll"
             href="#about"
-            aria-label="Scroll to About MOLOFY"
+            :aria-label="t('Scroll to About MOLOFY')"
         >
             <span></span>
         </a>

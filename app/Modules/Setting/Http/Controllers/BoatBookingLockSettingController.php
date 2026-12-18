@@ -37,12 +37,7 @@ class BoatBookingLockSettingController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $this->platformSettingService->saveBookingLock(
-            (int) $request->validated('lock_days_before'),
-            (string) $request->validated('lock_time'),
-            (string) $request->validated('timezone'),
-            $user,
-        );
+        $this->platformSettingService->saveBookingLock($request->lockData(), $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Booking lock settings saved.')]);
 

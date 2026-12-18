@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import type { WebsiteExperienceDetail } from '@/types';
 import {
     calcPrice,
@@ -9,6 +10,8 @@ import {
     guestText,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
+
+const { t } = useTranslations();
 
 const props = withDefaults(
     defineProps<{
@@ -34,7 +37,7 @@ const price = computed(() =>
 );
 
 const dateLabel = computed(
-    () => formatBookingDate(props.draft.date) || 'Choose a date',
+    () => formatBookingDate(props.draft.date) || t('Choose a Date'),
 );
 
 const coverImage = computed(() => props.boat.gallery[0] ?? '');
@@ -52,22 +55,24 @@ const coverImage = computed(() => props.boat.gallery[0] ?? '');
 
             <dl class="sum-list">
                 <div class="sum-row">
-                    <dt>Date</dt>
+                    <dt>{{ t('Date') }}</dt>
                     <dd>
                         <span v-if="draft.date">{{ dateLabel }}</span>
-                        <span v-else class="muted">Choose a date</span>
+                        <span v-else class="muted">{{
+                            t('Choose a Date')
+                        }}</span>
                     </dd>
                 </div>
                 <div class="sum-row">
-                    <dt>Guests</dt>
+                    <dt>{{ t('Guests') }}</dt>
                     <dd>{{ guestText(draft, boat) }}</dd>
                 </div>
                 <div class="sum-row">
-                    <dt>Time</dt>
+                    <dt>{{ t('Time') }}</dt>
                     <dd>{{ boat.time }}</dd>
                 </div>
                 <div class="sum-row">
-                    <dt>Departure</dt>
+                    <dt>{{ t('Departure') }}</dt>
                     <dd>{{ boat.location }}</dd>
                 </div>
             </dl>
@@ -88,32 +93,41 @@ const coverImage = computed(() => props.boat.gallery[0] ?? '');
 
             <dl class="sum-totals">
                 <div class="sum-row sum-row--total">
-                    <dt>Total price</dt>
+                    <dt>{{ t('Total Price') }}</dt>
                     <dd>{{ formatMoney(price.total) }}</dd>
                 </div>
                 <div class="sum-row">
-                    <dt>Online deposit ({{ price.depositLabel }})</dt>
+                    <dt>
+                        {{
+                            t('Online Deposit ({label})', {
+                                label: price.depositLabel,
+                            })
+                        }}
+                    </dt>
                     <dd>{{ formatMoney(price.deposit) }}</dd>
                 </div>
                 <div class="sum-row">
-                    <dt>Pay on board (cash or card)</dt>
+                    <dt>{{ t('Pay on Board (Cash or Card)') }}</dt>
                     <dd>{{ formatMoney(price.onBoard) }}</dd>
                 </div>
             </dl>
 
             <div class="sum-today">
-                <span>Due today</span>
+                <span>{{ t('Due Today') }}</span>
                 <strong>{{ formatMoney(price.deposit) }}</strong>
             </div>
 
             <p class="sum-note">
-                Prices may change month to month. The final price is shown when
-                you book. All prices are final — there are no extra charges.
+                {{
+                    t(
+                        'Prices may change month to month. The final price is shown when you book. All prices are final — there are no extra charges.',
+                    )
+                }}
             </p>
 
             <Link v-if="editHref" :href="editHref" class="link-btn sum-edit">
                 <i class="icon-edit" aria-hidden="true"></i>
-                Edit booking
+                {{ t('Edit Booking') }}
             </Link>
 
             <slot />

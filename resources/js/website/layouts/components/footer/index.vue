@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 import { show as boatShow } from '@/routes/boats';
 import type { WebsiteFooterExperience } from '@/types';
@@ -14,6 +15,7 @@ import {
 } from '@/website/data/footer';
 
 const page = usePage();
+const { t } = useTranslations();
 const isHome = computed(() => page.url.split(/[?#]/)[0] === home.url());
 
 const footerExperiences = computed((): WebsiteFooterExperience[] => {
@@ -42,7 +44,11 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
     <footer class="site-footer">
         <div class="container footer-grid">
             <div class="footer-brand">
-                <Link :href="home()" class="brand" aria-label="Molofy – Home">
+                <Link
+                    :href="home()"
+                    class="brand"
+                    :aria-label="t('Molofy – Home')"
+                >
                     <img
                         class="brand-logo"
                         src="/images/logo.png"
@@ -52,14 +58,14 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
                         decoding="async"
                     />
                 </Link>
-                <p>{{ footerBlurb }}</p>
-                <ul class="social" aria-label="Social media">
+                <p>{{ t(footerBlurb) }}</p>
+                <ul class="social" :aria-label="t('Social Media')">
                     <li v-for="item in footerSocial" :key="item.href">
                         <a
                             :href="item.href"
                             target="_blank"
                             rel="noopener noreferrer"
-                            :aria-label="item.label"
+                            :aria-label="t(item.label)"
                         >
                             <i
                                 :class="`icon-${item.icon}`"
@@ -71,23 +77,23 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
             </div>
 
             <div class="footer-col">
-                <h3>Explore</h3>
+                <h3>{{ t('Explore') }}</h3>
                 <ul>
                     <li v-for="item in websiteMenu" :key="item.href">
                         <Link
                             :href="item.href"
                             @click="handleExploreClick(item.href, $event)"
-                            >{{ item.label }}</Link
+                            >{{ t(item.label) }}</Link
                         >
                     </li>
                     <li>
-                        <Link :href="bookingHref">Book now</Link>
+                        <Link :href="bookingHref">{{ t('Book Now') }}</Link>
                     </li>
                 </ul>
             </div>
 
             <div class="footer-col">
-                <h3>Experiences</h3>
+                <h3>{{ t('Experiences') }}</h3>
                 <ul>
                     <li
                         v-for="experience in footerExperiences"
@@ -101,7 +107,7 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
             </div>
 
             <div class="footer-col footer-contact">
-                <h3>Contact</h3>
+                <h3>{{ t('Contact') }}</h3>
                 <ul>
                     <li v-for="item in footerContact" :key="item.href">
                         <i :class="`icon-${item.icon}`" aria-hidden="true"></i>

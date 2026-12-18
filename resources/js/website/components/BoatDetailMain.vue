@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import type { WebsiteExperienceDetail } from '@/types';
 import { depositLabel } from '@/website/utils/bookingPrice';
 
-defineProps<{
+const props = defineProps<{
     boat: WebsiteExperienceDetail;
 }>();
 
+const { t } = useTranslations();
+
 const descriptionOpen = ref(false);
+
+const depositNote = computed(() =>
+    t(
+        'Pay a {deposit} deposit online to secure your booking, and settle the remainder with the provider before boarding. Prices are seasonal and may change from month to month – the final price is shown at booking, with no extras.',
+        { deposit: depositLabel(props.boat.deposit) },
+    ),
+);
 
 function toggleDescription(): void {
     descriptionOpen.value = !descriptionOpen.value;
@@ -29,16 +39,17 @@ function toggleDescription(): void {
             <li>
                 <i class="icon-tag" aria-hidden="true"></i>
                 <div class="detail-facts__text">
-                    <span>Price</span>
+                    <span>{{ t('Price') }}</span>
                     <strong
-                        >{{ boat.priceAdult }} <small>/ person</small></strong
+                        >{{ boat.priceAdult }}
+                        <small>{{ t('/ Person') }}</small></strong
                     >
                 </div>
             </li>
             <li>
                 <i class="icon-clock" aria-hidden="true"></i>
                 <div class="detail-facts__text">
-                    <span>Time</span>
+                    <span>{{ t('Time') }}</span>
                     <strong
                         >{{ boat.time }}
                         <small>{{ boat.duration }}</small></strong
@@ -48,14 +59,16 @@ function toggleDescription(): void {
             <li>
                 <i class="icon-users" aria-hidden="true"></i>
                 <div class="detail-facts__text">
-                    <span>Max. guests</span>
-                    <strong>{{ boat.capacity }} people</strong>
+                    <span>{{ t('Max. Guests') }}</span>
+                    <strong>{{
+                        t('{count} People', { count: boat.capacity })
+                    }}</strong>
                 </div>
             </li>
             <li>
                 <i class="icon-globe" aria-hidden="true"></i>
                 <div class="detail-facts__text">
-                    <span>Languages</span>
+                    <span>{{ t('Languages') }}</span>
                     <strong>{{ boat.languages.join(' · ') }}</strong>
                 </div>
             </li>
@@ -79,13 +92,13 @@ function toggleDescription(): void {
                 aria-controls="readMore"
                 @click="toggleDescription"
             >
-                {{ descriptionOpen ? 'Show less' : 'Read more' }}
+                {{ descriptionOpen ? t('Show Less') : t('Read More') }}
                 <i class="icon-chevron-down" aria-hidden="true"></i>
             </button>
         </section>
 
         <section v-if="boat.itinerary?.length" class="detail-section">
-            <h2>Itinerary / stops</h2>
+            <h2>{{ t('Itinerary / Stops') }}</h2>
             <ol class="itinerary">
                 <li v-for="stop in boat.itinerary" :key="stop">{{ stop }}</li>
             </ol>
@@ -94,7 +107,7 @@ function toggleDescription(): void {
         <section class="detail-section">
             <div class="checklists">
                 <div>
-                    <h2>What’s included</h2>
+                    <h2>{{ t('What’s Included') }}</h2>
                     <ul class="checklist">
                         <li v-for="item in boat.included" :key="item">
                             <i class="icon-check" aria-hidden="true"></i>
@@ -103,7 +116,7 @@ function toggleDescription(): void {
                     </ul>
                 </div>
                 <div v-if="boat.bring?.length">
-                    <h2>What to bring</h2>
+                    <h2>{{ t('What to Bring') }}</h2>
                     <ul class="checklist checklist--muted">
                         <li v-for="item in boat.bring" :key="item">
                             <i class="icon-check" aria-hidden="true"></i>
@@ -115,25 +128,29 @@ function toggleDescription(): void {
         </section>
 
         <section class="detail-section">
-            <h2>Key facts</h2>
+            <h2>{{ t('Key Facts') }}</h2>
             <dl class="specs">
                 <div
                     v-for="(value, label) in boat.specs"
                     :key="label"
                     class="spec"
                 >
-                    <dt>{{ label }}</dt>
+                    <dt>{{ t(label) }}</dt>
                     <dd>{{ value }}</dd>
                 </div>
                 <div class="spec">
-                    <dt>Maximum capacity</dt>
-                    <dd>Up to {{ boat.capacity }} guests</dd>
+                    <dt>{{ t('Maximum Capacity') }}</dt>
+                    <dd>
+                        {{
+                            t('Up to {count} Guests', { count: boat.capacity })
+                        }}
+                    </dd>
                 </div>
             </dl>
         </section>
 
         <section v-if="boat.amenities.length" class="detail-section">
-            <h2>Equipment &amp; amenities</h2>
+            <h2>{{ t('Equipment & Amenities') }}</h2>
             <ul class="amenities">
                 <li v-for="item in boat.amenities" :key="item.label">
                     <i :class="`icon-${item.icon}`" aria-hidden="true"></i>
@@ -143,7 +160,7 @@ function toggleDescription(): void {
         </section>
 
         <section v-if="boat.requirements?.length" class="detail-section">
-            <h2>Participation requirements</h2>
+            <h2>{{ t('Participation Requirements') }}</h2>
             <ul class="guidelines">
                 <li v-for="item in boat.requirements" :key="item">
                     <i class="icon-check-circle" aria-hidden="true"></i>
@@ -153,21 +170,21 @@ function toggleDescription(): void {
         </section>
 
         <section class="detail-section">
-            <h2>Time, duration &amp; prices</h2>
+            <h2>{{ t('Time, Duration & Prices') }}</h2>
             <div class="table-wrap">
                 <table class="options-table">
                     <thead>
                         <tr>
-                            <th scope="col">Time</th>
-                            <th scope="col">Duration</th>
+                            <th scope="col">{{ t('Time') }}</th>
+                            <th scope="col">{{ t('Duration') }}</th>
                             <th scope="col">
-                                {{ boat.adultLabel || 'Adults'
+                                {{ boat.adultLabel || t('Adults')
                                 }}<span v-if="boat.adultAgeRange">
                                     ({{ boat.adultAgeRange }})</span
                                 >
                             </th>
                             <th scope="col">
-                                {{ boat.childLabel || 'Children'
+                                {{ boat.childLabel || t('Children')
                                 }}<span v-if="boat.childAgeRange">
                                     ({{ boat.childAgeRange }})</span
                                 >
@@ -181,22 +198,24 @@ function toggleDescription(): void {
                             <td>
                                 <strong>{{ boat.priceAdult }}</strong>
                                 <span class="muted">
-                                    per
                                     {{
-                                        (
-                                            boat.adultLabel || 'adult'
-                                        ).toLowerCase()
+                                        t('per {category}', {
+                                            category: (
+                                                boat.adultLabel || t('Adult')
+                                            ).toLowerCase(),
+                                        })
                                     }}
                                 </span>
                             </td>
                             <td>
                                 {{ boat.priceChild }}
                                 <span class="muted">
-                                    per
                                     {{
-                                        (
-                                            boat.childLabel || 'child'
-                                        ).toLowerCase()
+                                        t('per {category}', {
+                                            category: (
+                                                boat.childLabel || t('Child')
+                                            ).toLowerCase(),
+                                        })
                                     }}
                                 </span>
                             </td>
@@ -206,28 +225,27 @@ function toggleDescription(): void {
             </div>
             <p class="note">
                 <i class="icon-info" aria-hidden="true"></i>
-                Pay a {{ depositLabel(boat.deposit) }} deposit online to secure
-                your booking, and settle the remainder with the provider before
-                boarding. Prices are seasonal and may change from month to month
-                – the final price is shown at booking, with no extras.
+                {{ depositNote }}
             </p>
         </section>
 
         <section class="detail-section">
-            <h2>Important information &amp; notes</h2>
+            <h2>{{ t('Important Information & Notes') }}</h2>
             <ul class="guidelines">
                 <li v-for="item in boat.guidelines" :key="item">
                     <i class="icon-check-circle" aria-hidden="true"></i>
-                    <span>{{ item }}</span>
+                    <span>{{ t(item) }}</span>
                 </li>
             </ul>
             <div class="policy">
                 <h3>
                     <i class="icon-cloud-sun" aria-hidden="true"></i>
-                    Weather &amp; cancellation
+                    {{ t('Weather & Cancellation') }}
                 </h3>
                 <ul>
-                    <li v-for="item in boat.policy" :key="item">{{ item }}</li>
+                    <li v-for="item in boat.policy" :key="item">
+                        {{ t(item) }}
+                    </li>
                 </ul>
             </div>
         </section>

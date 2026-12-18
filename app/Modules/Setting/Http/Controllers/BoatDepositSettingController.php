@@ -89,7 +89,7 @@ class BoatDepositSettingController extends Controller
         $targets = [
             [
                 'value' => 'global',
-                'label' => 'Global (all boats)',
+                'label' => 'Global (All Boats)',
                 'group' => 'Global',
             ],
         ];
