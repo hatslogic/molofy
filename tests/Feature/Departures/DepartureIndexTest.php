@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCancellation;
@@ -10,6 +11,7 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Payments\Models\BoatPayment;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -20,7 +22,10 @@ use Spatie\Activitylog\Models\Activity;
  */
 beforeEach(function () {
     app()->setLocale('en');
+    $this->seed(RoleSeeder::class);
+    $this->seed(PermissionSeeder::class);
     $this->user = User::factory()->create();
+    $this->user->givePermissionTo('Departures View');
 });
 
 /**
