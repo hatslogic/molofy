@@ -69,13 +69,15 @@ class PlatformSettingService
 
     /**
      * Save the booking lock settings.
+     *
+     * @param  array{lock_days_before: int, lock_time: string, timezone: string}  $data
      */
-    public function saveBookingLock(int $daysBefore, string $lockTime, string $timezone, User $user): void
+    public function saveBookingLock(array $data, User $user): void
     {
-        DB::transaction(function () use ($daysBefore, $lockTime, $timezone, $user): void {
-            $this->put(PlatformSetting::BOOKING_CUTOFF_DAYS_BEFORE, $daysBefore, $user);
-            $this->put(PlatformSetting::BOOKING_CUTOFF_TIME, $lockTime, $user);
-            $this->put(PlatformSetting::BOOKING_CUTOFF_TIMEZONE, $timezone, $user);
+        DB::transaction(function () use ($data, $user): void {
+            $this->put(PlatformSetting::BOOKING_CUTOFF_DAYS_BEFORE, $data['lock_days_before'], $user);
+            $this->put(PlatformSetting::BOOKING_CUTOFF_TIME, $data['lock_time'], $user);
+            $this->put(PlatformSetting::BOOKING_CUTOFF_TIMEZONE, $data['timezone'], $user);
         });
     }
 
