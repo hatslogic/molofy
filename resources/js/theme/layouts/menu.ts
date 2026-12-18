@@ -23,6 +23,7 @@ export const menuItems: MenuItemType[] = [
         label: 'Departures & Availability',
         icon: 'calendar-event-line',
         url: departuresIndex.url(),
+        permission: 'Departures View',
     },
     {
         slug: 'users',

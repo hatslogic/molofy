@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { BAccordion, BFormInput, BFormTextarea } from 'bootstrap-vue-next';
 import { computed, ref } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
@@ -15,7 +15,16 @@ import DepartureActionItem from './DepartureActionItem.vue';
 
 const props = defineProps<DepartureActionsProps>();
 
+const page = usePage();
 const { t } = useTranslations();
+
+/**
+ * Check whether the authenticated user has the given permission.
+ */
+const can = (permission: string): boolean =>
+    page.props.auth.permissions.includes(permission);
+
+const canCancelBookings = computed(() => can('Bookings Cancel'));
 
 const isAdjustOpen = ref(false);
 const isCloseOpen = ref(false);
@@ -90,7 +99,7 @@ function closeDeparture(): void {
         return;
     }
 
-    if (!props.departure.can_cancel_bookings) {
+    if (!props.departure.can_cancel_bookings || !canCancelBookings.value) {
         closeForm.cancel_bookings = false;
     }
 
@@ -129,9 +138,7 @@ function reopenDeparture(): void {
 </script>
 
 <template>
-    <div>
-        <h6 class="mb-3">{{ t('Departure actions') }}</h6>
-
+    <div v-if="can('Departures Edit')">
         <BAccordion free flush class="d-grid gap-2">
             <DepartureActionItem
                 v-model="isAdjustOpen"
@@ -280,24 +287,26 @@ function reopenDeparture(): void {
                         </span>
                     </BAlert>
 
-                    <BFormCheckbox
-                        v-model="closeForm.cancel_bookings"
-                        class="fs-sm"
-                        :disabled="!departure.can_cancel_bookings"
-                    >
-                        {{
-                            t(
-                                'Affected bookings will be cancelled and refunded upon closing of this departure.',
-                            )
-                        }}
-                    </BFormCheckbox>
-                    <p class="text-muted fs-xs mt-2 mb-0">
-                        {{
-                            t(
-                                'If you leave this disabled, you can refund individual bookings later in the booking list below.',
-                            )
-                        }}
-                    </p>
+                    <template v-if="canCancelBookings">
+                        <BFormCheckbox
+                            v-model="closeForm.cancel_bookings"
+                            class="fs-sm"
+                            :disabled="!departure.can_cancel_bookings"
+                        >
+                            {{
+                                t(
+                                    'Affected bookings will be cancelled and refunded upon closing of this departure.',
+                                )
+                            }}
+                        </BFormCheckbox>
+                        <p class="text-muted fs-xs mt-2 mb-0">
+                            {{
+                                t(
+                                    'If you leave this disabled, you can refund individual bookings later in the booking list below.',
+                                )
+                            }}
+                        </p>
+                    </template>
                 </template>
                 <p
                     v-else-if="!departure.date_reached"
