@@ -2,8 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
-import { create as bookingCreate } from '@/routes/booking';
-import { bookingDraftUrlQuery } from '@/website/utils/bookingDraftQuery';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 
 const { t } = useTranslations();
 
@@ -14,15 +13,12 @@ const props = defineProps<{
     target: HTMLElement | null;
 }>();
 
-const bookHref = computed(() =>
-    bookingCreate(
-        bookingDraftUrlQuery(props.boatSlug, {
-            date: props.date ?? null,
-            adults: 1,
-            children: 0,
-        }),
-    ),
-);
+const startData = computed(() => ({
+    boat: props.boatSlug,
+    date: props.date ?? '',
+    adults: 1,
+    children: 0,
+}));
 
 const isVisible = ref(false);
 let observer: IntersectionObserver | null = null;
@@ -61,7 +57,14 @@ onBeforeUnmount(() => {
             <strong>{{ price }}</strong>
             <span>{{ t('/ Person') }}</span>
         </p>
-        <Link :href="bookHref" class="btn-gold">{{ t('Book This Boat') }}</Link>
+        <Link
+            :href="BookingController.start.url()"
+            method="post"
+            :data="startData"
+            class="btn-gold"
+        >
+            {{ t('Book This Boat') }}
+        </Link>
     </div>
 </template>
 

@@ -6,10 +6,7 @@ import { confirmation, summary } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import { toISODate } from '@/website/utils/availability';
 import { generateBookingReference } from '@/website/utils/boardingQr';
-import {
-    bookingDraftUrlQuery,
-    draftFromProps,
-} from '@/website/utils/bookingDraftQuery';
+import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -23,19 +20,15 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
 
 const { t } = useTranslations();
 
-const boat = computed(() => props.experience ?? undefined);
 const draft = computed(() => draftFromProps(props));
 
-const boatQuery = computed(() =>
-    bookingDraftUrlQuery(boat.value?.slug, draft.value),
-);
-
-const confirmationQuery = computed(() => {
+const confirmationHref = computed(() => {
     const date = draft.value.date ?? toISODate(new Date());
-    const reference = generateBookingReference(date);
 
-    return bookingDraftUrlQuery(boat.value?.slug, draft.value, {
-        ref: reference,
+    return confirmation.url({
+        query: {
+            ref: generateBookingReference(date),
+        },
     });
 });
 </script>
@@ -54,13 +47,10 @@ const confirmationQuery = computed(() => {
         </p>
 
         <div class="d-flex gap-2 mt-3">
-            <Link :href="summary.url(boatQuery)" class="btn-outline btn-sm">
+            <Link :href="summary.url()" class="btn-outline btn-sm">
                 {{ t('Back') }}
             </Link>
-            <Link
-                :href="confirmation.url(confirmationQuery)"
-                class="btn-gold btn-sm"
-            >
+            <Link :href="confirmationHref" class="btn-gold btn-sm" >
                 {{ t('Complete Booking') }}
                 <i class="icon-arrow-right" aria-hidden="true"></i>
             </Link>

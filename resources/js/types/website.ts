@@ -12,6 +12,11 @@ export type WebsiteExperienceCard = {
     priceFrom: string;
 };
 
+export type WebsiteFooterExperience = {
+    label: string;
+    slug: string;
+};
+
 export type WebsiteBoatAmenity = {
     icon: string;
     label: string;
@@ -99,6 +104,37 @@ export type WebsiteGalleryPageProps = {
     galleryItems?: WebsiteGalleryItem[];
 };
 
+export type WebsiteBookingVisitor = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    street: string;
+    postalCity: string;
+    country: string;
+    referral: string;
+    requests: string | null;
+    newsletter: boolean;
+};
+
+export type WebsiteConfirmedBooking = {
+    reference: string;
+    status: string;
+    date: string | null;
+    adults: number;
+    children: number;
+    total: number;
+    deposit: number;
+    balance: number;
+    lines: Array<{
+        label: string;
+        detail: string;
+        amount: number;
+    }>;
+    experience: WebsiteExperienceDetail | null;
+    visitor: WebsiteBookingVisitor;
+};
+
 export type WebsiteBookingPageProps = {
     boat?: string | null;
     experience?: WebsiteExperienceDetail | null;
@@ -108,4 +144,6 @@ export type WebsiteBookingPageProps = {
     adults?: number | null;
     children?: number | null;
     reference?: string | null;
+    visitor?: WebsiteBookingVisitor | null;
+    booking?: WebsiteConfirmedBooking | null;
 };

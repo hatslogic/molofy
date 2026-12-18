@@ -253,9 +253,10 @@ class DepartureAvailabilityService
      * Remaining bookable seats for each departure id (seat limit minus booked and held).
      *
      * @param  list<int>  $departureIds
+     * @param  int|null  $exceptBookingId  Ignore this booking's active hold (wizard re-check).
      * @return array<int, int>
      */
-    public function remainingSeats(array $departureIds): array
+    public function remainingSeats(array $departureIds, ?int $exceptBookingId = null): array
     {
         if ($departureIds === []) {
             return [];
@@ -266,7 +267,7 @@ class DepartureAvailabilityService
             ->get(['id', 'seat_limit']);
 
         $booked = $this->bookedSeats($departureIds);
-        $held = $this->heldSeats($departureIds);
+        $held = $this->heldSeats($departureIds, $exceptBookingId);
 
         $remaining = [];
 
@@ -383,14 +384,19 @@ class DepartureAvailabilityService
      * Sum the seats reserved by unexpired active holds per departure.
      *
      * @param  list<int>  $departureIds
+     * @param  int|null  $exceptBookingId  Booking whose active hold should not count.
      * @return array<int, int|string> Held seats keyed by departure id.
      */
-    private function heldSeats(array $departureIds): array
+    private function heldSeats(array $departureIds, ?int $exceptBookingId = null): array
     {
         return BoatBookingHold::query()
             ->whereIn('departure_id', $departureIds)
             ->where('status', 'active')
             ->where('expires_at', '>', now())
+            ->when(
+                $exceptBookingId !== null,
+                fn ($query) => $query->where('booking_id', '!=', $exceptBookingId),
+            )
             ->groupBy('departure_id')
             ->selectRaw('departure_id, SUM(seat_count) as seats')
             ->pluck('seats', 'departure_id')

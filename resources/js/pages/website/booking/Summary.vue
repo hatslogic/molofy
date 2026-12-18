@@ -1,28 +1,19 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { privacy, terms } from '@/routes/legal';
-import {
-    confirmation as bookingConfirmation,
-    create as bookingCreate,
-    visitorInformation,
-} from '@/routes/booking';
+import { create as bookingCreate, visitorInformation } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
-import { demoVisitor } from '@/website/data/booking';
-import { toISODate } from '@/website/utils/availability';
-import { generateBookingReference } from '@/website/utils/boardingQr';
 import {
     calcPrice,
     formatBookingDate,
     formatMoney,
     guestText,
 } from '@/website/utils/bookingPrice';
-import {
-    bookingDraftUrlQuery,
-    draftFromProps,
-} from '@/website/utils/bookingDraftQuery';
+import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
 const { t } = useTranslations();
 
@@ -34,15 +25,12 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     date: null,
     adults: null,
     children: null,
+    visitor: null,
 });
 
 const boat = computed(() => props.experience ?? undefined);
-
 const draft = computed(() => draftFromProps(props));
-
-const boatQuery = computed(() =>
-    bookingDraftUrlQuery(boat.value?.slug, draft.value),
-);
+const visitor = computed(() => props.visitor ?? null);
 
 const price = computed(() => {
     if (!boat.value) {
@@ -58,16 +46,54 @@ const price = computed(() => {
     );
 });
 
-const confirmationHref = computed(() => {
-    const date = draft.value.date ?? toISODate(new Date());
-    const reference = generateBookingReference(date);
-
-    return bookingConfirmation.url(
-        bookingDraftUrlQuery(boat.value?.slug, draft.value, { ref: reference }),
-    );
+const form = useForm({
+    boat: props.boat ?? '',
+    date: draft.value.date ?? '',
+    adults: draft.value.adults,
+    children: draft.value.children,
+    // Present so server/client "visitor" validation errors are typed.
+    visitor: '',
 });
 
-const visitor = demoVisitor;
+const confirmError = computed(
+    () =>
+        form.errors.date ||
+        form.errors.visitor ||
+        form.errors.boat ||
+        form.errors.adults ||
+        form.errors.children ||
+        null,
+);
+
+/**
+ * Confirm the pending booking from the summary step.
+ */
+const confirmBooking = (): void => {
+    if (!visitor.value) {
+        form.setError(
+            'visitor',
+            'Please enter your contact details before confirming.',
+        );
+        return;
+    }
+
+    if (!props.boat || !draft.value.date) {
+        form.setError(
+            'boat',
+            'Please choose a boat and date before confirming.',
+        );
+        return;
+    }
+
+    form.boat = props.boat;
+    form.date = draft.value.date;
+    form.adults = draft.value.adults;
+    form.children = draft.value.children;
+
+    form.post(BookingController.store.url(), {
+        preserveScroll: true,
+    });
+};
 </script>
 
 <template>
@@ -76,10 +102,10 @@ const visitor = demoVisitor;
 
         <BookingFlowHero
             :title="t('Final Preview')"
-            :back-href="visitorInformation.url(boatQuery)"
+            :back-href="visitorInformation.url()"
             :back-label="t('Back to Your Details')"
             :current-step="3"
-            :boat-slug="boat?.slug"
+            :boat-slug="boat?.slug ?? props.boat"
         />
 
         <div class="container">
@@ -158,10 +184,7 @@ const visitor = demoVisitor;
                                 <i class="icon-calendar" aria-hidden="true"></i>
                                 {{ t('Booking Details') }}
                             </h3>
-                            <Link
-                                :href="bookingCreate.url(boatQuery)"
-                                class="link-btn"
-                            >
+                            <Link :href="bookingCreate.url()" class="link-btn">
                                 <i class="icon-edit" aria-hidden="true"></i>
                                 {{ t('Edit') }}
                             </Link>
@@ -212,14 +235,14 @@ const visitor = demoVisitor;
                                 {{ t('Guest Details') }}
                             </h3>
                             <Link
-                                :href="visitorInformation.url(boatQuery)"
+                                :href="visitorInformation.url()"
                                 class="link-btn"
                             >
                                 <i class="icon-edit" aria-hidden="true"></i>
                                 {{ t('Edit') }}
                             </Link>
                         </header>
-                        <dl class="info-list">
+                        <dl v-if="visitor" class="info-list">
                             <div class="info-row">
                                 <dt>{{ t('Name') }}</dt>
                                 <dd>
@@ -271,6 +294,18 @@ const visitor = demoVisitor;
                                 </dd>
                             </div>
                         </dl>
+                        <div v-else class="guest-missing">
+                            <p>
+                                Your contact details are missing. Please add
+                                them before confirming.
+                            </p>
+                            <Link
+                                :href="visitorInformation.url()"
+                                class="btn-gold btn-sm"
+                            >
+                                Add your details
+                            </Link>
+                        </div>
                     </section>
 
                     <section class="flow-card review-card">
@@ -359,12 +394,17 @@ const visitor = demoVisitor;
                                     formatMoney(price.deposit)
                                 }}</strong>
                             </div>
-                            <Link
-                                :href="confirmationHref"
+                            <button
+                                type="button"
                                 class="btn-gold btn-block btn-lg"
+                                :disabled="form.processing || !visitor"
+                                @click="confirmBooking"
                             >
                                 {{ t('Confirm Booking') }}
-                            </Link>
+                            </button>
+                            <p v-if="confirmError" class="legal field-error">
+                                {{ confirmError }}
+                            </p>
                             <p class="legal">
                                 {{ t('By booking you accept our') }}
                                 <Link :href="terms()" class="link-btn">{{
@@ -404,5 +444,18 @@ const visitor = demoVisitor;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+}
+
+.field-error {
+    color: #b42318;
+}
+
+.guest-missing {
+    padding: 8px 0 4px;
+
+    p {
+        margin: 0 0 14px;
+        color: $muted;
+    }
 }
 </style>

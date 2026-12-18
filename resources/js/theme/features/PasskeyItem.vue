@@ -43,7 +43,7 @@ const handleDelete = () => {
                     <template v-if="passkey.last_used_at_diff">
                         ·
                         {{
-                            t('Last used :time', {
+                            t('Last Used :time', {
                                 time: passkey.last_used_at_diff,
                             })
                         }}
@@ -62,7 +62,7 @@ const handleDelete = () => {
 
         <BModal
             v-model="showModal"
-            title="Remove passkey"
+            title="Remove Passkey"
             ok-only
             teleport-disabled
         >
@@ -83,7 +83,7 @@ const handleDelete = () => {
                     :disabled="isDeleting"
                     @click="handleDelete"
                 >
-                    {{ isDeleting ? t('Removing...') : t('Remove passkey') }}
+                    {{ isDeleting ? t('Removing...') : t('Remove Passkey') }}
                 </BButton>
             </template>
         </BModal>

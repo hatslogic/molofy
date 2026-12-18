@@ -2,11 +2,11 @@
 
 namespace App\Modules\Booking\Services;
 
-use App\Modules\Booking\Mail\BookingTemplateMail;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatEmailNotification;
+use App\Modules\Booking\Notifications\BookingTemplateNotification;
 use App\Modules\Core\Models\EmailTemplate;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -91,14 +91,15 @@ class BookingNotificationService
             'locale' => $template->locale,
             'deduplication_key' => "admin-resend:{$templateCode}:{$booking->id}:".Str::uuid(),
             'scheduled_at' => now(),
-            'status' => 'sending',
+            'status' => 'queued',
             'attempt_count' => 1,
         ]);
 
         try {
-            Mail::to($email)->send(new BookingTemplateMail(
+            Notification::route('mail', $email)->notify(new BookingTemplateNotification(
                 $this->render($template->subject, $booking),
                 $this->render($template->body, $booking),
+                $notification->id,
             ));
         } catch (Throwable $exception) {
             report($exception);
@@ -106,8 +107,6 @@ class BookingNotificationService
 
             return false;
         }
-
-        $notification->update(['status' => 'sent', 'sent_at' => now()]);
 
         return true;
     }

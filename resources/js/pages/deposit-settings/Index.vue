@@ -45,7 +45,7 @@ const ruleOptions = computed(() => [
     },
     {
         value: 'fixed_per_seat',
-        label: t('Fixed amount per seat'),
+        label: t('Fixed Amount Per Seat'),
         description: t('Flat deposit charged per booked seat.'),
     },
 ]);
@@ -155,7 +155,7 @@ function submit(): void {
 
                 <div class="mb-2">
                     <label class="form-label">
-                        {{ t('Deposit calculation type') }}
+                        {{ t('Deposit Calculation Type') }}
                     </label>
                     <div class="row g-3">
                         <div
@@ -197,7 +197,7 @@ function submit(): void {
 
                 <div class="mb-2">
                     <label for="deposit-value" class="form-label">
-                        {{ t('Deposit value') }}
+                        {{ t('Deposit Value') }}
                     </label>
                     <div class="input-group">
                         <BFormInput
@@ -245,7 +245,7 @@ function submit(): void {
                     class="w-100 btn-deposit-save"
                     :disabled="form.processing"
                 >
-                    {{ t('Save settings') }}
+                    {{ t('Save Settings') }}
                 </BButton>
 
                 <LastUpdated :setting="settingsByTarget[form.target]" />

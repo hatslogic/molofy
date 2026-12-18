@@ -18,7 +18,7 @@ const stats = computed<StatItem[]>(() => [
         bgClass: 'text-bg-primary',
         change: t('Active'),
         changeType: 'up',
-        note: t('Current device'),
+        note: t('Current Device'),
     },
     {
         title: t('Security'),
@@ -27,7 +27,7 @@ const stats = computed<StatItem[]>(() => [
         bgClass: 'text-bg-success',
         change: t('Review'),
         changeType: 'up',
-        note: t('In account settings'),
+        note: t('In Account Settings'),
     },
     {
         title: t('Profile'),

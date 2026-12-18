@@ -43,7 +43,7 @@ const backUrl = computed(() =>
 <template>
     <div class="departures-page">
         <PageBreadcrumb
-            :title="t('Departure details')"
+            :title="t('Departure Details')"
             :subtitle="subtitle"
             :parent="t('Departures & Availability')"
             :parent-url="departuresIndex.url()"
@@ -55,13 +55,13 @@ const backUrl = computed(() =>
             >
                 <div>
                     <h5 class="card-title departure-title mb-1">
-                        {{ t('Departure details') }}
+                        {{ t('Departure Details') }}
                     </h5>
                     <p class="text-muted fs-sm mb-0">{{ subtitle }}</p>
                 </div>
 
                 <Link :href="backUrl" class="btn btn-light flex-shrink-0">
-                    {{ t('Back to list') }}
+                    {{ t('Back To List') }}
                 </Link>
             </BCardHeader>
 

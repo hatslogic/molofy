@@ -84,7 +84,7 @@ const submit = (): void => {
 <template>
     <BModal v-model="open" size="lg" scrollable>
         <template #title>
-            <div class="fw-semibold">{{ t('Edit boat experiences') }}</div>
+            <div class="fw-semibold">{{ t('Edit Boat Experiences') }}</div>
             <div v-if="provider && boat" class="text-muted fs-base fw-normal">
                 {{ provider.company_name }} · {{ boat.name }}
             </div>
@@ -152,7 +152,7 @@ const submit = (): void => {
                         <label
                             class="form-label text-muted"
                             :for="`online_${experience.id}`"
-                            >{{ t('Online space limit') }}</label
+                            >{{ t('Online Space Limit') }}</label
                         >
                         <BFormInput
                             :id="`online_${experience.id}`"
@@ -177,7 +177,7 @@ const submit = (): void => {
                 form="boat-edit-form"
                 :disabled="form.processing"
             >
-                {{ t('Save experience settings') }}
+                {{ t('Save Experience Settings') }}
             </BButton>
         </template>
     </BModal>

@@ -1,41 +1,5 @@
 import type { BookingDraft } from '@/website/utils/bookingPrice';
 
-export type BookingDraftQuery = {
-    boat?: string;
-    date?: string;
-    adults?: number;
-    children?: number;
-    ref?: string;
-};
-
-/**
- * Build Wayfinder query options that carry boat slug and booking draft fields.
- */
-export function bookingDraftUrlQuery(
-    boatSlug: string | null | undefined,
-    draft: BookingDraft,
-    extra: { ref?: string } = {},
-): { query: BookingDraftQuery } | undefined {
-    if (!boatSlug) {
-        return undefined;
-    }
-
-    const query: BookingDraftQuery = { boat: boatSlug };
-
-    if (draft.date) {
-        query.date = draft.date;
-    }
-
-    query.adults = Math.max(1, draft.adults);
-    query.children = Math.max(0, draft.children);
-
-    if (extra.ref) {
-        query.ref = extra.ref;
-    }
-
-    return { query };
-}
-
 /**
  * Normalize draft values coming from Inertia props.
  */

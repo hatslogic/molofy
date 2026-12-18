@@ -19,6 +19,7 @@ export function useUserFilters(defaultSort: DefaultSort) {
     const perPage = ref(10);
     const sortBy = ref(defaultSort.sortBy);
     const sortOrder = ref(defaultSort.sortOrder);
+    const loading = ref(false);
 
     let cancelFetch: (() => void) | undefined;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -28,6 +29,7 @@ export function useUserFilters(defaultSort: DefaultSort) {
      */
     const fetchUsers = (page = 1): void => {
         cancelFetch?.();
+        loading.value = true;
 
         // Send only the filters that have a value.
         const data: Record<string, string | number> = Object.fromEntries(
@@ -49,6 +51,9 @@ export function useUserFilters(defaultSort: DefaultSort) {
             replace: true,
             onCancelToken: ({ cancel }) => {
                 cancelFetch = cancel;
+            },
+            onFinish: () => {
+                loading.value = false;
             },
         });
     };
@@ -90,8 +95,8 @@ export function useUserFilters(defaultSort: DefaultSort) {
      */
     const destroyUser = async (user: UserListItem): Promise<void> => {
         const confirmed = await confirmDelete(
-            t('Are you sure you want to delete this user?'),
-            t('Delete user'),
+            t('Are You Sure You Want To Delete This User?'),
+            t('Delete User'),
         );
 
         if (!confirmed) {
@@ -107,6 +112,7 @@ export function useUserFilters(defaultSort: DefaultSort) {
     return {
         filters,
         perPage,
+        loading,
         onSort,
         onPageChange,
         destroyUser,

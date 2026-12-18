@@ -16,10 +16,10 @@ const { formatMoney, formatDate } = useBookingFormat();
 const departureOptions = computed(() => props.booking.move_options);
 
 const reasons = computed(() => [
-    { value: 'guest_request', label: t('Guest request') },
-    { value: 'weather', label: t('Weather conditions') },
-    { value: 'operator_request', label: t('Operator request') },
-    { value: 'operational', label: t('Operational reasons') },
+    { value: 'guest_request', label: t('Guest Request') },
+    { value: 'weather', label: t('Weather Conditions') },
+    { value: 'operator_request', label: t('Operator Request') },
+    { value: 'operational', label: t('Operational Reasons') },
     { value: 'other', label: t('Other') },
 ]);
 
@@ -169,29 +169,29 @@ const resetForm = (): void => {
  * Label a departure with its free seats.
  */
 const seatLabel = (departure: BookingMoveOption): string =>
-    t(':count places available', { count: departure.free_seats });
+    t(':count Places Available', { count: departure.free_seats });
 </script>
 
 <template>
     <form novalidate @submit.prevent="handleSubmit" @reset.prevent="resetForm">
         <div class="mb-4">
-            <h3 class="h6 mb-1">{{ t('Move booking') }}</h3>
+            <h3 class="h6 mb-1">{{ t('Move Booking') }}</h3>
 
             <p class="text-muted small mb-0">
-                {{ t('Move this booking to another same-price departure') }} ·
+                {{ t('Move This Booking To Another Same-Price Departure') }} ·
                 {{ booking.reference }}
             </p>
         </div>
 
         <section class="mb-4" aria-labelledby="current-booking-heading">
             <h4 id="current-booking-heading" class="h6 mb-3">
-                {{ t('Current booking') }}
+                {{ t('Current Booking') }}
             </h4>
 
             <dl class="mb-0">
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Lead guest') }}
+                        {{ t('Lead Guest') }}
                     </dt>
                     <dd class="mb-0 text-end fw-medium">
                         {{ booking.guest.firstName }}
@@ -210,7 +210,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Departure date') }}
+                        {{ t('Departure Date') }}
                     </dt>
                     <dd class="mb-0 text-end">
                         {{ formatDate(booking.experience.departureDate) }}
@@ -219,7 +219,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Departure time') }}
+                        {{ t('Departure Time') }}
                     </dt>
                     <dd class="mb-0 text-end">
                         {{ booking.experience.departureTime }}
@@ -238,14 +238,14 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Total seats required') }}
+                        {{ t('Total Seats Required') }}
                     </dt>
                     <dd class="mb-0 text-end">{{ totalSeats }}</dd>
                 </div>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Ticket prices') }}
+                        {{ t('Ticket Prices') }}
                     </dt>
                     <dd class="mb-0 text-end">
                         {{ formatCurrency(booking.experience.adultPrice) }}
@@ -259,7 +259,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
         <div class="mb-3">
             <label for="move-date" class="form-label">
-                {{ t('New departure date') }}
+                {{ t('New Departure Date') }}
                 <span class="text-danger" aria-hidden="true">*</span>
             </label>
 
@@ -292,7 +292,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
         </div>
 
         <fieldset class="mb-3">
-            <legend class="form-label">{{ t('Available departures') }}</legend>
+            <legend class="form-label">{{ t('Available Departures') }}</legend>
 
             <p v-if="availableDepartures.length === 0" class="text-muted small">
                 {{ t('No departures are available for this date.') }}
@@ -324,7 +324,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                     <span class="text-muted small">
                         {{ departure.free_seats - totalSeats }}
-                        {{ t('seats remaining after moving') }}
+                        {{ t('Seats Remaining After Moving') }}
                     </span>
                 </span>
 
@@ -340,7 +340,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
         <div class="mb-3">
             <label for="move-reason" class="form-label">
-                {{ t('Reason for moving') }}
+                {{ t('Reason For Moving') }}
                 <span class="text-danger" aria-hidden="true">*</span>
             </label>
 
@@ -351,7 +351,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
                 :aria-invalid="!!errors.reason"
                 @change="clearError('reason')"
             >
-                <option value="">{{ t('Select a reason') }}</option>
+                <option value="">{{ t('Select A Reason') }}</option>
 
                 <option
                     v-for="reason in reasons"
@@ -369,7 +369,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
         <div class="mb-4">
             <label for="move-notes" class="form-label">
-                {{ t('Internal notes (optional)') }}
+                {{ t('Internal Notes (Optional)') }}
             </label>
 
             <textarea
@@ -384,13 +384,13 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
         <section class="mb-4" aria-labelledby="move-payment-heading">
             <h4 id="move-payment-heading" class="h6 mb-3">
-                {{ t('Payment summary') }}
+                {{ t('Payment Summary') }}
             </h4>
 
             <dl class="mb-0">
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Original booking total') }}
+                        {{ t('Original Booking Total') }}
                     </dt>
                     <dd class="mb-0">
                         {{ formatCurrency(booking.payment.total) }}
@@ -399,7 +399,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Deposit already paid') }}
+                        {{ t('Deposit Already Paid') }}
                     </dt>
                     <dd class="mb-0 text-success">
                         {{ formatCurrency(booking.payment.deposit) }}
@@ -408,7 +408,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                 <div class="d-flex justify-content-between py-2 gap-3">
                     <dt class="text-muted fw-normal mb-0">
-                        {{ t('Remaining balance') }}
+                        {{ t('Remaining Balance') }}
                     </dt>
                     <dd class="mb-0">
                         {{ formatCurrency(booking.payment.balance) }}
@@ -440,7 +440,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
             <label for="send-move-confirmation" class="form-check-label">
                 {{
                     t(
-                        'Send updated booking confirmation and e-ticket to the guest',
+                        'Send Updated Booking Confirmation And E-Ticket To The Guest',
                     )
                 }}
             </label>
@@ -463,7 +463,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
 
                 <div class="col-12 col-md-2 text-center">
                     <i class="ri-arrow-right-line" aria-hidden="true"></i>
-                    <span class="visually-hidden">{{ t('Moves to') }}</span>
+                    <span class="visually-hidden">{{ t('Moves To') }}</span>
                 </div>
 
                 <div class="col-12 col-md-5">
@@ -475,7 +475,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
                         {{
                             selectedDeparture
                                 ? formatDate(selectedDeparture.departure_date)
-                                : t('Select departure')
+                                : t('Select Departure')
                         }},
                         {{ selectedDeparture?.departure_time ?? '—' }}
                     </span>
@@ -495,7 +495,7 @@ const seatLabel = (departure: BookingMoveOption): string =>
                 class="btn btn-primary"
                 :disabled="submit.processing"
             >
-                {{ t('Confirm & move booking') }}
+                {{ t('Confirm & Move Booking') }}
             </button>
         </div>
     </form>

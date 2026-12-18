@@ -6,20 +6,13 @@ import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
-import { demoVisitor } from '@/website/data/booking';
+import { boardingQrPng, boardingQrSvg } from '@/website/utils/boardingQr';
 import {
-    boardingQrPng,
-    boardingQrSvg,
-    generateBookingReference,
-} from '@/website/utils/boardingQr';
-import {
-    calcPrice,
     formatBookingDate,
     formatBookingDateShort,
     formatMoney,
     guestText,
 } from '@/website/utils/bookingPrice';
-import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
 const { t } = useTranslations();
 
@@ -32,53 +25,56 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     adults: null,
     children: null,
     reference: null,
+    booking: null,
 });
 
-const boat = computed(() => props.experience ?? undefined);
+const booking = computed(() => props.booking ?? null);
 
-const draft = computed(() => draftFromProps(props));
+const boat = computed(
+    () => booking.value?.experience ?? props.experience ?? undefined,
+);
+
+const visitor = computed(() => booking.value?.visitor ?? null);
+
+const draft = computed(() => ({
+    date: booking.value?.date ?? props.date ?? null,
+    adults: booking.value?.adults ?? props.adults ?? 1,
+    children: booking.value?.children ?? props.children ?? 0,
+}));
 
 const price = computed(() => {
-    if (!boat.value) {
+    if (!booking.value) {
         return null;
     }
 
-    return calcPrice(
-        boat.value.priceAdult,
-        boat.value.priceChild,
-        draft.value,
-        boat.value.deposit,
-        boat.value,
-    );
+    return {
+        guests: booking.value.adults + booking.value.children,
+        lines: booking.value.lines,
+        total: booking.value.total,
+        deposit: booking.value.deposit,
+        onBoard: booking.value.balance,
+    };
 });
 
-const visitor = demoVisitor;
-
-const bookingReference = computed(() => {
-    if (props.reference) {
-        return props.reference;
-    }
-
-    if (draft.value.date) {
-        return generateBookingReference(draft.value.date);
-    }
-
-    return 'MLF-000000-DEMO0';
-});
+const bookingReference = computed(
+    () => booking.value?.reference ?? props.reference ?? '',
+);
 
 const boardingTime = computed(
     () => boat.value?.time.split(/[–-]/)[0]?.trim() ?? '',
 );
 
-const leadGuest = computed(() => `${visitor.firstName} ${visitor.lastName}`);
+const leadGuest = computed(() =>
+    visitor.value ? `${visitor.value.firstName} ${visitor.value.lastName}` : '',
+);
 
 const qrPayload = computed(() => {
-    if (!boat.value || !price.value) {
+    if (!boat.value || !price.value || !visitor.value) {
         return bookingReference.value;
     }
 
     return [
-        'MOLOFY BOARDING PASS (DEMO)',
+        'MOLOFY BOARDING PASS',
         `Booking reference: ${bookingReference.value}`,
         `Boat: ${boat.value.name}`,
         `Date and time: ${formatBookingDate(draft.value.date)}, ${boardingTime.value}`,
@@ -129,7 +125,11 @@ const printSummary = (): void => {
 <template>
     <div class="flow-page">
         <Head
-            :title="t('Booking {reference}', { reference: bookingReference })"
+            :title="
+                bookingReference
+                    ? t('Booking {reference}', { reference: bookingReference })
+                    : t('Booking Confirmation')
+            "
         />
 
         <BookingFlowHero
@@ -141,7 +141,40 @@ const printSummary = (): void => {
         />
 
         <div class="container">
-            <template v-if="boat && price">
+            <div v-if="!booking" class="state-card flow-card">
+                <i class="icon-ship" aria-hidden="true"></i>
+                <h2>Booking not found</h2>
+                <p>
+                    We could not find this booking confirmation. Start a new
+                    booking from our boats.
+                </p>
+                <Link :href="boatsIndex()" class="btn-gold">
+                    Discover our boats
+                    <i class="icon-arrow-right" aria-hidden="true"></i>
+                </Link>
+            </div>
+
+            <div
+                v-else-if="!boat || !price || !visitor"
+                class="state-card flow-card"
+            >
+                <i class="icon-ship" aria-hidden="true"></i>
+                <h2>Booking confirmed</h2>
+                <p>
+                    Your booking
+                    <strong v-if="bookingReference">{{
+                        bookingReference
+                    }}</strong>
+                    was saved, but some details could not be loaded. Please keep
+                    your booking reference.
+                </p>
+                <Link :href="home()" class="btn-gold">
+                    Back to home
+                    <i class="icon-arrow-right" aria-hidden="true"></i>
+                </Link>
+            </div>
+
+            <template v-else>
                 <section class="confirm-hero flow-card">
                     <div class="confirm-icon" aria-hidden="true">
                         <svg viewBox="0 0 52 52">
@@ -245,7 +278,11 @@ const printSummary = (): void => {
                             </h3>
                         </header>
                         <div class="review-boat">
-                            <img :src="boat.gallery[0]" :alt="boat.name" />
+                            <img
+                                v-if="boat.gallery[0]"
+                                :src="boat.gallery[0]"
+                                :alt="boat.name"
+                            />
                             <div>
                                 <span class="badge-navy">{{
                                     boat.typeLabel

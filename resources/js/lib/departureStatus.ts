@@ -21,12 +21,12 @@ export const departureStatusMeta: Record<DepartureStatus, DepartureStatusMeta> =
             barClasses: calendarEventClassNames.success,
         },
         limited: {
-            label: 'Limited spaces',
+            label: 'Limited Spaces',
             variant: 'warning',
             barClasses: calendarEventClassNames.warning,
         },
         sold_out: {
-            label: 'Sold out',
+            label: 'Sold Out',
             variant: 'danger',
             barClasses: calendarEventClassNames.danger,
         },

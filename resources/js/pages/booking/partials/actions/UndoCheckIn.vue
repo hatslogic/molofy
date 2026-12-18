@@ -18,14 +18,14 @@ const totalPassengers = computed(
 );
 
 const reasonOptions = computed(() => [
-    { value: 'checked_in_by_mistake', label: t('Checked in by mistake') },
+    { value: 'checked_in_by_mistake', label: t('Checked In By Mistake') },
     {
         value: 'guest_left_boarding_area',
-        label: t('Guest has left boarding area'),
+        label: t('Guest Has Left Boarding Area'),
     },
     {
         value: 'incorrect_booking_scanned',
-        label: t('Incorrect booking scanned'),
+        label: t('Incorrect Booking Scanned'),
     },
     { value: 'miscellaneous', label: t('Miscellaneous') },
 ]);
@@ -66,7 +66,7 @@ const resetForm = (): void => {
 <template>
     <div class="cancel-checkin-form">
         <div class="mb-3">
-            <h6 class="mb-1">{{ t('Cancel check-in') }}</h6>
+            <h6 class="mb-1">{{ t('Cancel Check-In') }}</h6>
             <p class="text-muted mb-0">
                 {{ t('Booking') }} #{{ booking.reference }}
             </p>
@@ -82,7 +82,7 @@ const resetForm = (): void => {
 
         <dl class="row mb-3">
             <dt class="col-5 col-md-4 text-muted fw-normal">
-                {{ t('Main guest') }}
+                {{ t('Main Guest') }}
             </dt>
             <dd class="col-7 col-md-8 text-end">
                 {{ booking.guest.firstName }} {{ booking.guest.lastName }}
@@ -104,23 +104,23 @@ const resetForm = (): void => {
             </dd>
 
             <dt class="col-5 col-md-4 text-muted fw-normal">
-                {{ t('Total passengers') }}
+                {{ t('Total Passengers') }}
             </dt>
             <dd class="col-7 col-md-8 text-end">
                 {{ totalPassengers }}
             </dd>
 
             <dt class="col-5 col-md-4 text-muted fw-normal">
-                {{ t('Checked in on') }}
+                {{ t('Checked In On') }}
             </dt>
             <dd class="col-7 col-md-8 text-end">
-                {{ booking.boarding.checkedInAt || t('Not available') }}
+                {{ booking.boarding.checkedInAt || t('Not Available') }}
             </dd>
         </dl>
 
         <div class="mb-3">
             <label for="checkin-cancel-reason" class="form-label">
-                {{ t('Reason for reversal') }}
+                {{ t('Reason For Reversal') }}
                 <span class="text-danger">*</span>
             </label>
 
@@ -134,7 +134,7 @@ const resetForm = (): void => {
                 "
                 @change="form.clearErrors('reason')"
             >
-                <option value="" disabled>{{ t('Select reason') }}</option>
+                <option value="" disabled>{{ t('Select Reason') }}</option>
 
                 <option
                     v-for="option in reasonOptions"
@@ -157,7 +157,7 @@ const resetForm = (): void => {
 
         <div class="mb-3">
             <label for="checkin-cancel-notes" class="form-label">
-                {{ t('Internal notes (optional)') }}
+                {{ t('Internal Notes (Optional)') }}
             </label>
 
             <textarea
@@ -203,7 +203,7 @@ const resetForm = (): void => {
                 :disabled="form.processing"
                 @click="confirmCancellation"
             >
-                {{ t('Confirm check-in cancellation') }}
+                {{ t('Confirm Check-In Cancellation') }}
             </button>
         </div>
     </div>

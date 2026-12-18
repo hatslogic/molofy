@@ -14,7 +14,7 @@ parameters:
 
     excludePaths:
         - app/Modules/Core/Concerns/LogsModelActivity.php
-        - app/Repositories/CommonFilterRepository.php
+        - app/Modules/Core/Repositories/CommonFilterRepository.php
 
     databaseMigrationsPath:
         - database/migrations

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
-import { visitorInformation } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import AvailabilityCalendar from '@/website/components/AvailabilityCalendar.vue';
 import BoatGrid from '@/website/components/BoatGrid.vue';
@@ -15,10 +15,7 @@ import {
     formatMoney,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
-import {
-    bookingDraftUrlQuery,
-    draftFromProps,
-} from '@/website/utils/bookingDraftQuery';
+import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 import { getAvailability } from '@/website/utils/availability';
 
 const { t } = useTranslations();
@@ -46,6 +43,13 @@ const draft = computed<BookingDraft>(() => ({
     adults: adults.value,
     children: children.value,
 }));
+
+const form = useForm({
+    boat: props.boat ?? '',
+    date: initialDraft.date ?? '',
+    adults: initialDraft.adults,
+    children: initialDraft.children,
+});
 
 const price = computed(() => {
     if (!boat.value) {
@@ -93,6 +97,15 @@ const maxGuests = computed(() => {
 
 const totalGuests = computed(() => adults.value + children.value);
 
+const canContinue = computed(
+    () =>
+        Boolean(boat.value?.slug) &&
+        Boolean(selectedDate.value) &&
+        totalGuests.value >= 1 &&
+        totalGuests.value <= maxGuests.value &&
+        maxGuests.value > 0,
+);
+
 const guestNote = computed(() => {
     if (!boat.value) {
         return '';
@@ -119,12 +132,6 @@ const guestNote = computed(() => {
     );
 });
 
-const boatQuery = computed(() =>
-    bookingDraftUrlQuery(boat.value?.slug, draft.value),
-);
-
-const continueHref = computed(() => visitorInformation.url(boatQuery.value));
-
 const backHref = computed(() =>
     boat.value ? boatShow.url(boat.value.slug) : boatsIndex.url(),
 );
@@ -145,6 +152,19 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
         children.value = next;
     }
 }
+
+const continueBooking = (): void => {
+    if (!canContinue.value || !boat.value) {
+        return;
+    }
+
+    form.boat = boat.value.slug;
+    form.date = selectedDate.value ?? '';
+    form.adults = adults.value;
+    form.children = children.value;
+
+    form.post(BookingController.storeDraft.url());
+};
 </script>
 
 <template>
@@ -337,13 +357,32 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
 
                 <aside class="flow-aside" :aria-label="t('Booking Overview')">
                     <BookingSummaryCard :boat="boat" :draft="draft">
-                        <Link
-                            :href="continueHref"
+                        <p
+                            v-if="
+                                form.errors.date ||
+                                form.errors.boat ||
+                                form.errors.adults ||
+                                form.errors.children
+                            "
+                            class="field-error"
+                            role="alert"
+                        >
+                            {{
+                                form.errors.date ||
+                                form.errors.boat ||
+                                form.errors.adults ||
+                                form.errors.children
+                            }}
+                        </p>
+                        <button
+                            type="button"
                             class="btn-gold btn-block btn-lg"
+                            :disabled="!canContinue || form.processing"
+                            @click="continueBooking"
                         >
                             {{ t('Continue') }}
                             <i class="icon-arrow-right" aria-hidden="true"></i>
-                        </Link>
+                        </button>
                     </BookingSummaryCard>
                 </aside>
             </div>
@@ -353,6 +392,12 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
 
 <style lang="scss">
 @use '../../../website/scss/variables' as *;
+
+.field-error {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: #b42318;
+}
 
 .block-title {
     margin: 30px 0 14px;

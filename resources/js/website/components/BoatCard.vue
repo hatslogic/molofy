@@ -2,8 +2,8 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { show as boatShow } from '@/routes/boats';
-import { create as bookingCreate } from '@/routes/booking';
 import type { WebsiteExperienceCard } from '@/types';
 
 const props = withDefaults(
@@ -18,20 +18,31 @@ const props = withDefaults(
 
 const { t } = useTranslations();
 
-const href = computed(() =>
+const action = computed(() =>
     props.book
-        ? bookingCreate.url({ query: { boat: props.boat.slug } })
-        : boatShow.url(props.boat.slug),
-);
-
-const actionLabel = computed(() =>
-    props.book ? t('Book Now') : t('View Details'),
+        ? {
+              href: BookingController.start.url(),
+              method: 'post' as const,
+              data: { boat: props.boat.slug },
+              label: t('Book Now'),
+          }
+        : {
+              href: boatShow.url(props.boat.slug),
+              method: 'get' as const,
+              data: undefined,
+              label: t('View Details'),
+          },
 );
 </script>
 
 <template>
     <article class="boat-card">
-        <Link :href="href" class="boat-card__media">
+        <Link
+            :href="action.href"
+            :method="action.method"
+            :data="action.data"
+            class="boat-card__media"
+        >
             <img :src="boat.image" :alt="boat.title" loading="lazy" />
         </Link>
 
@@ -42,7 +53,13 @@ const actionLabel = computed(() =>
             </p>
 
             <h3 class="boat-card__title">
-                <Link :href="href">{{ boat.title }}</Link>
+                <Link
+                    :href="action.href"
+                    :method="action.method"
+                    :data="action.data"
+                >
+                    {{ boat.title }}
+                </Link>
             </h3>
 
             <p class="boat-card__desc">{{ boat.description }}</p>
@@ -70,8 +87,13 @@ const actionLabel = computed(() =>
                     <strong>{{ boat.priceFrom }}</strong>
                     <span class="price__unit">{{ t('/ Per Person') }}</span>
                 </p>
-                <Link :href="href" class="btn-outline btn-sm">
-                    {{ actionLabel }}
+                <Link
+                    :href="action.href"
+                    :method="action.method"
+                    :data="action.data"
+                    class="btn-outline btn-sm"
+                >
+                    {{ action.label }}
                     <i class="icon icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>

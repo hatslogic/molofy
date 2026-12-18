@@ -1,8 +1,8 @@
 <?php
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Provider\Models\Provider;
-use App\Repositories\CommonFilterRepository;
 
 test('CommonFilterRepository filters and searches direct and relational fields', function () {
     $repo = new CommonFilterRepository;

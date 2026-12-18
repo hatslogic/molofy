@@ -45,17 +45,3 @@ export const countryOptions = [
     'Australia',
     'Other',
 ];
-
-/** Placeholder visitor shown on the summary shell until forms are wired. */
-export const demoVisitor = {
-    firstName: 'Alex',
-    lastName: 'Example',
-    email: 'alex@example.com',
-    phone: '+49 170 1234567',
-    street: 'Example Street 12',
-    postalCity: '80331 Munich',
-    country: 'Germany',
-    referral: 'Google search',
-    requests: '',
-    newsletter: false,
-};
