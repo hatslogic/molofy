@@ -4,6 +4,7 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Setting\Models\BoatDepositSetting;
+use App\Modules\Website\Http\Controllers\BookingController;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -170,6 +171,35 @@ test('website home page includes experience cards from the database', function (
             ->where('depositPercentage', 10));
 });
 
+test('website pages share active experiences for the footer', function () {
+    websiteExperience([
+        'slug' => 'footer-morning-sail',
+        'title' => [
+            'de' => 'Morgen-Segeltörn',
+            'en' => 'Morning sail',
+            'it' => 'Vela del mattino',
+        ],
+    ]);
+    websiteExperience([
+        'slug' => 'footer-island-hop',
+        'title' => [
+            'de' => 'Insel-Ausflug',
+            'en' => 'Island hop',
+            'it' => 'Giro delle isole',
+        ],
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/Home')
+            ->has('footerExperiences', 2)
+            ->where('footerExperiences.0.slug', 'footer-morning-sail')
+            ->where('footerExperiences.0.label', 'Morning sail')
+            ->where('footerExperiences.1.slug', 'footer-island-hop')
+            ->where('footerExperiences.1.label', 'Island hop'));
+});
+
 test('website home page uses the global deposit percentage for marketing copy', function () {
     BoatDepositSetting::query()->create([
         'scope_type' => 'global',
@@ -201,17 +231,41 @@ test('website static, booking, and legal pages render their Inertia components',
     'contact' => ['contact', 'website/Contact'],
     'booking create' => ['booking.create', 'website/booking/Create'],
     'booking visitor information' => ['booking.visitor-information', 'website/booking/VisitorInformation'],
-    'booking summary' => ['booking.summary', 'website/booking/Summary'],
     'booking checkout' => ['booking.checkout', 'website/booking/Checkout'],
     'booking confirmation' => ['booking.confirmation', 'website/booking/Confirmation'],
     'legal terms' => ['legal.terms', 'website/legal/Terms'],
     'legal privacy' => ['legal.privacy', 'website/legal/Privacy'],
 ]);
 
-test('booking pages accept an optional boat query parameter from the catalog', function () {
-    websiteExperience(['slug' => 'demo-island-hop']);
+test('booking summary without a pending booking session redirects to visitor information', function () {
+    $this->get(route('booking.summary'))
+        ->assertRedirect(route('booking.visitor-information'));
+});
 
-    $this->get(route('booking.create', ['boat' => 'demo-island-hop']))
+test('booking pages read draft data from the session via post start', function () {
+    $experience = websiteExperience(['slug' => 'demo-island-hop']);
+    $start = Carbon::parse('2027-06-18 10:00:00', 'Europe/Rome')->utc();
+
+    BoatDeparture::factory()->create([
+        'experience_id' => $experience->id,
+        'boat_id' => $experience->boat_id,
+        'departure_at' => $start,
+        'return_at' => $start->copy()->addHours(6),
+        'status' => 'open',
+        'seat_limit' => 10,
+        'physical_capacity' => 12,
+    ]);
+
+    $this->post(route('booking.start'), [
+        'boat' => 'demo-island-hop',
+        'date' => '2027-06-18',
+        'adults' => 1,
+        'children' => 0,
+    ])
+        ->assertRedirect(route('booking.create'))
+        ->assertSessionHas(BookingController::DRAFT_SESSION_KEY);
+
+    $this->get(route('booking.create'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Create')
@@ -220,12 +274,7 @@ test('booking pages accept an optional boat query parameter from the catalog', f
             ->has('availability')
             ->has('experiences', 0));
 
-    $this->get(route('booking.visitor-information', [
-        'boat' => 'demo-island-hop',
-        'date' => '2027-06-18',
-        'adults' => 1,
-        'children' => 0,
-    ]))
+    $this->get(route('booking.visitor-information'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/VisitorInformation')
@@ -235,12 +284,34 @@ test('booking pages accept an optional boat query parameter from the catalog', f
             ->where('adults', 1)
             ->where('children', 0));
 
-    $this->get(route('booking.summary', [
+    $this->withSession([
+        BookingController::DRAFT_SESSION_KEY => [
+            'boat' => 'demo-island-hop',
+            'date' => '2027-06-18',
+            'adults' => 1,
+            'children' => 2,
+        ],
+    ])->get(route('booking.summary'))
+        ->assertRedirect(route('booking.visitor-information'));
+
+    $this->post(route('booking.visitor-information.store'), [
         'boat' => 'demo-island-hop',
         'date' => '2027-06-18',
         'adults' => 1,
         'children' => 2,
-    ]))
+        'firstName' => 'Alex',
+        'lastName' => 'Example',
+        'email' => 'alex@example.com',
+        'phone' => '+49 170 1234567',
+        'street' => 'Example Street 12',
+        'postalCity' => '80331 Munich',
+        'country' => 'Germany',
+        'referral' => 'Google search',
+        'requests' => null,
+        'newsletter' => false,
+    ])->assertRedirect(route('booking.summary'));
+
+    $this->get(route('booking.summary'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Summary')
@@ -248,7 +319,8 @@ test('booking pages accept an optional boat query parameter from the catalog', f
             ->where('experience.slug', 'demo-island-hop')
             ->where('date', '2027-06-18')
             ->where('adults', 1)
-            ->where('children', 2));
+            ->where('children', 2)
+            ->where('visitor.email', 'alex@example.com'));
 
-    $this->get(route('booking.create', ['boat' => 'missing-boat']))->assertNotFound();
+    $this->post(route('booking.start'), ['boat' => 'missing-boat'])->assertNotFound();
 });

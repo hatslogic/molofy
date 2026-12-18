@@ -99,7 +99,12 @@ class DemoProviderBoatSeeder extends Seeder
                         '/images/website/gallery-helm.jpg',
                     ],
                 ],
-                'departures' => ['2026-12-13', '2026-12-20', '2027-06-15', '2027-07-06', '2027-08-10'],
+                'departures' => [
+                    ...$this->dateRange('2026-12-01', '2027-01-31'),
+                    '2027-06-15',
+                    '2027-07-06',
+                    '2027-08-10',
+                ],
             ],
             [
                 'code' => 'DEMO-COAST-CHARTER',
@@ -146,7 +151,12 @@ class DemoProviderBoatSeeder extends Seeder
                         '/images/website/gallery-anchorage.jpg',
                     ],
                 ],
-                'departures' => ['2026-12-13', '2026-12-20', '2027-06-16', '2027-07-07', '2027-08-11'],
+                'departures' => [
+                    ...$this->dateRange('2026-12-01', '2027-01-31'),
+                    '2027-06-16',
+                    '2027-07-07',
+                    '2027-08-11',
+                ],
             ],
             [
                 'code' => 'DEMO-ISLAND-TRIPS',
@@ -193,9 +203,33 @@ class DemoProviderBoatSeeder extends Seeder
                         '/images/website/gallery-aerial-coast.jpg',
                     ],
                 ],
-                'departures' => ['2026-12-13', '2026-12-20', '2027-06-18', '2027-07-09', '2027-08-13'],
+                'departures' => [
+                    ...$this->dateRange('2026-12-01', '2027-01-31'),
+                    '2027-06-18',
+                    '2027-07-09',
+                    '2027-08-13',
+                ],
             ],
         ];
+    }
+
+    /**
+     * Build inclusive calendar dates for demo departures.
+     *
+     * @return list<string>
+     */
+    private function dateRange(string $from, string $to): array
+    {
+        $dates = [];
+        $day = Carbon::parse($from, 'Europe/Rome')->startOfDay();
+        $end = Carbon::parse($to, 'Europe/Rome')->startOfDay();
+
+        while ($day->lte($end)) {
+            $dates[] = $day->toDateString();
+            $day->addDay();
+        }
+
+        return $dates;
     }
 
     /**

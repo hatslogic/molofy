@@ -22,8 +22,12 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
 
     Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/', [BookingController::class, 'create'])->name('create');
+        Route::post('start', [BookingController::class, 'start'])->name('start');
+        Route::post('draft', [BookingController::class, 'storeDraft'])->name('draft');
         Route::get('visitor-information', [BookingController::class, 'visitorInformation'])->name('visitor-information');
+        Route::post('visitor-information', [BookingController::class, 'storeVisitor'])->name('visitor-information.store');
         Route::get('summary', [BookingController::class, 'summary'])->name('summary');
+        Route::post('summary', [BookingController::class, 'store'])->name('store');
         Route::get('checkout', [BookingController::class, 'checkout'])->name('checkout');
         Route::get('confirmation', [BookingController::class, 'confirmation'])->name('confirmation');
     });

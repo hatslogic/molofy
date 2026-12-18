@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  * Build public website catalog payloads from active experiences and boats.
  *
  * @phpstan-type WebsiteExperienceCard array{id: int, slug: string, title: string, location: string, description: string, image: string, duration: string, capacity: string, vessel: string, vesselIcon: string, priceFrom: string}
+ * @phpstan-type WebsiteFooterExperience array{label: string, slug: string}
  * @phpstan-type WebsiteBoatAmenity array{icon: string, label: string}
  * @phpstan-type WebsiteDeposit array{rule_type: string, percentage: float|null, fixed_amount: float|null}
  * @phpstan-type WebsiteExperienceDetail array{id: int, slug: string, name: string, headline: string, typeLabel: string, vessel: string, location: string, departure: string, capacity: int, priceAdult: string, priceChild: string, adultLabel: string, childLabel: string, adultAgeRange: string|null, childAgeRange: string|null, languages: list<string>, included: list<string>, bring: list<string>, itinerary: list<string>, requirements: list<string>, gallery: list<string>, intro: string, description: list<string>, specs: array<string, string>, amenities: list<WebsiteBoatAmenity>, time: string, duration: string, guidelines: list<string>, policy: list<string>, deposit: WebsiteDeposit}
@@ -166,6 +167,24 @@ class WebsiteCatalogService
                 ->limit(3)
                 ->get()
                 ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
+                ->all(),
+        );
+    }
+
+    /**
+     * Active public experiences as compact footer navigation links.
+     *
+     * @return list<WebsiteFooterExperience>
+     */
+    public function listFooterLinks(): array
+    {
+        return array_values(
+            $this->publicExperiences()
+                ->get(['id', 'slug', 'title', 'sort_order'])
+                ->map(fn (BoatExperience $experience): array => [
+                    'label' => (string) $experience->title,
+                    'slug' => (string) $experience->slug,
+                ])
                 ->all(),
         );
     }

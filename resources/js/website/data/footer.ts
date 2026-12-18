@@ -1,10 +1,3 @@
-import { show as boatShow } from '@/routes/boats';
-
-export type FooterLink = {
-    label: string;
-    href: string;
-};
-
 export type FooterSocialLink = {
     label: string;
     href: string;
@@ -17,21 +10,6 @@ export type FooterContactItem = {
     type: 'phone' | 'email';
     icon: 'phone' | 'mail';
 };
-
-export const footerExperiences: FooterLink[] = [
-    {
-        label: 'Discover the Caribbean of Europe',
-        href: boatShow.url('discover-the-caribbean-of-europe'),
-    },
-    {
-        label: 'Maddalena sailing day',
-        href: boatShow.url('maddalena-sailing-day'),
-    },
-    {
-        label: 'Private motor yacht',
-        href: boatShow.url('private-motor-yacht'),
-    },
-];
 
 export const footerSocial: FooterSocialLink[] = [
     {
