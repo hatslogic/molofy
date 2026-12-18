@@ -68,20 +68,7 @@ const leadGuest = computed(() =>
     visitor.value ? `${visitor.value.firstName} ${visitor.value.lastName}` : '',
 );
 
-const qrPayload = computed(() => {
-    if (!boat.value || !price.value || !visitor.value) {
-        return bookingReference.value;
-    }
-
-    return [
-        'MOLOFY BOARDING PASS',
-        `Booking reference: ${bookingReference.value}`,
-        `Boat: ${boat.value.name}`,
-        `Date and time: ${formatBookingDate(draft.value.date)}, ${boardingTime.value}`,
-        `Guests: ${guestText(draft.value, boat.value)}`,
-        `Lead guest: ${leadGuest.value}`,
-    ].join('\n');
-});
+const qrPayload = computed(() => bookingReference.value);
 
 const qrTitle = computed(() =>
     t('Boarding pass QR code for booking {reference}', {
