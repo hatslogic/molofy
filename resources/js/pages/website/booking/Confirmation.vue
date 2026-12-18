@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
+import { useBookingDraft } from '@/website/stores/bookingDraft';
 import { boardingQrPng, boardingQrSvg } from '@/website/utils/boardingQr';
 import {
     formatBookingDate,
@@ -26,6 +27,10 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     children: null,
     reference: null,
     booking: null,
+});
+
+onMounted(() => {
+    useBookingDraft().clearDraft();
 });
 
 const booking = computed(() => props.booking ?? null);
