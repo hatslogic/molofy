@@ -84,9 +84,24 @@ export type WebsiteBoatShowPageProps = {
     availability: WebsiteAvailabilityMap;
 };
 
+export type WebsiteGalleryItem = {
+    src: string;
+    caption: string;
+    alt: string;
+    wide?: boolean;
+    tall?: boolean;
+    path?: string;
+    filename?: string;
+};
+
 export type WebsiteHomePageProps = {
     experiences: WebsiteExperienceCard[];
     depositPercentage?: number;
+    galleryItems?: WebsiteGalleryItem[];
+};
+
+export type WebsiteGalleryPageProps = {
+    galleryItems?: WebsiteGalleryItem[];
 };
 
 export type WebsiteBookingVisitor = {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { confirmation, summary } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import { toISODate } from '@/website/utils/availability';
@@ -17,6 +18,8 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     children: null,
 });
 
+const { t } = useTranslations();
+
 const draft = computed(() => draftFromProps(props));
 
 const confirmationHref = computed(() => {
@@ -32,18 +35,23 @@ const confirmationHref = computed(() => {
 
 <template>
     <div class="container py-4">
-        <Head title="Checkout" />
+        <Head :title="t('Checkout')" />
 
-        <h1>Checkout</h1>
+        <h1>{{ t('Checkout') }}</h1>
         <p class="muted mt-2">
-            Deposit payment will be wired here. Continue to view the
-            confirmation shell.
+            {{
+                t(
+                    'Deposit payment will be wired here. Continue to view the confirmation shell.',
+                )
+            }}
         </p>
 
         <div class="d-flex gap-2 mt-3">
-            <Link :href="summary.url()" class="btn-outline btn-sm"> Back </Link>
-            <Link :href="confirmationHref" class="btn-gold btn-sm">
-                Complete booking
+            <Link :href="summary.url()" class="btn-outline btn-sm">
+                {{ t('Back') }}
+            </Link>
+            <Link :href="confirmationHref" class="btn-gold btn-sm" >
+                {{ t('Complete Booking') }}
                 <i class="icon-arrow-right" aria-hidden="true"></i>
             </Link>
         </div>

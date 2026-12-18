@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { create as bookingCreate } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
@@ -9,6 +10,8 @@ import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
 import { countryOptions, referralOptions } from '@/website/data/booking';
 import { guestText } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
+
+const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -25,9 +28,11 @@ const boat = computed(() => props.experience ?? undefined);
 const draft = computed(() => draftFromProps(props));
 const createHref = bookingCreate.url();
 
-const guestCountLabel = computed(
-    () =>
-        `${guestText(draft.value, boat.value)} (${draft.value.adults + draft.value.children} in total)`,
+const guestCountLabel = computed(() =>
+    t('{guests} ({total} in total)', {
+        guests: guestText(draft.value, boat.value),
+        total: draft.value.adults + draft.value.children,
+    }),
 );
 
 const form = useForm({
@@ -107,12 +112,12 @@ const submit = (): void => {
 
 <template>
     <div class="flow-page">
-        <Head title="Your details" />
+        <Head :title="t('Your Details')" />
 
         <BookingFlowHero
-            title="Your details"
+            :title="t('Your Details')"
             :back-href="createHref"
-            back-label="Back to date & guests"
+            :back-label="t('Back to Date & Guests')"
             :current-step="2"
             :boat-slug="boat?.slug ?? props.boat"
         />
@@ -120,12 +125,16 @@ const submit = (): void => {
         <div class="container">
             <div v-if="!boat" class="state-card flow-card">
                 <i class="icon-ship" aria-hidden="true"></i>
-                <h2>No booking in progress</h2>
+                <h2>{{ t('No Booking in Progress') }}</h2>
                 <p>
-                    Choose a boat to start your booking. It only takes a minute.
+                    {{
+                        t(
+                            'Choose a boat to start your booking. It only takes a minute.',
+                        )
+                    }}
                 </p>
                 <Link :href="bookingCreate()" class="btn-gold">
-                    Discover our boats
+                    {{ t('Discover Our Boats') }}
                     <i class="icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>
@@ -138,13 +147,16 @@ const submit = (): void => {
                         novalidate
                         @submit.prevent="submit"
                     >
-                        <span class="step-label">Step 3</span>
+                        <span class="step-label">{{ t('Step 3') }}</span>
                         <h2 class="step-title" id="visitorTitle">
-                            Your contact details
+                            {{ t('Your Contact Details') }}
                         </h2>
                         <p class="step-intro">
-                            We only use these details for your booking. Fields
-                            marked with <span class="req">*</span> are required.
+                            {{
+                                t(
+                                    'We only use these details for your booking. Fields marked with * are required.',
+                                )
+                            }}
                         </p>
 
                         <div
@@ -161,7 +173,7 @@ const submit = (): void => {
                         <div class="form-grid">
                             <div class="field">
                                 <label for="firstName"
-                                    >First name
+                                    >{{ t('First Name') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -192,7 +204,7 @@ const submit = (): void => {
                             </div>
                             <div class="field">
                                 <label for="lastName"
-                                    >Last name
+                                    >{{ t('Last Name') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -223,7 +235,7 @@ const submit = (): void => {
                             </div>
                             <div class="field">
                                 <label for="email"
-                                    >Email
+                                    >{{ t('Email') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -247,7 +259,7 @@ const submit = (): void => {
                             </div>
                             <div class="field">
                                 <label for="phone"
-                                    >Phone
+                                    >{{ t('Phone') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -271,9 +283,9 @@ const submit = (): void => {
                             </div>
 
                             <div class="field field--full">
-                                <label for="visitorCount"
-                                    >Number of guests</label
-                                >
+                                <label for="visitorCount">{{
+                                    t('Number of Guests')
+                                }}</label>
                                 <div class="input-addon">
                                     <input
                                         id="visitorCount"
@@ -287,9 +299,9 @@ const submit = (): void => {
                                         aria-describedby="visitorCountHint"
                                         :aria-invalid="bookingErrors.length > 0"
                                     />
-                                    <Link :href="createHref" class="link-btn"
-                                        >Change</Link
-                                    >
+                                    <Link :href="createHref" class="link-btn">{{
+                                        t('Change')
+                                    }}</Link>
                                 </div>
                                 <p
                                     v-for="(message, index) in bookingErrors"
@@ -303,14 +315,17 @@ const submit = (): void => {
                                     class="field-hint"
                                     id="visitorCountHint"
                                 >
-                                    Taken from your booking. You can note
-                                    children’s ages in special requests.
+                                    {{
+                                        t(
+                                            'Taken from your booking. You can note children’s ages in special requests.',
+                                        )
+                                    }}
                                 </p>
                             </div>
 
                             <div class="field field--full">
                                 <label for="referral"
-                                    >How did you hear about us?
+                                    >{{ t('How Did You Hear About Us?') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -329,13 +344,15 @@ const submit = (): void => {
                                         Boolean(form.errors.referral)
                                     "
                                 >
-                                    <option value="">— Please select —</option>
+                                    <option value="">
+                                        {{ t('— Please Select —') }}
+                                    </option>
                                     <option
                                         v-for="option in referralOptions"
                                         :key="option"
                                         :value="option"
                                     >
-                                        {{ option }}
+                                        {{ t(option) }}
                                     </option>
                                 </select>
                                 <p
@@ -348,7 +365,7 @@ const submit = (): void => {
 
                             <div class="field field--full">
                                 <label for="street"
-                                    >Street and number
+                                    >{{ t('Street and Number') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -375,7 +392,7 @@ const submit = (): void => {
                             </div>
                             <div class="field">
                                 <label for="postalCity"
-                                    >Postcode and city
+                                    >{{ t('Postcode and City') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -406,7 +423,7 @@ const submit = (): void => {
                             </div>
                             <div class="field">
                                 <label for="country"
-                                    >Country
+                                    >{{ t('Country') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
@@ -422,13 +439,15 @@ const submit = (): void => {
                                     autocomplete="country-name"
                                     :aria-invalid="Boolean(form.errors.country)"
                                 >
-                                    <option value="">— Please select —</option>
+                                    <option value="">
+                                        {{ t('— Please Select —') }}
+                                    </option>
                                     <option
                                         v-for="option in countryOptions"
                                         :key="option"
                                         :value="option"
                                     >
-                                        {{ option }}
+                                        {{ t(option) }}
                                     </option>
                                 </select>
                                 <p
@@ -441,10 +460,10 @@ const submit = (): void => {
 
                             <div class="field field--full">
                                 <label for="requests"
-                                    >Special requests / allergies
-                                    <span class="optional"
-                                        >(optional)</span
-                                    ></label
+                                    >{{ t('Special Requests / Allergies') }}
+                                    <span class="optional">{{
+                                        t('(optional)')
+                                    }}</span></label
                                 >
                                 <textarea
                                     id="requests"
@@ -453,7 +472,11 @@ const submit = (): void => {
                                     name="requests"
                                     rows="4"
                                     maxlength="500"
-                                    placeholder="e.g. vegetarian lunch, nut allergy, children aged 4 and 7, birthday on board…"
+                                    :placeholder="
+                                        t(
+                                            'e.g. vegetarian lunch, nut allergy, children aged 4 and 7, birthday on board…',
+                                        )
+                                    "
                                 ></textarea>
                                 <p
                                     v-if="form.errors.requests"
@@ -479,11 +502,11 @@ const submit = (): void => {
                                             aria-hidden="true"
                                         ></i>
                                     </span>
-                                    <span
-                                        >Receive new experiences and seasonal
-                                        tips from MOLOFY by email (double
-                                        opt-in, unsubscribe anytime).</span
-                                    >
+                                    <span>{{
+                                        t(
+                                            'Receive new experiences and seasonal tips from MOLOFY by email (double opt-in, unsubscribe anytime).',
+                                        )
+                                    }}</span>
                                 </label>
                             </div>
                         </div>
@@ -494,14 +517,14 @@ const submit = (): void => {
                                     class="icon-arrow-left"
                                     aria-hidden="true"
                                 ></i>
-                                Date &amp; guests
+                                {{ t('Date & Guests') }}
                             </Link>
                             <button
                                 type="submit"
                                 class="btn-gold btn-lg"
                                 :disabled="form.processing"
                             >
-                                Continue to booking summary
+                                {{ t('Continue to Booking Summary') }}
                                 <i
                                     class="icon-arrow-right"
                                     aria-hidden="true"
@@ -511,7 +534,7 @@ const submit = (): void => {
                     </form>
                 </div>
 
-                <aside class="flow-aside" aria-label="Booking overview">
+                <aside class="flow-aside" :aria-label="t('Booking Overview')">
                     <BookingSummaryCard
                         :boat="boat"
                         :draft="draft"

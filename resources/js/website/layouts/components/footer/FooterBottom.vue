@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { useTranslations } from '@/composables/useTranslations';
 import { privacy, terms } from '@/routes/legal';
+
+const { t } = useTranslations();
 </script>
 
 <template>
     <div class="container footer-bottom">
-        <p>&copy; 2026 MOLOFY. All rights reserved.</p>
+        <p>{{ t('© 2026 MOLOFY. All rights reserved.') }}</p>
         <p class="footer-legal">
-            <Link :href="terms()" class="link-btn">Terms</Link>
-            <Link :href="privacy()" class="link-btn">Privacy policy</Link>
+            <Link :href="terms()" class="link-btn">{{ t('Terms') }}</Link>
+            <Link :href="privacy()" class="link-btn">{{
+                t('Privacy Policy')
+            }}</Link>
         </p>
     </div>
 </template>

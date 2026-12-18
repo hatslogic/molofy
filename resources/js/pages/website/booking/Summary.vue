@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { privacy, terms } from '@/routes/legal';
 import { create as bookingCreate, visitorInformation } from '@/routes/booking';
@@ -13,6 +14,8 @@ import {
     guestText,
 } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
+
+const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -95,12 +98,12 @@ const confirmBooking = (): void => {
 
 <template>
     <div class="flow-page">
-        <Head title="Booking summary" />
+        <Head :title="t('Booking Summary')" />
 
         <BookingFlowHero
-            title="Final preview"
+            :title="t('Final Preview')"
             :back-href="visitorInformation.url()"
-            back-label="Back to your details"
+            :back-label="t('Back to Your Details')"
             :current-step="3"
             :boat-slug="boat?.slug ?? props.boat"
         />
@@ -108,12 +111,16 @@ const confirmBooking = (): void => {
         <div class="container">
             <div v-if="!boat" class="state-card flow-card">
                 <i class="icon-ship" aria-hidden="true"></i>
-                <h2>No booking in progress</h2>
+                <h2>{{ t('No Booking in Progress') }}</h2>
                 <p>
-                    Choose a boat to start your booking. It only takes a minute.
+                    {{
+                        t(
+                            'Choose a boat to start your booking. It only takes a minute.',
+                        )
+                    }}
                 </p>
                 <Link :href="bookingCreate()" class="btn-gold">
-                    Discover our boats
+                    {{ t('Discover Our Boats') }}
                     <i class="icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>
@@ -121,11 +128,18 @@ const confirmBooking = (): void => {
             <div v-else class="flow-layout">
                 <div class="flow-main">
                     <section class="flow-card review-card">
-                        <span class="step-label">Step 4 · Final preview</span>
-                        <h2 class="step-title">Please review your booking</h2>
+                        <span class="step-label">{{
+                            t('Step 4 · Final Preview')
+                        }}</span>
+                        <h2 class="step-title">
+                            {{ t('Please Review Your Booking') }}
+                        </h2>
                         <p class="muted">
-                            Check every detail before you confirm. You can still
-                            change anything.
+                            {{
+                                t(
+                                    'Check every detail before you confirm. You can still change anything.',
+                                )
+                            }}
                         </p>
 
                         <div class="review-boat">
@@ -149,8 +163,15 @@ const confirmBooking = (): void => {
                                             class="icon-ship"
                                             aria-hidden="true"
                                         ></i>
-                                        {{ boat.vessel }} · up to
-                                        {{ boat.capacity }} guests
+                                        {{
+                                            t(
+                                                '{vessel} · up to {count} guests',
+                                                {
+                                                    vessel: boat.vessel,
+                                                    count: boat.capacity,
+                                                },
+                                            )
+                                        }}
                                     </li>
                                 </ul>
                             </div>
@@ -161,16 +182,16 @@ const confirmBooking = (): void => {
                         <header class="review-head">
                             <h3>
                                 <i class="icon-calendar" aria-hidden="true"></i>
-                                Booking details
+                                {{ t('Booking Details') }}
                             </h3>
                             <Link :href="bookingCreate.url()" class="link-btn">
                                 <i class="icon-edit" aria-hidden="true"></i>
-                                Edit
+                                {{ t('Edit') }}
                             </Link>
                         </header>
                         <dl class="info-list">
                             <div class="info-row">
-                                <dt>Date</dt>
+                                <dt>{{ t('Date') }}</dt>
                                 <dd>
                                     <strong>{{
                                         formatBookingDate(draft.date)
@@ -178,7 +199,7 @@ const confirmBooking = (): void => {
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Time</dt>
+                                <dt>{{ t('Time') }}</dt>
                                 <dd>
                                     {{ boat.time }}
                                     <span class="muted"
@@ -187,16 +208,21 @@ const confirmBooking = (): void => {
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Guests</dt>
+                                <dt>{{ t('Guests') }}</dt>
                                 <dd>
                                     {{ guestText(draft, boat) }}
                                     <span class="muted"
-                                        >· {{ price?.guests }} in total</span
+                                        >·
+                                        {{
+                                            t('{count} in total', {
+                                                count: price?.guests ?? 0,
+                                            })
+                                        }}</span
                                     >
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Departure</dt>
+                                <dt>{{ t('Departure') }}</dt>
                                 <dd>{{ boat.departure }}</dd>
                             </div>
                         </dl>
@@ -206,34 +232,34 @@ const confirmBooking = (): void => {
                         <header class="review-head">
                             <h3>
                                 <i class="icon-user" aria-hidden="true"></i>
-                                Guest details
+                                {{ t('Guest Details') }}
                             </h3>
                             <Link
                                 :href="visitorInformation.url()"
                                 class="link-btn"
                             >
                                 <i class="icon-edit" aria-hidden="true"></i>
-                                Edit
+                                {{ t('Edit') }}
                             </Link>
                         </header>
                         <dl v-if="visitor" class="info-list">
                             <div class="info-row">
-                                <dt>Name</dt>
+                                <dt>{{ t('Name') }}</dt>
                                 <dd>
                                     {{ visitor.firstName }}
                                     {{ visitor.lastName }}
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Email</dt>
+                                <dt>{{ t('Email') }}</dt>
                                 <dd>{{ visitor.email }}</dd>
                             </div>
                             <div class="info-row">
-                                <dt>Phone</dt>
+                                <dt>{{ t('Phone') }}</dt>
                                 <dd>{{ visitor.phone }}</dd>
                             </div>
                             <div class="info-row">
-                                <dt>Address</dt>
+                                <dt>{{ t('Address') }}</dt>
                                 <dd>
                                     {{ visitor.street }}<br />
                                     {{ visitor.postalCity }}<br />
@@ -241,25 +267,29 @@ const confirmBooking = (): void => {
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>How did you hear about us?</dt>
+                                <dt>{{ t('How Did You Hear About Us?') }}</dt>
                                 <dd>{{ visitor.referral }}</dd>
                             </div>
                             <div class="info-row">
-                                <dt>Special requests</dt>
+                                <dt>{{ t('Special Requests') }}</dt>
                                 <dd>
                                     <span v-if="visitor.requests">{{
                                         visitor.requests
                                     }}</span>
-                                    <span v-else class="muted">None</span>
+                                    <span v-else class="muted">{{
+                                        t('None')
+                                    }}</span>
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Newsletter</dt>
+                                <dt>{{ t('Newsletter') }}</dt>
                                 <dd>
                                     {{
                                         visitor.newsletter
-                                            ? 'Yes, send me new experiences (double opt-in)'
-                                            : 'No'
+                                            ? t(
+                                                  'Yes, send me new experiences (double opt-in)',
+                                              )
+                                            : t('No')
                                     }}
                                 </dd>
                             </div>
@@ -285,7 +315,7 @@ const confirmBooking = (): void => {
                                     class="icon-cloud-sun"
                                     aria-hidden="true"
                                 ></i>
-                                Weather &amp; cancellation
+                                {{ t('Weather & Cancellation') }}
                             </h3>
                         </header>
                         <ul class="policy-list">
@@ -297,23 +327,25 @@ const confirmBooking = (): void => {
                     </section>
                 </div>
 
-                <aside class="flow-aside" aria-label="Price overview">
+                <aside class="flow-aside" :aria-label="t('Price Overview')">
                     <div class="summary-card flow-card">
                         <div class="summary-card__body">
-                            <h2 class="summary-card__title">Price overview</h2>
+                            <h2 class="summary-card__title">
+                                {{ t('Price Overview') }}
+                            </h2>
                             <dl class="sum-list">
                                 <div class="sum-row">
-                                    <dt>Date</dt>
+                                    <dt>{{ t('Date') }}</dt>
                                     <dd>
                                         {{ formatBookingDate(draft.date) }}
                                     </dd>
                                 </div>
                                 <div class="sum-row">
-                                    <dt>Guests</dt>
+                                    <dt>{{ t('Guests') }}</dt>
                                     <dd>{{ guestText(draft, boat) }}</dd>
                                 </div>
                                 <div class="sum-row">
-                                    <dt>Time</dt>
+                                    <dt>{{ t('Time') }}</dt>
                                     <dd>{{ boat.time }}</dd>
                                 </div>
                             </dl>
@@ -332,28 +364,32 @@ const confirmBooking = (): void => {
                             </dl>
                             <dl v-if="price" class="sum-totals">
                                 <div class="sum-row sum-row--total">
-                                    <dt>Total price</dt>
+                                    <dt>{{ t('Total Price') }}</dt>
                                     <dd>{{ formatMoney(price.total) }}</dd>
                                 </div>
                                 <div class="sum-row">
                                     <dt>
-                                        Online deposit ({{
-                                            price.depositLabel
-                                        }})
+                                        {{
+                                            t('Online Deposit ({label})', {
+                                                label: price.depositLabel,
+                                            })
+                                        }}
                                     </dt>
                                     <dd>
                                         {{ formatMoney(price.deposit) }}
                                     </dd>
                                 </div>
                                 <div class="sum-row">
-                                    <dt>Pay on board (cash or card)</dt>
+                                    <dt>
+                                        {{ t('Pay on Board (Cash or Card)') }}
+                                    </dt>
                                     <dd>
                                         {{ formatMoney(price.onBoard) }}
                                     </dd>
                                 </div>
                             </dl>
                             <div v-if="price" class="sum-today">
-                                <span>Due today</span>
+                                <span>{{ t('Due Today') }}</span>
                                 <strong>{{
                                     formatMoney(price.deposit)
                                 }}</strong>
@@ -364,26 +400,28 @@ const confirmBooking = (): void => {
                                 :disabled="form.processing || !visitor"
                                 @click="confirmBooking"
                             >
-                                Confirm booking
+                                {{ t('Confirm Booking') }}
                             </button>
                             <p v-if="confirmError" class="legal field-error">
                                 {{ confirmError }}
                             </p>
                             <p class="legal">
-                                By booking you accept our
-                                <Link :href="terms()" class="link-btn"
-                                    >Terms and conditions</Link
-                                >
-                                and our
-                                <Link :href="privacy()" class="link-btn"
-                                    >Privacy policy</Link
+                                {{ t('By booking you accept our') }}
+                                <Link :href="terms()" class="link-btn">{{
+                                    t('Terms and Conditions')
+                                }}</Link>
+                                {{ t('and our') }}
+                                <Link :href="privacy()" class="link-btn">{{
+                                    t('Privacy Policy')
+                                }}</Link
                                 >.
                             </p>
                             <p class="legal">
-                                Leisure services with a fixed date have no
-                                14-day withdrawal right. By continuing you agree
-                                that booking and intermediary services start
-                                immediately.
+                                {{
+                                    t(
+                                        'Leisure services with a fixed date have no 14-day withdrawal right. By continuing you agree that booking and intermediary services start immediately.',
+                                    )
+                                }}
                             </p>
                         </div>
                     </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteBookingPageProps } from '@/types';
@@ -12,6 +13,8 @@ import {
     formatMoney,
     guestText,
 } from '@/website/utils/bookingPrice';
+
+const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -80,8 +83,10 @@ const qrPayload = computed(() => {
     ].join('\n');
 });
 
-const qrTitle = computed(
-    () => `Boarding pass QR code for booking ${bookingReference.value}`,
+const qrTitle = computed(() =>
+    t('Boarding pass QR code for booking {reference}', {
+        reference: bookingReference.value,
+    }),
 );
 
 const qrSvg = computed(() => boardingQrSvg(qrPayload.value, qrTitle.value));
@@ -122,15 +127,15 @@ const printSummary = (): void => {
         <Head
             :title="
                 bookingReference
-                    ? `Booking ${bookingReference}`
-                    : 'Booking confirmation'
+                    ? t('Booking {reference}', { reference: bookingReference })
+                    : t('Booking Confirmation')
             "
         />
 
         <BookingFlowHero
-            title="Booking confirmed"
+            :title="t('Booking Confirmed')"
             :back-href="home.url()"
-            back-label="Back to home"
+            :back-label="t('Back to Home')"
             :current-step="4"
             :boat-slug="boat?.slug"
         />
@@ -177,20 +182,25 @@ const printSummary = (): void => {
                             <path d="M15 27l7 7 15-16" />
                         </svg>
                     </div>
-                    <span class="step-label">Booking confirmed</span>
+                    <span class="step-label">{{ t('Booking Confirmed') }}</span>
                     <h2 class="confirm-title">
-                        Thank you, {{ visitor.firstName }}! Your day on the
-                        water is booked.
+                        {{
+                            t(
+                                'Thank you, {name}! Your day on the water is booked.',
+                                { name: visitor.firstName },
+                            )
+                        }}
                     </h2>
                     <p class="confirm-text">
-                        We have received your booking for
-                        <strong>{{ boat.name }}</strong> on
-                        <strong>{{ formatBookingDate(draft.date) }}</strong>. A
-                        confirmation would be sent to
+                        {{ t('We have received your booking for') }}
+                        <strong>{{ boat.name }}</strong>
+                        {{ t('on') }}
+                        <strong>{{ formatBookingDate(draft.date) }}</strong>.
+                        {{ t('A confirmation would be sent to') }}
                         <strong>{{ visitor.email }}</strong>.
                     </p>
                     <div class="ref-box">
-                        <span>Booking reference</span>
+                        <span>{{ t('Booking Reference') }}</span>
                         <strong id="refCode">{{ bookingReference }}</strong>
                         <button
                             id="copyRef"
@@ -199,7 +209,7 @@ const printSummary = (): void => {
                             @click="copyReference"
                         >
                             <i class="icon-copy" aria-hidden="true"></i>
-                            {{ copied ? 'Copied' : 'Copy' }}
+                            {{ copied ? t('Copied') : t('Copy') }}
                         </button>
                     </div>
                 </section>
@@ -212,35 +222,39 @@ const printSummary = (): void => {
                     <div class="boarding-pass__body">
                         <span class="step-label">
                             <i class="icon-scan" aria-hidden="true"></i>
-                            Boarding pass
+                            {{ t('Boarding Pass') }}
                         </span>
-                        <h3 id="passTitle">Show this QR code when you board</h3>
+                        <h3 id="passTitle">
+                            {{ t('Show this QR code when you board') }}
+                        </h3>
                         <p class="muted">
-                            The crew scans it at the meeting point to check in
-                            your group. Save it on your phone or print this
-                            page.
+                            {{
+                                t(
+                                    'The crew scans it at the meeting point to check in your group. Save it on your phone or print this page.',
+                                )
+                            }}
                         </p>
                         <dl class="pass-list">
                             <div>
-                                <dt>Reference</dt>
+                                <dt>{{ t('Reference') }}</dt>
                                 <dd>{{ bookingReference }}</dd>
                             </div>
                             <div>
-                                <dt>Date</dt>
+                                <dt>{{ t('Date') }}</dt>
                                 <dd>
                                     {{ formatBookingDateShort(draft.date) }}
                                 </dd>
                             </div>
                             <div>
-                                <dt>Boarding</dt>
+                                <dt>{{ t('Boarding') }}</dt>
                                 <dd>{{ boardingTime }}</dd>
                             </div>
                             <div>
-                                <dt>Guests</dt>
+                                <dt>{{ t('Guests') }}</dt>
                                 <dd>{{ price.guests }}</dd>
                             </div>
                             <div>
-                                <dt>Lead guest</dt>
+                                <dt>{{ t('Lead Guest') }}</dt>
                                 <dd>{{ leadGuest }}</dd>
                             </div>
                         </dl>
@@ -250,7 +264,7 @@ const printSummary = (): void => {
                             @click="downloadQr"
                         >
                             <i class="icon-download" aria-hidden="true"></i>
-                            Download QR code
+                            {{ t('Download QR Code') }}
                         </button>
                     </div>
                 </section>
@@ -260,7 +274,7 @@ const printSummary = (): void => {
                         <header class="review-head">
                             <h3>
                                 <i class="icon-ship" aria-hidden="true"></i>
-                                Selected boat
+                                {{ t('Selected Boat') }}
                             </h3>
                         </header>
                         <div class="review-boat">
@@ -288,8 +302,15 @@ const printSummary = (): void => {
                                             class="icon-ship"
                                             aria-hidden="true"
                                         ></i>
-                                        {{ boat.vessel }} · up to
-                                        {{ boat.capacity }} guests
+                                        {{
+                                            t(
+                                                '{vessel} · up to {count} guests',
+                                                {
+                                                    vessel: boat.vessel,
+                                                    count: boat.capacity,
+                                                },
+                                            )
+                                        }}
                                     </li>
                                 </ul>
                             </div>
@@ -300,12 +321,12 @@ const printSummary = (): void => {
                         <header class="review-head">
                             <h3>
                                 <i class="icon-calendar" aria-hidden="true"></i>
-                                Booking details
+                                {{ t('Booking Details') }}
                             </h3>
                         </header>
                         <dl class="info-list">
                             <div class="info-row">
-                                <dt>Date</dt>
+                                <dt>{{ t('Date') }}</dt>
                                 <dd>
                                     <strong>{{
                                         formatBookingDate(draft.date)
@@ -313,7 +334,7 @@ const printSummary = (): void => {
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Time</dt>
+                                <dt>{{ t('Time') }}</dt>
                                 <dd>
                                     {{ boat.time }}
                                     <span class="muted"
@@ -322,16 +343,21 @@ const printSummary = (): void => {
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Guests</dt>
+                                <dt>{{ t('Guests') }}</dt>
                                 <dd>
                                     {{ guestText(draft, boat) }}
                                     <span class="muted"
-                                        >· {{ price.guests }} in total</span
+                                        >·
+                                        {{
+                                            t('{count} in total', {
+                                                count: price.guests,
+                                            })
+                                        }}</span
                                     >
                                 </dd>
                             </div>
                             <div class="info-row">
-                                <dt>Departure</dt>
+                                <dt>{{ t('Departure') }}</dt>
                                 <dd>{{ boat.departure }}</dd>
                             </div>
                         </dl>
@@ -341,24 +367,24 @@ const printSummary = (): void => {
                         <header class="review-head">
                             <h3>
                                 <i class="icon-user" aria-hidden="true"></i>
-                                Contact details
+                                {{ t('Contact Details') }}
                             </h3>
                         </header>
                         <dl class="info-list">
                             <div class="info-row">
-                                <dt>Name</dt>
+                                <dt>{{ t('Name') }}</dt>
                                 <dd>{{ leadGuest }}</dd>
                             </div>
                             <div class="info-row">
-                                <dt>Email</dt>
+                                <dt>{{ t('Email') }}</dt>
                                 <dd>{{ visitor.email }}</dd>
                             </div>
                             <div class="info-row">
-                                <dt>Phone</dt>
+                                <dt>{{ t('Phone') }}</dt>
                                 <dd>{{ visitor.phone }}</dd>
                             </div>
                             <div class="info-row">
-                                <dt>Address</dt>
+                                <dt>{{ t('Address') }}</dt>
                                 <dd>
                                     {{ visitor.street }},
                                     {{ visitor.postalCity }},
@@ -366,7 +392,7 @@ const printSummary = (): void => {
                                 </dd>
                             </div>
                             <div v-if="visitor.requests" class="info-row">
-                                <dt>Special requests</dt>
+                                <dt>{{ t('Special Requests') }}</dt>
                                 <dd>{{ visitor.requests }}</dd>
                             </div>
                         </dl>
@@ -376,7 +402,7 @@ const printSummary = (): void => {
                         <header class="review-head">
                             <h3>
                                 <i class="icon-wallet" aria-hidden="true"></i>
-                                Price overview
+                                {{ t('Price Overview') }}
                             </h3>
                         </header>
                         <dl class="sum-lines">
@@ -394,15 +420,15 @@ const printSummary = (): void => {
                         </dl>
                         <dl class="sum-totals">
                             <div class="sum-row sum-row--total">
-                                <dt>Booking total</dt>
+                                <dt>{{ t('Booking Total') }}</dt>
                                 <dd>{{ formatMoney(price.total) }}</dd>
                             </div>
                             <div class="sum-row">
-                                <dt>Deposit (paid online)</dt>
+                                <dt>{{ t('Deposit (Paid Online)') }}</dt>
                                 <dd>{{ formatMoney(price.deposit) }}</dd>
                             </div>
                             <div class="sum-row sum-row--due">
-                                <dt>Pay on site (cash or card)</dt>
+                                <dt>{{ t('Pay on Site (Cash or Card)') }}</dt>
                                 <dd>{{ formatMoney(price.onBoard) }}</dd>
                             </div>
                         </dl>
@@ -410,17 +436,20 @@ const printSummary = (): void => {
                 </div>
 
                 <section class="flow-card next-steps">
-                    <h3>What happens next?</h3>
+                    <h3>{{ t('What Happens Next?') }}</h3>
                     <ol>
                         <li>
                             <span>
                                 <i class="icon-mail" aria-hidden="true"></i>
                             </span>
                             <div>
-                                <strong>Check your inbox</strong>
+                                <strong>{{ t('Check Your Inbox') }}</strong>
                                 <p>
-                                    Your booking confirmation and meeting-point
-                                    details would arrive by email.
+                                    {{
+                                        t(
+                                            'Your booking confirmation and meeting-point details would arrive by email.',
+                                        )
+                                    }}
                                 </p>
                             </div>
                         </li>
@@ -429,13 +458,19 @@ const printSummary = (): void => {
                                 <i class="icon-map-pin" aria-hidden="true"></i>
                             </span>
                             <div>
-                                <strong>Arrive 20 minutes early</strong>
+                                <strong>{{
+                                    t('Arrive 20 Minutes Early')
+                                }}</strong>
                                 <p>
-                                    The exact meeting point in
-                                    {{ boat.location }} is shared 24 hours
-                                    before departure. Be there before
-                                    {{ boardingTime }} and show your QR code to
-                                    board.
+                                    {{
+                                        t(
+                                            'The exact meeting point in {location} is shared 24 hours before departure. Be there before {time} and show your QR code to board.',
+                                            {
+                                                location: boat.location,
+                                                time: boardingTime,
+                                            },
+                                        )
+                                    }}
                                 </p>
                             </div>
                         </li>
@@ -444,11 +479,18 @@ const printSummary = (): void => {
                                 <i class="icon-wallet" aria-hidden="true"></i>
                             </span>
                             <div>
-                                <strong>Pay the rest on site</strong>
+                                <strong>{{ t('Pay the Rest on Site') }}</strong>
                                 <p>
-                                    {{ formatMoney(price.onBoard) }} in cash or
-                                    by card. Bring swimwear, a towel and sun
-                                    protection.
+                                    {{
+                                        t(
+                                            '{amount} in cash or by card. Bring swimwear, a towel and sun protection.',
+                                            {
+                                                amount: formatMoney(
+                                                    price.onBoard,
+                                                ),
+                                            },
+                                        )
+                                    }}
                                 </p>
                             </div>
                         </li>
@@ -458,7 +500,7 @@ const printSummary = (): void => {
                 <div class="confirm-actions">
                     <Link :href="home()" class="btn-gold btn-lg">
                         <i class="icon-arrow-left" aria-hidden="true"></i>
-                        Back to home
+                        {{ t('Back to Home') }}
                     </Link>
                     <button
                         type="button"
@@ -466,10 +508,10 @@ const printSummary = (): void => {
                         @click="printSummary"
                     >
                         <i class="icon-printer" aria-hidden="true"></i>
-                        Print overview
+                        {{ t('Print Overview') }}
                     </button>
                     <Link :href="boatsIndex()" class="btn-ghost btn-lg">
-                        Book another experience
+                        {{ t('Book Another Experience') }}
                     </Link>
                 </div>
             </template>

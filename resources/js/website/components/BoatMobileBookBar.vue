@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
+
+const { t } = useTranslations();
 
 const props = defineProps<{
     price: string;
@@ -52,7 +55,7 @@ onBeforeUnmount(() => {
     <div class="mobile-book-bar" :class="{ 'is-visible': isVisible }">
         <p>
             <strong>{{ price }}</strong>
-            <span>/ person</span>
+            <span>{{ t('/ Person') }}</span>
         </p>
         <Link
             :href="BookingController.start.url()"
@@ -60,7 +63,7 @@ onBeforeUnmount(() => {
             :data="startData"
             class="btn-gold"
         >
-            Book this boat
+            {{ t('Book This Boat') }}
         </Link>
     </div>
 </template>

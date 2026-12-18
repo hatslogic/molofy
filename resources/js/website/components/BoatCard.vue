@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { show as boatShow } from '@/routes/boats';
 import type { WebsiteExperienceCard } from '@/types';
@@ -15,19 +16,21 @@ const props = withDefaults(
     },
 );
 
+const { t } = useTranslations();
+
 const action = computed(() =>
     props.book
         ? {
               href: BookingController.start.url(),
               method: 'post' as const,
               data: { boat: props.boat.slug },
-              label: 'Book now',
+              label: t('Book Now'),
           }
         : {
               href: boatShow.url(props.boat.slug),
               method: 'get' as const,
               data: undefined,
-              label: 'View details',
+              label: t('View Details'),
           },
 );
 </script>
@@ -82,7 +85,7 @@ const action = computed(() =>
             <div class="boat-card__foot">
                 <p class="price">
                     <strong>{{ boat.priceFrom }}</strong>
-                    <span class="price__unit">/ Per person</span>
+                    <span class="price__unit">{{ t('/ Per Person') }}</span>
                 </p>
                 <Link
                     :href="action.href"

@@ -1,11 +1,18 @@
+<script setup lang="ts">
+import { useTranslations } from '@/composables/useTranslations';
+
+const { t } = useTranslations();
+</script>
+
 <template>
     <div class="notice-bar" role="note">
         <div class="container notice-inner">
             <i class="icon-info" aria-hidden="true"></i>
-            <span
-                >New bookings are no longer possible. MOLOFY will cease
-                operations on 2 September 2026.</span
-            >
+            <span>{{
+                t(
+                    'New bookings are no longer possible. MOLOFY will cease operations on 2 September 2026.',
+                )
+            }}</span>
         </div>
     </div>
 </template>

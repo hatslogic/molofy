@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import type { WebsiteAvailabilityMap } from '@/types';
 import {
     BOOKING_WINDOW,
@@ -29,7 +30,17 @@ const emit = defineEmits<{
     'update:modelValue': [value: string | null];
 }>();
 
-const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const { t, locale } = useTranslations();
+
+const weekdays = computed(() => [
+    t('Mo'),
+    t('Tu'),
+    t('We'),
+    t('Th'),
+    t('Fr'),
+    t('Sa'),
+    t('Su'),
+]);
 
 const today = new Date();
 const minMonth = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -59,7 +70,7 @@ watch(
 );
 
 const monthLabel = computed(() =>
-    view.value.toLocaleDateString('en-GB', {
+    view.value.toLocaleDateString(locale.value, {
         month: 'long',
         year: 'numeric',
     }),
@@ -97,13 +108,13 @@ const days = computed<DayCell[]>(() => {
 
         let statusText = '';
         if (availability.status === 'past') {
-            statusText = 'not bookable';
+            statusText = t('not bookable');
         } else if (availability.status === 'closed') {
-            statusText = 'no departure';
+            statusText = t('no departure');
         } else if (availability.status === 'full') {
-            statusText = 'fully booked';
+            statusText = t('fully booked');
         } else {
-            statusText = `${availability.free} free`;
+            statusText = t('{count} free', { count: availability.free });
         }
 
         cells.push({
@@ -113,7 +124,7 @@ const days = computed<DayCell[]>(() => {
             free: availability.free,
             disabled,
             selected,
-            label: `${date.toLocaleDateString('en-GB', {
+            label: `${date.toLocaleDateString(locale.value, {
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',
@@ -169,7 +180,7 @@ function selectDay(day: DayCell): void {
             <button
                 type="button"
                 class="cal-nav"
-                aria-label="Previous month"
+                :aria-label="t('Previous Month')"
                 :disabled="!canPrev"
                 @click="prevMonth"
             >
@@ -179,7 +190,7 @@ function selectDay(day: DayCell): void {
             <button
                 type="button"
                 class="cal-nav"
-                aria-label="Next month"
+                :aria-label="t('Next Month')"
                 :disabled="!canNext"
                 @click="nextMonth"
             >
@@ -215,16 +226,16 @@ function selectDay(day: DayCell): void {
                 @click="selectDay(day)"
             >
                 <span class="cal-num">{{ day.day }}</span>
-                <span v-if="!compact && day.free > 0" class="cal-free"
-                    >{{ day.free }} free</span
-                >
+                <span v-if="!compact && day.free > 0" class="cal-free">{{
+                    t('{count} free', { count: day.free })
+                }}</span>
             </button>
         </div>
 
         <ul class="cal-legend">
-            <li><span class="dot dot--ok"></span>Available</li>
-            <li><span class="dot dot--few"></span>Few spots</li>
-            <li><span class="dot dot--full"></span>Fully booked</li>
+            <li><span class="dot dot--ok"></span>{{ t('Available') }}</li>
+            <li><span class="dot dot--few"></span>{{ t('Few Spots') }}</li>
+            <li><span class="dot dot--full"></span>{{ t('Fully Booked') }}</li>
         </ul>
     </div>
 </template>

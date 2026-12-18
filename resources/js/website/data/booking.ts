@@ -4,10 +4,10 @@ export type BookingStep = {
 };
 
 export const bookingSteps: BookingStep[] = [
-    { label: 'Choose boat', key: 'boats' },
-    { label: 'Date & guests', key: 'date' },
-    { label: 'Your details', key: 'visitor' },
-    { label: 'Review & confirm', key: 'summary' },
+    { label: 'Choose Boat', key: 'boats' },
+    { label: 'Date & Guests', key: 'date' },
+    { label: 'Your Details', key: 'visitor' },
+    { label: 'Review & Confirm', key: 'summary' },
 ];
 
 export const referralOptions = [
