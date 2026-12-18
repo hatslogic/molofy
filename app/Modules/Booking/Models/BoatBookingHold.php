@@ -5,7 +5,12 @@ namespace App\Modules\Booking\Models;
 use App\Modules\Experience\Models\BoatDeparture;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon $expires_at
+ * @property Carbon|null $released_at
+ */
 class BoatBookingHold extends Model
 {
     protected $guarded = [];

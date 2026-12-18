@@ -2,18 +2,25 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { home } from '@/routes';
+import { show as boatShow } from '@/routes/boats';
+import type { WebsiteFooterExperience } from '@/types';
 import { bookingHref, websiteMenu } from '@/website/data/header';
 import { scrollToHash } from '@/website/utils/scrollToHash';
 import FooterBottom from './FooterBottom.vue';
 import {
     footerBlurb,
     footerContact,
-    footerExperiences,
     footerSocial,
 } from '@/website/data/footer';
 
 const page = usePage();
 const isHome = computed(() => page.url.split(/[?#]/)[0] === home.url());
+
+const footerExperiences = computed((): WebsiteFooterExperience[] => {
+    const experiences = page.props.footerExperiences;
+
+    return Array.isArray(experiences) ? experiences : [];
+});
 
 /**
  * On the home page, scroll to section hashes instead of a full Inertia visit.
@@ -84,9 +91,9 @@ const handleExploreClick = (href: string, event: MouseEvent): void => {
                 <ul>
                     <li
                         v-for="experience in footerExperiences"
-                        :key="experience.label"
+                        :key="experience.slug"
                     >
-                        <Link :href="experience.href">{{
+                        <Link :href="boatShow.url(experience.slug)">{{
                             experience.label
                         }}</Link>
                     </li>

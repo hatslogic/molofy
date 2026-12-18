@@ -10,12 +10,18 @@ import {
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
 
-const props = defineProps<{
-    boat: WebsiteExperienceDetail;
-    draft: BookingDraft;
-    editHref?: string;
-    showMedia?: boolean;
-}>();
+const props = withDefaults(
+    defineProps<{
+        boat: WebsiteExperienceDetail;
+        draft: BookingDraft;
+        editHref?: string;
+        showMedia?: boolean;
+    }>(),
+    {
+        // Vue boolean props default to false unless overridden.
+        showMedia: true,
+    },
+);
 
 const price = computed(() =>
     calcPrice(
@@ -30,12 +36,14 @@ const price = computed(() =>
 const dateLabel = computed(
     () => formatBookingDate(props.draft.date) || 'Choose a date',
 );
+
+const coverImage = computed(() => props.boat.gallery[0] ?? '');
 </script>
 
 <template>
     <div class="summary-card flow-card">
-        <div v-if="showMedia !== false" class="summary-card__media">
-            <img :src="boat.gallery[0]" :alt="boat.name" />
+        <div v-if="showMedia && coverImage" class="summary-card__media">
+            <img :src="coverImage" :alt="boat.name" />
             <span class="chip chip--glass">{{ boat.typeLabel }}</span>
         </div>
 
