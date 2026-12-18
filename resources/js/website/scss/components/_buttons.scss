@@ -132,3 +132,31 @@
     padding: 10px 14px;
     font-size: $text-sm;
 }
+
+.btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1.5px solid rgba($white, 0.6);
+    border-radius: 8px;
+    background: rgba($white, 0.92);
+    color: $navy;
+    font-size: $text-sm;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 0.25s $ease,
+        border-color 0.25s $ease,
+        transform 0.25s $ease;
+
+    &:hover {
+        background: $white;
+        border-color: $gold;
+        transform: translateY(-1px);
+    }
+}

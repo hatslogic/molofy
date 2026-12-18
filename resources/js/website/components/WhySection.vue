@@ -1,6 +1,41 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import SectionHead from './SectionHead.vue';
-import { howSteps, whyCards } from '@/website/data/home';
+import {
+    depositParams,
+    howSteps as rawHowSteps,
+    whyCards as rawWhyCards,
+} from '@/website/data/home';
+
+const props = withDefaults(
+    defineProps<{
+        depositPercentage?: number;
+    }>(),
+    {
+        depositPercentage: 10,
+    },
+);
+
+const { t } = useTranslations();
+
+const deposit = computed(() => depositParams(props.depositPercentage));
+
+const whyCards = computed(() =>
+    rawWhyCards.map((card) => ({
+        ...card,
+        title: t(card.title),
+        text: t(card.text, deposit.value),
+    })),
+);
+
+const howSteps = computed(() =>
+    rawHowSteps.map((step) => ({
+        ...step,
+        title: t(step.title),
+        text: t(step.text, deposit.value),
+    })),
+);
 </script>
 
 <template>
@@ -9,10 +44,14 @@ import { howSteps, whyCards } from '@/website/data/home';
             <SectionHead
                 center
                 light
-                eyebrow="Why MOLOFY"
+                :eyebrow="t('Why MOLOFY')"
                 title-id="whyTitle"
-                title-html="Why book your boat day <em>with us?</em>"
-                text="We take care of the details so you can simply enjoy the sea."
+                :title-html="t('Why book your boat day <em>with us?</em>')"
+                :text="
+                    t(
+                        'We take care of the details so you can simply enjoy the sea.',
+                    )
+                "
             />
 
             <div class="why-grid">
@@ -32,7 +71,7 @@ import { howSteps, whyCards } from '@/website/data/home';
                 </article>
             </div>
 
-            <ol class="how-steps" aria-label="How booking works">
+            <ol class="how-steps" :aria-label="t('How booking works')">
                 <li v-for="step in howSteps" :key="step.step">
                     <span>{{ step.step }}</span>
                     <div>

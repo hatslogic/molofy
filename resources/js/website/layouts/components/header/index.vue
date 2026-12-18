@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 import {
     bookingHref,
@@ -9,8 +10,10 @@ import {
     type WebsiteLanguage,
     type WebsiteMenuItem,
 } from '@/website/data/header';
+import { scrollToHash } from '@/website/utils/scrollToHash';
 
 const page = usePage();
+const { t, locale, setLocale } = useTranslations();
 const path = computed<string>(() => page.url.split(/[?#]/)[0]);
 const isHome = computed(() => path.value === home.url());
 
@@ -19,16 +22,55 @@ const navToggle = ref<HTMLElement | null>(null);
 const navDropdown = ref<HTMLElement | null>(null);
 const langOpen = ref(false);
 const navOpen = ref(false);
-const selectedLang = ref<WebsiteLanguage>(websiteLanguages[1]);
 const isScrolled = ref(false);
+
+/**
+ * Resolve the active language option from the shared locale prop.
+ */
+const selectedLang = computed<WebsiteLanguage>(() => {
+    return (
+        websiteLanguages.find((language) => language.lang === locale.value) ??
+        websiteLanguages[1]
+    );
+});
+
+/**
+ * Path portion of a menu href (hash/query stripped).
+ */
+const itemPath = (href: string): string => href.split(/[?#]/)[0] || '/';
 
 /**
  * Check whether a menu item matches the current page.
  */
-const isActive = (item: WebsiteMenuItem): boolean =>
-    item.exact
-        ? path.value === item.href
-        : path.value === item.href || path.value.startsWith(`${item.href}/`);
+const isActive = (item: WebsiteMenuItem): boolean => {
+    const hrefPath = itemPath(item.href);
+
+    // Home-section anchors (#about, #gallery, #contact) are not page routes.
+    if (hrefPath === home.url() && item.href.includes('#')) {
+        return false;
+    }
+
+    return item.exact
+        ? path.value === hrefPath
+        : path.value === hrefPath || path.value.startsWith(`${hrefPath}/`);
+};
+
+/**
+ * On the home page, scroll to section hashes instead of a full Inertia visit.
+ */
+const handleNavClick = (item: WebsiteMenuItem, event: MouseEvent): void => {
+    closeNavMenu();
+
+    const hashIndex = item.href.indexOf('#');
+    if (hashIndex === -1 || !isHome.value) {
+        return;
+    }
+
+    event.preventDefault();
+    const hash = item.href.slice(hashIndex);
+    window.history.pushState({}, '', `${home.url()}${hash}`);
+    scrollToHash(hash);
+};
 
 const toggleLangMenu = (): void => {
     langOpen.value = !langOpen.value;
@@ -48,9 +90,12 @@ const closeNavMenu = (): void => {
     navOpen.value = false;
 };
 
+/**
+ * Persist the selected website locale via the locale route.
+ */
 const selectLanguage = (language: WebsiteLanguage): void => {
-    selectedLang.value = language;
     langOpen.value = false;
+    setLocale(language.lang);
 };
 
 const onDocumentClick = (event: MouseEvent): void => {
@@ -102,18 +147,22 @@ onBeforeUnmount(() => {
     >
         <header class="site-header">
             <div class="container header-inner">
-                <Link :href="home()" class="brand" aria-label="MOLOFY – Home">
+                <Link
+                    :href="home()"
+                    class="brand"
+                    :aria-label="t('Molofy – Home')"
+                >
                     <img
-                        class="brand-mark"
-                        src="/images/logo/molofy-mark.svg"
-                        alt=""
-                        width="26"
-                        height="33"
+                        class="brand-logo"
+                        src="/images/logo.png"
+                        alt="Molofy"
+                        width="160"
+                        height="40"
+                        decoding="async"
                     />
-                    <span class="brand-name">MOLOFY</span>
                 </Link>
 
-                <nav class="main-nav" aria-label="Main navigation">
+                <nav class="main-nav" :aria-label="t('Main navigation')">
                     <ul class="nav-list">
                         <li v-for="item in websiteMenu" :key="item.href">
                             <Link
@@ -123,14 +172,15 @@ onBeforeUnmount(() => {
                                 :aria-current="
                                     isActive(item) ? 'page' : undefined
                                 "
+                                @click="handleNavClick(item, $event)"
                             >
-                                {{ item.label }}
+                                {{ t(item.label) }}
                             </Link>
                         </li>
                     </ul>
 
                     <Link :href="bookingHref" class="btn btn-gold nav-cta">
-                        Book now
+                        {{ t('Book Now') }}
                         <i class="icon-arrow-right" aria-hidden="true"></i>
                     </Link>
                 </nav>
@@ -141,7 +191,11 @@ onBeforeUnmount(() => {
                         class="lang-toggle"
                         :aria-expanded="langOpen"
                         aria-controls="langList"
-                        :aria-label="`Language: ${selectedLang.label}`"
+                        :aria-label="
+                            t('Language: {label}', {
+                                label: selectedLang.label,
+                            })
+                        "
                         @click.stop="toggleLangMenu"
                     >
                         <i class="icon-globe" aria-hidden="true"></i>
@@ -193,7 +247,7 @@ onBeforeUnmount(() => {
                         ref="navToggle"
                         class="nav-toggle"
                         type="button"
-                        aria-label="Menu"
+                        :aria-label="t('Menu')"
                         aria-controls="navDropdown"
                         :aria-expanded="navOpen"
                         :class="{ 'is-open': navOpen }"
@@ -215,7 +269,7 @@ onBeforeUnmount(() => {
                 :aria-hidden="!navOpen"
             >
                 <div class="container nav-dropdown__inner">
-                    <nav aria-label="Mobile navigation">
+                    <nav :aria-label="t('Mobile navigation')">
                         <ul class="nav-dropdown__list">
                             <li v-for="item in websiteMenu" :key="item.href">
                                 <Link
@@ -228,9 +282,9 @@ onBeforeUnmount(() => {
                                     :aria-current="
                                         isActive(item) ? 'page' : undefined
                                     "
-                                    @click="closeNavMenu"
+                                    @click="handleNavClick(item, $event)"
                                 >
-                                    {{ item.label }}
+                                    {{ t(item.label) }}
                                 </Link>
                             </li>
                         </ul>
@@ -241,7 +295,7 @@ onBeforeUnmount(() => {
                         class="btn btn-gold nav-dropdown__cta"
                         @click="closeNavMenu"
                     >
-                        Book now
+                        {{ t('Book Now') }}
                         <i class="icon-arrow-right" aria-hidden="true"></i>
                     </Link>
                 </div>
@@ -315,25 +369,15 @@ onBeforeUnmount(() => {
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    color: $white;
 }
 
-.brand-mark {
-    width: 26px;
-    height: auto;
+.brand-logo {
     display: block;
-}
-
-.brand-name {
-    font-family: $font-heading;
-    font-size: $text-title-md;
-    font-weight: 700;
-    letter-spacing: 2.5px;
-    color: $white;
+    width: auto;
+    height: 40px;
 
     @media (max-width: $mobile-md) {
-        font-size: $text-title-sm;
+        height: 32px;
     }
 }
 

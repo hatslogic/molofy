@@ -15,7 +15,7 @@ const passwordInput = useTemplateRef('passwordInput');
 <template>
     <BCard no-body class="rounded-4 border border-danger-subtle mt-4">
         <BCardBody>
-            <h4 class="text-danger">{{ t('Delete account') }}</h4>
+            <h4 class="text-danger">{{ t('Delete Account') }}</h4>
             <p class="text-muted">
                 {{
                     t(
@@ -28,14 +28,14 @@ const passwordInput = useTemplateRef('passwordInput');
                 data-test="delete-user-button"
                 @click="showModal = true"
             >
-                {{ t('Delete account') }}
+                {{ t('Delete Account') }}
             </BButton>
         </BCardBody>
     </BCard>
 
     <BModal
         v-model="showModal"
-        title="Delete account"
+        title="Delete Account"
         no-footer
         teleport-disabled
     >
@@ -77,7 +77,7 @@ const passwordInput = useTemplateRef('passwordInput');
                     {{ t('Cancel') }}
                 </BButton>
                 <BButton type="submit" variant="danger" :disabled="processing">
-                    {{ t('Delete account') }}
+                    {{ t('Delete Account') }}
                 </BButton>
             </div>
         </Form>

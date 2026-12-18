@@ -10,6 +10,15 @@
         padding-inline-start: 40px;
     }
 
+    // Choices.js puts `form-control` on the wrapper; pad the visible inner input.
+    .choices {
+        margin-bottom: 0;
+
+        .choices__inner {
+            padding-inline-start: 40px !important;
+        }
+    }
+
     .app-search-icon {
         width: 40px;
         font-size: 18px;

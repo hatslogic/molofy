@@ -50,7 +50,7 @@ const selectedDeparture = computed(
  */
 function barLabel(departure: DepartureDetail): string {
     if (departure.status === 'available' || departure.status === 'limited') {
-        return t('{count} free', { count: departure.remaining });
+        return t('{count} Free', { count: departure.remaining });
     }
 
     return t(departureStatusMeta[departure.status].label);

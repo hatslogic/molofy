@@ -5,11 +5,13 @@ withDefaults(
         titleHtml: string;
         text?: string;
         titleId: string;
+        headingTag?: 'h1' | 'h2';
         center?: boolean;
         light?: boolean;
     }>(),
     {
         text: undefined,
+        headingTag: 'h2',
         center: false,
         light: false,
     },
@@ -21,7 +23,12 @@ withDefaults(
         <span class="eyebrow" :class="{ 'eyebrow--light': light }">{{
             eyebrow
         }}</span>
-        <h2 class="section-title" :id="titleId" v-html="titleHtml"></h2>
+        <component
+            :is="headingTag"
+            class="section-title"
+            :id="titleId"
+            v-html="titleHtml"
+        />
         <p v-if="text" class="section-text">{{ text }}</p>
     </div>
 </template>

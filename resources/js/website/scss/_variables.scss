@@ -9,7 +9,8 @@ $primary-700: #163556;
 // Secondary — gold accent colour
 $secondary: #d4a63c;
 $secondary-500: #c99a2f;
-$secondary-600: #b88a22;
+// Darker gold for text/icons on light surfaces (WCAG AA ≥ 4.5:1).
+$secondary-600: #856314;
 $secondary-300: #e7c77c;
 
 // Palette aliases (use $primary / $secondary in new styles)
@@ -30,12 +31,15 @@ $line: #ebe2d2;
 $line-strong: #ddd2c0;
 $ink: $primary;
 $text: #46546a;
-$muted: #7c879a;
+// Secondary body text — AA on white and cream.
+$muted: #5c6678;
 $white: #ffffff;
 $black: #000000;
-$ocean: #3c78aa;
+$ocean: #3570a0;
 $danger: #b42318;
 $danger-soft: #fef3f2;
+// Form control borders — ≥ 3:1 against white.
+$input-border: #6b7589;
 $font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
 $font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -60,7 +64,7 @@ $text-icon-lg: 24px;
 $radius: 12px;
 $radius-sm: 6px;
 $shadow: 0 14px 34px -14px rgba($primary, 0.22);
-$top-h: 112px;
+$top-h: 75px;
 $ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
 $desktop-md: 1100px;

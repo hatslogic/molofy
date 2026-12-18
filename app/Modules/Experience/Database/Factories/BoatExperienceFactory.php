@@ -25,7 +25,7 @@ class BoatExperienceFactory extends Factory
             'slug' => Str::lower($code),
             'title' => [
                 'de' => 'Demo-Ausflug',
-                'en' => 'Demo trip',
+                'en' => 'Demo Trip',
                 'it' => 'Gita demo',
             ],
             'short_description' => [

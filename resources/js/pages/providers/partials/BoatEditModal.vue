@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
 import { BButton, BFormInput, BModal } from 'bootstrap-vue-next';
 import { watch } from 'vue';
 import ProviderBoatController from '@/actions/App/Modules/Provider/Http/Controllers/ProviderBoatController';
+import { useActionForm } from '@/composables/useActionForm';
 import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
 import type {
@@ -18,7 +18,7 @@ const open = defineModel<boolean>({ required: true });
 
 const { t } = useTranslations();
 
-const form = useForm<BoatEditFormData>({
+const { form, submitAction } = useActionForm<BoatEditFormData>({
     online_seat_limit: 0,
     experiences: [],
 });
@@ -56,35 +56,35 @@ const submit = (): void => {
         return;
     }
 
-    form.transform((data) => ({
-        online_seat_limit: data.online_seat_limit,
-        experiences: data.experiences.map((experience) => ({
-            id: experience.id,
-            default_departure_time: experience.default_departure_time || null,
-            default_return_time: experience.default_return_time || null,
-        })),
-    })).put(
-        ProviderBoatController.update.url({
+    submitAction({
+        method: 'put',
+        url: ProviderBoatController.update.url({
             provider: props.provider.id,
             boat: props.boat.id,
         }),
-        {
-            only: ['providers'],
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: () => {
-                open.value = false;
-                emit('saved');
-            },
+        transform: (data) => ({
+            online_seat_limit: data.online_seat_limit,
+            experiences: data.experiences.map((experience) => ({
+                id: experience.id,
+                default_departure_time:
+                    experience.default_departure_time || null,
+                default_return_time: experience.default_return_time || null,
+            })),
+        }),
+        only: ['providers'],
+        preserveState: true,
+        onSuccess: () => {
+            open.value = false;
+            emit('saved');
         },
-    );
+    });
 };
 </script>
 
 <template>
     <BModal v-model="open" size="lg" scrollable>
         <template #title>
-            <div class="fw-semibold">{{ t('Edit boat experiences') }}</div>
+            <div class="fw-semibold">{{ t('Edit Boat Experiences') }}</div>
             <div v-if="provider && boat" class="text-muted fs-base fw-normal">
                 {{ provider.company_name }} · {{ boat.name }}
             </div>
@@ -152,7 +152,7 @@ const submit = (): void => {
                         <label
                             class="form-label text-muted"
                             :for="`online_${experience.id}`"
-                            >{{ t('Online space limit') }}</label
+                            >{{ t('Online Space Limit') }}</label
                         >
                         <BFormInput
                             :id="`online_${experience.id}`"
@@ -177,7 +177,7 @@ const submit = (): void => {
                 form="boat-edit-form"
                 :disabled="form.processing"
             >
-                {{ t('Save experience settings') }}
+                {{ t('Save Experience Settings') }}
             </BButton>
         </template>
     </BModal>

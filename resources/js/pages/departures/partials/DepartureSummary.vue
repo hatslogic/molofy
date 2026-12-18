@@ -26,28 +26,28 @@ const boardingProgress = computed(() =>
 const information = computed(() => [
     { label: t('Boat'), value: props.departure.boat_name },
     {
-        label: t('Boat capacity'),
-        value: t('{count} guests', { count: props.departure.boat_capacity }),
+        label: t('Boat Capacity'),
+        value: t('{count} Guests', { count: props.departure.boat_capacity }),
     },
     {
-        label: t('Online space limit'),
-        value: t('{count} places', { count: props.departure.seat_limit }),
+        label: t('Online Space Limit'),
+        value: t('{count} Places', { count: props.departure.seat_limit }),
     },
     { label: t('Operator / Provider'), value: props.departure.operator },
     {
-        label: t('Departure date'),
+        label: t('Departure Date'),
         value: formatDepartureDate(props.departure.date, locale.value),
     },
 ]);
 
 const boarding = computed(() => [
-    { label: t('Sold seats'), value: String(props.departure.booked) },
+    { label: t('Sold Seats'), value: String(props.departure.booked) },
     {
-        label: t('Checked-in guests'),
+        label: t('Checked-In Guests'),
         value: String(props.departure.checked_in),
     },
-    { label: t('Not yet boarded'), value: String(notBoarded.value) },
-    { label: t('Boarding progress'), value: `${boardingProgress.value}%` },
+    { label: t('Not Yet Boarded'), value: String(notBoarded.value) },
+    { label: t('Boarding Progress'), value: `${boardingProgress.value}%` },
 ]);
 </script>
 
@@ -57,7 +57,7 @@ const boarding = computed(() => [
             <div class="card rounded-3 h-100 mb-0">
                 <div class="card-header">
                     <h5 class="card-title departure-title mb-0">
-                        {{ t('Departure information') }}
+                        {{ t('Departure Information') }}
                     </h5>
                 </div>
                 <div class="card-body">
@@ -71,7 +71,7 @@ const boarding = computed(() => [
                             </dd>
                         </template>
                         <dt class="col-6 fw-normal text-muted mb-0">
-                            {{ t('Departure status') }}
+                            {{ t('Departure Status') }}
                         </dt>
                         <dd class="col-6 text-end mb-0">
                             <span
@@ -83,7 +83,7 @@ const boarding = computed(() => [
                         </dd>
                         <template v-if="departure.closure_reason">
                             <dt class="col-6 fw-normal text-muted mt-2 mb-0">
-                                {{ t('Closure reason') }}
+                                {{ t('Closure Reason') }}
                             </dt>
                             <dd
                                 class="col-6 fw-semibold text-end text-break mt-2 mb-0"
@@ -100,7 +100,7 @@ const boarding = computed(() => [
             <div class="card rounded-3 h-100 mb-0">
                 <div class="card-header">
                     <h5 class="card-title departure-title mb-0">
-                        {{ t('Boarding status') }}
+                        {{ t('Boarding Status') }}
                     </h5>
                 </div>
                 <div class="card-body">

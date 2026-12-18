@@ -1,5 +1,31 @@
 <script setup lang="ts">
-import { trustItems } from '@/website/data/home';
+import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+import {
+    depositParams,
+    trustItems as rawTrustItems,
+} from '@/website/data/home';
+
+const props = withDefaults(
+    defineProps<{
+        depositPercentage?: number;
+    }>(),
+    {
+        depositPercentage: 10,
+    },
+);
+
+const { t } = useTranslations();
+
+const trustItems = computed(() => {
+    const deposit = depositParams(props.depositPercentage);
+
+    return rawTrustItems.map((item) => ({
+        ...item,
+        title: t(item.title, deposit),
+        text: t(item.text, deposit),
+    }));
+});
 </script>
 
 <template>
@@ -109,7 +135,7 @@ import { trustItems } from '@/website/data/home';
     color: $muted;
     .icon {
         font-size: $text-icon-lg;
-        color: $gold;
+        color: $gold-600;
     }
 }
 </style>

@@ -38,7 +38,7 @@ class UpdateDepartureSeatLimitRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'seat_limit' => __('Assigned places'),
+            'seat_limit' => __('Assigned Places'),
         ];
     }
 }

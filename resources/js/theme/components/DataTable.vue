@@ -25,10 +25,11 @@ const props = withDefaults(
             total: number;
         };
         label: string;
+        loading?: boolean;
         defaultSortBy?: string;
         defaultSortOrder?: SortOrder;
     }>(),
-    { defaultSortBy: '', defaultSortOrder: 'asc' },
+    { loading: false, defaultSortBy: '', defaultSortOrder: 'asc' },
 );
 
 const emit = defineEmits<{
@@ -94,7 +95,10 @@ const cellSlots = () =>
 </script>
 
 <template>
-    <div v-if="!paginator" class="d-flex justify-content-center align-items-center py-5">
+    <div
+        v-if="!paginator || loading"
+        class="d-flex justify-content-center align-items-center py-5"
+    >
         <BSpinner variant="primary" />
     </div>
 

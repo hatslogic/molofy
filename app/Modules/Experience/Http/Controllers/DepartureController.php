@@ -137,9 +137,11 @@ class DepartureController extends Controller
     {
         $this->availabilityService->adjustSeatLimit($departure, $request->integer('seat_limit'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Assigned places saved.')]);
-
-        return to_route('departures.show', $departure);
+        return $this->redirectWithToast(
+            'departures.show',
+            __('Assigned places saved.'),
+            parameters: ['departure' => $departure],
+        );
     }
 
     /**
@@ -156,9 +158,11 @@ class DepartureController extends Controller
 
         $this->closureService->close($departure, $request->boolean('cancel_bookings'), $request->string('closure_reason')->trim()->toString(), $user);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Departure closed.')]);
-
-        return to_route('departures.show', $departure);
+        return $this->redirectWithToast(
+            'departures.show',
+            __('Departure closed.'),
+            parameters: ['departure' => $departure],
+        );
     }
 
     /**
@@ -171,9 +175,11 @@ class DepartureController extends Controller
     {
         $this->closureService->reopen($departure);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Departure reopened.')]);
-
-        return to_route('departures.show', $departure);
+        return $this->redirectWithToast(
+            'departures.show',
+            __('Departure reopened.'),
+            parameters: ['departure' => $departure],
+        );
     }
 
     /**

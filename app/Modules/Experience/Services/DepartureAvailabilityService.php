@@ -267,6 +267,40 @@ class DepartureAvailabilityService
     }
 
     /**
+     * Remaining bookable seats for each departure id (seat limit minus booked and held).
+     *
+     * @param  list<int>  $departureIds
+     * @param  int|null  $exceptBookingId  Ignore this booking's active hold (wizard re-check).
+     * @return array<int, int>
+     */
+    public function remainingSeats(array $departureIds, ?int $exceptBookingId = null): array
+    {
+        if ($departureIds === []) {
+            return [];
+        }
+
+        $departures = BoatDeparture::query()
+            ->whereIn('id', $departureIds)
+            ->get(['id', 'seat_limit']);
+
+        $booked = $this->bookedSeats($departureIds);
+        $held = $this->heldSeats($departureIds, $exceptBookingId);
+
+        $remaining = [];
+
+        foreach ($departures as $departure) {
+            $remaining[(int) $departure->id] = max(
+                0,
+                (int) $departure->seat_limit
+                    - (int) ($booked[$departure->id] ?? 0)
+                    - (int) ($held[$departure->id] ?? 0),
+            );
+        }
+
+        return $remaining;
+    }
+
+    /**
      * Start a chronological departures query for a boat, optionally limited to one experience.
      *
      * @return Builder<BoatDeparture>
@@ -369,14 +403,19 @@ class DepartureAvailabilityService
      * Sum the seats reserved by unexpired active holds per departure.
      *
      * @param  list<int>  $departureIds
+     * @param  int|null  $exceptBookingId  Booking whose active hold should not count.
      * @return array<int, int|string> Held seats keyed by departure id.
      */
-    private function heldSeats(array $departureIds): array
+    private function heldSeats(array $departureIds, ?int $exceptBookingId = null): array
     {
         return BoatBookingHold::query()
             ->whereIn('departure_id', $departureIds)
             ->where('status', 'active')
             ->where('expires_at', '>', now())
+            ->when(
+                $exceptBookingId !== null,
+                fn ($query) => $query->where('booking_id', '!=', $exceptBookingId),
+            )
             ->groupBy('departure_id')
             ->selectRaw('departure_id, SUM(seat_count) as seats')
             ->pluck('seats', 'departure_id')

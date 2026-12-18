@@ -12,7 +12,9 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
 
     Route::get('boats', [BoatController::class, 'index'])->name('boats.index');
-    Route::get('boats/{id}', [BoatController::class, 'show'])->whereNumber('id')->name('boats.show');
+    Route::get('boats/{slug}', [BoatController::class, 'show'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->name('boats.show');
 
     Route::get('about', [PageController::class, 'about'])->name('about');
     Route::get('gallery', [PageController::class, 'gallery'])->name('gallery');
@@ -20,8 +22,12 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
 
     Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/', [BookingController::class, 'create'])->name('create');
+        Route::post('start', [BookingController::class, 'start'])->name('start');
+        Route::post('draft', [BookingController::class, 'storeDraft'])->name('draft');
         Route::get('visitor-information', [BookingController::class, 'visitorInformation'])->name('visitor-information');
+        Route::post('visitor-information', [BookingController::class, 'storeVisitor'])->name('visitor-information.store');
         Route::get('summary', [BookingController::class, 'summary'])->name('summary');
+        Route::post('summary', [BookingController::class, 'store'])->name('store');
         Route::get('checkout', [BookingController::class, 'checkout'])->name('checkout');
         Route::get('confirmation', [BookingController::class, 'confirmation'])->name('confirmation');
     });

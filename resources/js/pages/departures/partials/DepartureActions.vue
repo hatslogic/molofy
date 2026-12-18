@@ -139,13 +139,14 @@ function reopenDeparture(): void {
 
 <template>
     <div v-if="can('Departures Edit')">
+        <h6 class="mb-3">{{ t('Departure Actions') }}</h6>
         <BAccordion free flush class="d-grid gap-2">
             <DepartureActionItem
                 v-model="isAdjustOpen"
-                :title="t('Adjust available spaces')"
+                :title="t('Adjust Available Spaces')"
                 icon="equalizer-line"
                 variant="warning"
-                :submit-label="t('Save assignment')"
+                :submit-label="t('Save Assignment')"
                 :processing="form.processing"
                 :disabled="!departure.can_adjust"
                 @submit="save"
@@ -177,7 +178,7 @@ function reopenDeparture(): void {
                 </p>
 
                 <label for="assigned-places" class="form-label fs-sm">
-                    {{ t('Assigned places') }} *
+                    {{ t('Assigned Places') }} *
                 </label>
                 <BFormInput
                     id="assigned-places"
@@ -196,10 +197,10 @@ function reopenDeparture(): void {
             <DepartureActionItem
                 v-if="departure.status === 'closed'"
                 v-model="isReopenOpen"
-                :title="t('Reopen departure')"
+                :title="t('Reopen Departure')"
                 icon="check-line"
                 variant="warning"
-                :submit-label="t('Reopen departure')"
+                :submit-label="t('Reopen Departure')"
                 :processing="reopenForm.processing"
                 :disabled="!departure.can_reopen"
                 @submit="reopenDeparture"
@@ -236,10 +237,10 @@ function reopenDeparture(): void {
             <DepartureActionItem
                 v-else
                 v-model="isCloseOpen"
-                :title="t('Close departure')"
+                :title="t('Close Departure')"
                 icon="calendar-close-line"
                 variant="danger"
-                :submit-label="t('Close departure')"
+                :submit-label="t('Close Departure')"
                 :processing="closeForm.processing"
                 :disabled="departure.date_reached"
                 @submit="closeDeparture"
@@ -321,7 +322,7 @@ function reopenDeparture(): void {
                     <InputError :message="closeForm.errors.cancel_bookings" />
 
                     <label for="closure-reason" class="form-label fs-sm mt-3">
-                        {{ t('Closure reason') }} *
+                        {{ t('Closure Reason') }} *
                     </label>
                     <BFormTextarea
                         id="closure-reason"
@@ -329,7 +330,7 @@ function reopenDeparture(): void {
                         rows="2"
                         maxlength="1000"
                         required
-                        :placeholder="t('Why is this departure being closed?')"
+                        :placeholder="t('Why Is This Departure Being Closed?')"
                         :state="closeForm.errors.closure_reason ? false : null"
                     />
                     <InputError :message="closeForm.errors.closure_reason" />

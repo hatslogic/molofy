@@ -1,7 +1,37 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { index as boatsIndex } from '@/routes/boats';
-import { aboutChecks, aboutStats } from '@/website/data/home';
+import {
+    aboutChecks as rawAboutChecks,
+    aboutStats,
+    depositParams,
+} from '@/website/data/home';
+
+const props = withDefaults(
+    defineProps<{
+        depositPercentage?: number;
+    }>(),
+    {
+        depositPercentage: 10,
+    },
+);
+
+const { t } = useTranslations();
+
+const deposit = computed(() => depositParams(props.depositPercentage));
+
+const aboutChecks = computed(() =>
+    rawAboutChecks.map((item) => t(item, deposit.value)),
+);
+
+const stats = computed(() =>
+    aboutStats.map((stat) => ({
+        ...stat,
+        label: t(stat.label),
+    })),
+);
 </script>
 
 <template>
@@ -11,7 +41,11 @@ import { aboutChecks, aboutStats } from '@/website/data/home';
                 <img
                     class="about__img-main"
                     src="/images/website/gallery-deck-view.jpg"
-                    alt="Wooden boat deck looking out to blue water and green hills"
+                    :alt="
+                        t(
+                            'Wooden boat deck looking out to blue water and green hills',
+                        )
+                    "
                     loading="lazy"
                     width="1050"
                     height="1400"
@@ -19,33 +53,41 @@ import { aboutChecks, aboutStats } from '@/website/data/home';
                 <img
                     class="about__img-small"
                     src="/images/website/about-detail.jpg"
-                    alt="A sailing boat seen through Mediterranean pines"
+                    :alt="t('A sailing boat seen through Mediterranean pines')"
                     loading="lazy"
                     width="1000"
                     height="667"
                 />
                 <div class="about__badge">
                     <strong>60+</strong>
-                    <span>islands and islets to discover</span>
+                    <span>{{ t('islands and islets to discover') }}</span>
                 </div>
             </div>
 
             <div class="about__content">
-                <span class="eyebrow">About MOLOFY</span>
-                <h2 class="section-title" id="aboutTitle">
-                    Boat tours with heart in the
-                    <em>Caribbean of Europe</em>
-                </h2>
+                <span class="eyebrow">{{ t('About MOLOFY') }}</span>
+                <h2
+                    class="section-title"
+                    id="aboutTitle"
+                    v-html="
+                        t(
+                            'Boat tours with heart in the <em>Caribbean of Europe</em>',
+                        )
+                    "
+                ></h2>
                 <p class="lead">
-                    MOLOFY brings you closer to the La Maddalena Archipelago –
-                    pink granite, white beaches and water so clear it barely
-                    looks real.
+                    {{
+                        t(
+                            'MOLOFY brings you closer to the La Maddalena Archipelago – pink granite, white beaches and water so clear it barely looks real.',
+                        )
+                    }}
                 </p>
                 <p>
-                    We work with a small circle of local skippers and boat
-                    owners. That means you can book your day on the water with
-                    confidence – from relaxed day trips with lunch and drinks on
-                    board to sailing days and private yacht charters.
+                    {{
+                        t(
+                            'We work with a small circle of local skippers and boat owners. That means you can book your day on the water with confidence – from relaxed day trips with lunch and drinks on board to sailing days and private yacht charters.',
+                        )
+                    }}
                 </p>
 
                 <ul class="check-list">
@@ -56,14 +98,14 @@ import { aboutChecks, aboutStats } from '@/website/data/home';
                 </ul>
 
                 <div class="about__stats">
-                    <div v-for="stat in aboutStats" :key="stat.label">
+                    <div v-for="stat in stats" :key="stat.label">
                         <strong>{{ stat.value }}</strong>
                         <span>{{ stat.label }}</span>
                     </div>
                 </div>
 
                 <Link :href="boatsIndex()" class="btn btn-navy">
-                    Discover our boats
+                    {{ t('Discover Our Boats') }}
                     <i class="icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>

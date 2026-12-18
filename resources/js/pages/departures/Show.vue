@@ -51,7 +51,7 @@ function backToList(): void {
 <template>
     <div class="departures-page">
         <PageBreadcrumb
-            :title="t('Departure details')"
+            :title="t('Departure Details')"
             :subtitle="subtitle"
             :parent="t('Departures & Availability')"
             :parent-url="departuresIndex.url()"
@@ -63,7 +63,7 @@ function backToList(): void {
             >
                 <div>
                     <h5 class="card-title departure-title mb-1">
-                        {{ t('Departure details') }}
+                        {{ t('Departure Details') }}
                     </h5>
                     <p class="text-muted fs-sm mb-0">{{ subtitle }}</p>
                 </div>
@@ -73,7 +73,7 @@ function backToList(): void {
                     class="btn btn-light flex-shrink-0"
                     @click="backToList"
                 >
-                    {{ t('Back to list') }}
+                    {{ t('Back To List') }}
                 </button>
             </BCardHeader>
 

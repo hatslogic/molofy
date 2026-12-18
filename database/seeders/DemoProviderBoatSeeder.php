@@ -4,11 +4,13 @@ namespace Database\Seeders;
 
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatAmenityCatalog;
+use App\Modules\Boat\Models\BoatImage;
 use App\Modules\Boat\Models\BoatType;
 use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Models\BoatExperienceImage;
 use App\Modules\Experience\Models\BoatExperienceItinerary;
 use App\Modules\Experience\Models\BoatExperienceListItem;
 use App\Modules\Experience\Models\BoatExperienceSeason;
@@ -36,6 +38,7 @@ class DemoProviderBoatSeeder extends Seeder
             $provider = $this->seedProvider($operator, $providerType);
             $boat = $this->seedBoat($provider, $operator, $amenities);
             $experience = $this->seedExperience($boat, $operator);
+            $this->seedImages($boat, $experience, $operator);
             $this->seedCategoriesAndPrices($experience, $operator);
             $this->seedItinerary($experience);
             $this->seedDepartures($experience, $boat, $operator);
@@ -70,7 +73,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'width' => '3.20',
                     'cabins' => 1,
                     'port' => ['de' => 'Demo-Hafen', 'en' => 'Demo Port', 'it' => 'Porto demo'],
-                    'area' => ['de' => 'Demo-Hafen', 'en' => 'Demo marina', 'it' => 'Marina demo'],
+                    'area' => ['de' => 'Demo-Hafen', 'en' => 'Demo Marina', 'it' => 'Marina demo'],
                     'pier' => ['de' => 'Demo-Pier 1', 'en' => 'Demo Pier 1', 'it' => 'Molo demo 1'],
                     'skipper' => 'Demo Skipper',
                     'skipper_phone' => '+390000000001',
@@ -80,7 +83,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'code' => 'DEMO-SUNSET-CRUISE',
                     'slug' => 'demo-sunset-cruise',
                     'type' => 'sightseeing',
-                    'title' => ['de' => 'Sonnenuntergangs-Ausflug', 'en' => 'Sunset cruise', 'it' => 'Crociera al tramonto'],
+                    'title' => ['de' => 'Sonnenuntergangs-Ausflug', 'en' => 'Sunset Cruise', 'it' => 'Crociera al tramonto'],
                     'short' => ['de' => 'Dreistündige Fahrt bei Sonnenuntergang.', 'en' => 'A three-hour cruise at sunset.', 'it' => 'Una crociera di tre ore al tramonto.'],
                     'description' => ['de' => 'Abfahrt vom Hafen, Fahrt entlang der Küste und Rückkehr zum selben Steg.', 'en' => 'Depart from the marina, cruise along the coast, and return to the same pier.', 'it' => 'Partenza dalla marina, navigazione lungo la costa e ritorno allo stesso molo.'],
                     'minutes' => 180,
@@ -89,8 +92,19 @@ class DemoProviderBoatSeeder extends Seeder
                     'max_tickets' => 10,
                     'adult_price' => '100.00',
                     'child_price' => '60.00',
+                    'images' => [
+                        'images/website/boat-day-excursion.jpg',
+                        'images/website/gallery-sunset.jpg',
+                        'images/website/gallery-on-deck.jpg',
+                        'images/website/gallery-helm.jpg',
+                    ],
                 ],
-                'departures' => ['2026-12-13', '2026-12-20', '2027-06-15', '2027-07-06', '2027-08-10'],
+                'departures' => [
+                    ...$this->dateRange('2026-12-01', '2027-01-31'),
+                    '2027-06-15',
+                    '2027-07-06',
+                    '2027-08-10',
+                ],
             ],
             [
                 'code' => 'DEMO-COAST-CHARTER',
@@ -110,7 +124,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'length' => '12.00',
                     'width' => '3.80',
                     'cabins' => 2,
-                    'port' => ['de' => 'Hafen Sorrent', 'en' => 'Sorrento harbour', 'it' => 'Porto di Sorrento'],
+                    'port' => ['de' => 'Hafen Sorrent', 'en' => 'Sorrento Harbour', 'it' => 'Porto di Sorrento'],
                     'area' => ['de' => 'Sorrent', 'en' => 'Sorrento', 'it' => 'Sorrento'],
                     'pier' => ['de' => 'Pier 2', 'en' => 'Pier 2', 'it' => 'Molo 2'],
                     'skipper' => 'Marco Esposito',
@@ -121,7 +135,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'code' => 'DEMO-MORNING-SAIL',
                     'slug' => 'demo-morning-sail',
                     'type' => 'sailing',
-                    'title' => ['de' => 'Morgen-Segeltörn', 'en' => 'Morning sail', 'it' => 'Veleggiata del mattino'],
+                    'title' => ['de' => 'Morgen-Segeltörn', 'en' => 'Morning Sail', 'it' => 'Veleggiata del mattino'],
                     'short' => ['de' => 'Vier Stunden entlang der Küste.', 'en' => 'Four hours along the coast.', 'it' => 'Quattro ore lungo la costa.'],
                     'description' => ['de' => 'Segeltörn am Vormittag mit Badestopp.', 'en' => 'A morning sail with a swimming stop.', 'it' => 'Veleggiata mattutina con sosta per il bagno.'],
                     'minutes' => 240,
@@ -130,8 +144,19 @@ class DemoProviderBoatSeeder extends Seeder
                     'max_tickets' => 6,
                     'adult_price' => '120.00',
                     'child_price' => '70.00',
+                    'images' => [
+                        'images/website/boat-sailing-yacht.jpg',
+                        'images/website/gallery-cove.jpg',
+                        'images/website/gallery-shallows.jpg',
+                        'images/website/gallery-anchorage.jpg',
+                    ],
                 ],
-                'departures' => ['2026-12-13', '2026-12-20', '2027-06-16', '2027-07-07', '2027-08-11'],
+                'departures' => [
+                    ...$this->dateRange('2026-12-01', '2027-01-31'),
+                    '2027-06-16',
+                    '2027-07-07',
+                    '2027-08-11',
+                ],
             ],
             [
                 'code' => 'DEMO-ISLAND-TRIPS',
@@ -151,7 +176,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'length' => '14.20',
                     'width' => '6.40',
                     'cabins' => 0,
-                    'port' => ['de' => 'Hafen Capri', 'en' => 'Capri harbour', 'it' => 'Porto di Capri'],
+                    'port' => ['de' => 'Hafen Capri', 'en' => 'Capri Harbour', 'it' => 'Porto di Capri'],
                     'area' => ['de' => 'Capri', 'en' => 'Capri', 'it' => 'Capri'],
                     'pier' => ['de' => 'Pier 3', 'en' => 'Pier 3', 'it' => 'Molo 3'],
                     'skipper' => 'Giulia Conti',
@@ -162,7 +187,7 @@ class DemoProviderBoatSeeder extends Seeder
                     'code' => 'DEMO-ISLAND-HOP',
                     'slug' => 'demo-island-hop',
                     'type' => 'island',
-                    'title' => ['de' => 'Insel-Ausflug', 'en' => 'Island hop', 'it' => 'Giro delle isole'],
+                    'title' => ['de' => 'Insel-Ausflug', 'en' => 'Island Hop', 'it' => 'Giro delle isole'],
                     'short' => ['de' => 'Tagesausflug zu zwei Buchten.', 'en' => 'A day trip to two coves.', 'it' => 'Gita di un giorno verso due calette.'],
                     'description' => ['de' => 'Fahrt zu zwei Buchten mit Zeit zum Schwimmen.', 'en' => 'A trip to two coves with time to swim.', 'it' => 'Gita verso due calette con tempo per nuotare.'],
                     'minutes' => 360,
@@ -171,10 +196,40 @@ class DemoProviderBoatSeeder extends Seeder
                     'max_tickets' => 12,
                     'adult_price' => '150.00',
                     'child_price' => '90.00',
+                    'images' => [
+                        'images/website/boat-motor-yacht.jpg',
+                        'images/website/gallery-islet.jpg',
+                        'images/website/gallery-cliff.jpg',
+                        'images/website/gallery-aerial-coast.jpg',
+                    ],
                 ],
-                'departures' => ['2026-12-13', '2026-12-20', '2027-06-18', '2027-07-09', '2027-08-13'],
+                'departures' => [
+                    ...$this->dateRange('2026-12-01', '2027-01-31'),
+                    '2027-06-18',
+                    '2027-07-09',
+                    '2027-08-13',
+                ],
             ],
         ];
+    }
+
+    /**
+     * Build inclusive calendar dates for demo departures.
+     *
+     * @return list<string>
+     */
+    private function dateRange(string $from, string $to): array
+    {
+        $dates = [];
+        $day = Carbon::parse($from, 'Europe/Rome')->startOfDay();
+        $end = Carbon::parse($to, 'Europe/Rome')->startOfDay();
+
+        while ($day->lte($end)) {
+            $dates[] = $day->toDateString();
+            $day->addDay();
+        }
+
+        return $dates;
     }
 
     /**
@@ -338,6 +393,55 @@ class DemoProviderBoatSeeder extends Seeder
     }
 
     /**
+     * Attach public demo gallery images to the boat and experience.
+     *
+     * @param  array<string, mixed>  $operator
+     */
+    private function seedImages(Boat $boat, BoatExperience $experience, array $operator): void
+    {
+        /** @var list<string> $paths */
+        $paths = $operator['experience']['images'] ?? [];
+
+        if ($paths === []) {
+            return;
+        }
+
+        $title = (string) $experience->getTranslation('title', 'en');
+
+        BoatExperienceImage::query()->where('experience_id', $experience->id)->delete();
+        BoatImage::query()->where('boat_id', $boat->id)->delete();
+
+        foreach ($paths as $index => $relativePath) {
+            $path = asset(ltrim($relativePath, '/'));
+            $alt = $this->tr([
+                'de' => $title,
+                'en' => $title,
+                'it' => $title,
+            ]);
+
+            BoatExperienceImage::query()->create([
+                'experience_id' => $experience->id,
+                'file_path' => $path,
+                'alt_text' => $alt,
+                'is_primary' => $index === 0,
+                'is_public' => true,
+                'sort_order' => $index,
+            ]);
+
+            if ($index === 0) {
+                BoatImage::query()->create([
+                    'boat_id' => $boat->id,
+                    'file_path' => $path,
+                    'alt_text' => $alt,
+                    'is_primary' => true,
+                    'is_public' => true,
+                    'sort_order' => 0,
+                ]);
+            }
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $operator
      */
     private function seedCategoriesAndPrices(BoatExperience $experience, array $operator): void
@@ -399,7 +503,7 @@ class DemoProviderBoatSeeder extends Seeder
     {
         $stops = [
             ['de' => 'Abfahrt', 'en' => 'Departure', 'it' => 'Partenza'],
-            ['de' => 'Badestopp', 'en' => 'Swimming stop', 'it' => 'Sosta per il bagno'],
+            ['de' => 'Badestopp', 'en' => 'Swimming Stop', 'it' => 'Sosta per il bagno'],
             ['de' => 'Rückkehr', 'en' => 'Return', 'it' => 'Ritorno'],
         ];
 
@@ -450,7 +554,7 @@ class DemoProviderBoatSeeder extends Seeder
     {
         $items = [
             [BoatExperienceListItem::TYPE_INCLUDED, 0, ['de' => 'Skipper', 'en' => 'Skipper', 'it' => 'Skipper']],
-            [BoatExperienceListItem::TYPE_INCLUDED, 1, ['de' => 'Schwimmwesten', 'en' => 'Life jackets', 'it' => 'Giubbotti di salvataggio']],
+            [BoatExperienceListItem::TYPE_INCLUDED, 1, ['de' => 'Schwimmwesten', 'en' => 'Life Jackets', 'it' => 'Giubbotti di salvataggio']],
             [BoatExperienceListItem::TYPE_BRING, 0, ['de' => 'Handtuch', 'en' => 'Towel', 'it' => 'Telo']],
         ];
 

@@ -21,13 +21,13 @@ const { t } = useTranslations();
 <template>
     <div class="d-inline-flex align-items-center gap-2">
         <label :for="selectId" class="text-muted fs-sm text-nowrap mb-0">
-            {{ t('Rows per page') }}
+            {{ t('Rows Per Page') }}
         </label>
         <BFormSelect
             :id="selectId"
             v-model="model"
             class="form-select form-control w-auto"
-            :aria-label="t('Rows per page')"
+            :aria-label="t('Rows Per Page')"
         >
             <option v-for="size in options" :key="size" :value="size">
                 {{ size }}

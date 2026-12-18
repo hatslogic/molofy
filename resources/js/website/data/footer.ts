@@ -1,10 +1,3 @@
-import { index as boats } from '@/routes/boats';
-
-export type FooterLink = {
-    label: string;
-    href: string;
-};
-
 export type FooterSocialLink = {
     label: string;
     href: string;
@@ -17,12 +10,6 @@ export type FooterContactItem = {
     type: 'phone' | 'email';
     icon: 'phone' | 'mail';
 };
-
-export const footerExperiences: FooterLink[] = [
-    { label: 'Discover the Caribbean of Europe', href: boats.url() },
-    { label: 'Maddalena sailing day', href: boats.url() },
-    { label: 'Private motor yacht', href: boats.url() },
-];
 
 export const footerSocial: FooterSocialLink[] = [
     {

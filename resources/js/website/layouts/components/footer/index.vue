@@ -1,38 +1,71 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
+import { show as boatShow } from '@/routes/boats';
+import type { WebsiteFooterExperience } from '@/types';
 import { bookingHref, websiteMenu } from '@/website/data/header';
+import { scrollToHash } from '@/website/utils/scrollToHash';
 import FooterBottom from './FooterBottom.vue';
 import {
     footerBlurb,
     footerContact,
-    footerExperiences,
     footerSocial,
 } from '@/website/data/footer';
+
+const page = usePage();
+const { t } = useTranslations();
+const isHome = computed(() => page.url.split(/[?#]/)[0] === home.url());
+
+const footerExperiences = computed((): WebsiteFooterExperience[] => {
+    const experiences = page.props.footerExperiences;
+
+    return Array.isArray(experiences) ? experiences : [];
+});
+
+/**
+ * On the home page, scroll to section hashes instead of a full Inertia visit.
+ */
+const handleExploreClick = (href: string, event: MouseEvent): void => {
+    const hashIndex = href.indexOf('#');
+    if (hashIndex === -1 || !isHome.value) {
+        return;
+    }
+
+    event.preventDefault();
+    const hash = href.slice(hashIndex);
+    window.history.pushState({}, '', `${home.url()}${hash}`);
+    scrollToHash(hash);
+};
 </script>
 
 <template>
     <footer class="site-footer">
         <div class="container footer-grid">
             <div class="footer-brand">
-                <Link :href="home()" class="brand" aria-label="MOLOFY – Home">
+                <Link
+                    :href="home()"
+                    class="brand"
+                    :aria-label="t('Molofy – Home')"
+                >
                     <img
-                        class="brand-mark"
-                        src="/images/logo/molofy-mark.svg"
-                        alt=""
-                        width="26"
-                        height="33"
+                        class="brand-logo"
+                        src="/images/logo.png"
+                        alt="Molofy"
+                        width="160"
+                        height="40"
+                        decoding="async"
                     />
-                    <span class="brand-name">MOLOFY</span>
                 </Link>
-                <p>{{ footerBlurb }}</p>
-                <ul class="social" aria-label="Social media">
+                <p>{{ t(footerBlurb) }}</p>
+                <ul class="social" :aria-label="t('Social Media')">
                     <li v-for="item in footerSocial" :key="item.href">
                         <a
                             :href="item.href"
                             target="_blank"
                             rel="noopener noreferrer"
-                            :aria-label="item.label"
+                            :aria-label="t(item.label)"
                         >
                             <i
                                 :class="`icon-${item.icon}`"
@@ -44,25 +77,29 @@ import {
             </div>
 
             <div class="footer-col">
-                <h3>Explore</h3>
+                <h3>{{ t('Explore') }}</h3>
                 <ul>
                     <li v-for="item in websiteMenu" :key="item.href">
-                        <Link :href="item.href">{{ item.label }}</Link>
+                        <Link
+                            :href="item.href"
+                            @click="handleExploreClick(item.href, $event)"
+                            >{{ t(item.label) }}</Link
+                        >
                     </li>
                     <li>
-                        <Link :href="bookingHref">Book now</Link>
+                        <Link :href="bookingHref">{{ t('Book Now') }}</Link>
                     </li>
                 </ul>
             </div>
 
             <div class="footer-col">
-                <h3>Experiences</h3>
+                <h3>{{ t('Experiences') }}</h3>
                 <ul>
                     <li
                         v-for="experience in footerExperiences"
-                        :key="experience.label"
+                        :key="experience.slug"
                     >
-                        <Link :href="experience.href">{{
+                        <Link :href="boatShow.url(experience.slug)">{{
                             experience.label
                         }}</Link>
                     </li>
@@ -70,7 +107,7 @@ import {
             </div>
 
             <div class="footer-col footer-contact">
-                <h3>Contact</h3>
+                <h3>{{ t('Contact') }}</h3>
                 <ul>
                     <li v-for="item in footerContact" :key="item.href">
                         <i :class="`icon-${item.icon}`" aria-hidden="true"></i>
@@ -90,25 +127,15 @@ import {
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    color: $white;
 }
 
-.brand-mark {
-    width: 26px;
-    height: auto;
+.brand-logo {
     display: block;
-}
-
-.brand-name {
-    font-family: $font-heading;
-    font-size: $text-title-md;
-    font-weight: 700;
-    letter-spacing: 2.5px;
-    color: $white;
+    width: auto;
+    height: 40px;
 
     @media (max-width: $mobile-md) {
-        font-size: $text-title-sm;
+        height: 32px;
     }
 }
 
