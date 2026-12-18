@@ -41,11 +41,7 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
 const boat = computed(() => props.experience ?? undefined);
 
 const bookingDraft = useBookingDraft();
-const {
-    date: selectedDate,
-    adults,
-    children,
-} = storeToRefs(bookingDraft);
+const { date: selectedDate, adults, children } = storeToRefs(bookingDraft);
 
 const currentBoatSlug = computed(
     () => props.boat ?? props.experience?.slug ?? null,
@@ -146,10 +142,7 @@ const validateRestoredDraft = (): void => {
         }
 
         if (adults.value + children.value > limit) {
-            children.value = Math.max(
-                0,
-                limit - adults.value,
-            );
+            children.value = Math.max(0, limit - adults.value);
         }
     }
 };

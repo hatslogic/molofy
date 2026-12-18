@@ -87,9 +87,7 @@ function book(): void {
 
     if (!selectedSummary.value) {
         bookingError.value = selectedDate.value
-            ? t(
-                  'This departure is fully booked. Please choose another date.',
-              )
+            ? t('This departure is fully booked. Please choose another date.')
             : t('Choose a green date to prefill your booking.');
         focusCard();
 
