@@ -32,6 +32,7 @@ export type FilterField =
           label?: string;
           placeholder: string;
           icon?: string;
+          multiple?: boolean;
           cols?: FilterColProps;
           options: { value: string; label: string }[];
       };

@@ -48,6 +48,7 @@ const filterFields = computed<FilterField[]>(() => [
         key: 'experience',
         label: t('Experience'),
         placeholder: t('All'),
+        multiple: true,
         cols: { sm: 6, md: 3, lg: 4 },
         options: props.filterOptions.experiences,
     },
@@ -65,6 +66,7 @@ const filterFields = computed<FilterField[]>(() => [
         key: 'provider',
         label: t('Operator / Provider'),
         placeholder: t('All'),
+        multiple: true,
         cols: { sm: 6, md: 3, lg: 3 },
         options: props.filterOptions.providers,
     },
@@ -73,6 +75,7 @@ const filterFields = computed<FilterField[]>(() => [
         key: 'booking_status',
         label: t('Booking Status'),
         placeholder: t('All'),
+        multiple: true,
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
             { value: 'confirmed', label: t('Confirmed') },
@@ -88,6 +91,7 @@ const filterFields = computed<FilterField[]>(() => [
         key: 'payment_status',
         label: t('Payment Status'),
         placeholder: t('All'),
+        multiple: true,
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
             { value: 'paid', label: t('Paid') },
@@ -104,6 +108,7 @@ const filterFields = computed<FilterField[]>(() => [
         key: 'entry_status',
         label: t('Entry Status'),
         placeholder: t('All'),
+        multiple: true,
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
             { value: 'checked_in', label: t('Checked In') },

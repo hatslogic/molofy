@@ -59,6 +59,20 @@ const update = (key: string, value: string): void => {
 };
 
 /**
+ * Persist a select/multiselect value (scalar or array) as a filter string.
+ */
+const updateSelect = (
+    key: string,
+    value: string | number | Array<string | number>,
+): void => {
+    const next = Array.isArray(value)
+        ? value.map(String).filter(Boolean).join(',')
+        : String(value ?? '');
+
+    update(key, next);
+};
+
+/**
  * Build a complete Flatpickr range value from the from/to filter keys.
  */
 const rangeValue = (fromKey: string, toKey: string): string => {
@@ -233,13 +247,28 @@ const resetAll = (): void => {
                         <ChoicesSelect
                             :id="`filter-${field.key}`"
                             class="form-control"
-                            :model-value="model[field.key] ?? ''"
+                            :multiple="field.multiple"
+                            :model-value="
+                                field.multiple
+                                    ? (model[field.key] ?? '')
+                                          .split(',')
+                                          .filter(Boolean)
+                                    : (model[field.key] ?? '')
+                            "
+                            :choice-options="
+                                field.multiple
+                                    ? {
+                                          removeItemButton: true,
+                                          placeholder: true,
+                                          placeholderValue: field.placeholder,
+                                      }
+                                    : undefined
+                            "
                             @update:model-value="
-                                (value) =>
-                                    update(field.key, String(value ?? ''))
+                                (value) => updateSelect(field.key, value)
                             "
                         >
-                            <option value="">
+                            <option v-if="!field.multiple" value="">
                                 {{ field.placeholder }}
                             </option>
                             <option

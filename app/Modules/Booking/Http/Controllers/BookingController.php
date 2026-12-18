@@ -85,13 +85,13 @@ class BookingController extends Controller
     {
         return [
             'search' => $request->string('search')->trim()->toString(),
-            'experience' => $request->string('experience')->toString(),
+            'experience' => implode(',', $request->input('experience', [])),
             'departure_from' => $request->string('departure_from')->toString(),
             'departure_to' => $request->string('departure_to')->toString(),
-            'provider' => $request->string('provider')->toString(),
-            'booking_status' => $request->string('booking_status')->toString(),
-            'payment_status' => $request->string('payment_status')->toString(),
-            'entry_status' => $request->string('entry_status')->toString(),
+            'provider' => implode(',', $request->input('provider', [])),
+            'booking_status' => implode(',', $request->input('booking_status', [])),
+            'payment_status' => implode(',', $request->input('payment_status', [])),
+            'entry_status' => implode(',', $request->input('entry_status', [])),
             'unresolved_payment' => $request->boolean('unresolved_payment') ? '1' : '',
             'sort_by' => $request->string('sort_by')->toString(),
             'sort_order' => $request->string('sort_order')->toString(),

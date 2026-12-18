@@ -3,10 +3,10 @@
 namespace App\Modules\Provider\Services;
 
 use App\Modules\Auth\Models\User;
-use App\Modules\Provider\Mail\ProviderScanAccessMail;
 use App\Modules\Provider\Models\Provider;
+use App\Modules\Provider\Notifications\ProviderScanAccessNotification;
 use App\Modules\Provider\Repositories\ProviderRepository;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -23,7 +23,7 @@ class ProviderScanAccessService
     /**
      * Issue a new scan link and PIN, invalidating the previous ones, then email them to the provider.
      *
-     * @return bool Whether the credentials email was sent.
+     * @return bool Whether the credentials email was sent (or queued).
      */
     public function regenerate(Provider $provider, User $user): bool
     {
@@ -72,14 +72,23 @@ class ProviderScanAccessService
     /**
      * Email the new link and PIN to the provider; a delivery failure is logged but never undoes the renewal.
      *
-     * @return bool Whether the email was sent.
+     * @return bool Whether the email was sent (or queued).
      */
     private function sendCredentials(Provider $provider, string $link, string $pin): bool
     {
         try {
-            Mail::to($provider->email)
-                ->locale($provider->preferred_language)
-                ->send(new ProviderScanAccessMail($provider->contact_person, $provider->company_name, $link, $pin));
+            $notification = (new ProviderScanAccessNotification(
+                $provider->contact_person,
+                $provider->company_name,
+                $link,
+                $pin,
+            ))->locale($provider->preferred_language);
+
+            $pending = Notification::route('mail', $provider->email);
+
+            config('molofy.queue_provider_scan_access')
+                ? $pending->notify($notification)
+                : $pending->notifyNow($notification);
 
             return true;
         } catch (Throwable $exception) {

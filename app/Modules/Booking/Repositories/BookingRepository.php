@@ -8,10 +8,10 @@ use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingContactDetail;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Provider\Models\Provider;
-use App\Repositories\CommonFilterRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -244,9 +244,9 @@ class BookingRepository
     private function filteredQuery(array $filters): Builder
     {
         $search = $filters['search'] ?? '';
-        $bookingStatus = $filters['booking_status'] ?? '';
-        $paymentStatus = $filters['payment_status'] ?? '';
-        $entryStatus = $filters['entry_status'] ?? '';
+        $bookingStatuses = $this->splitFilterValues($filters['booking_status'] ?? '');
+        $paymentStatuses = $this->splitFilterValues($filters['payment_status'] ?? '');
+        $entryStatuses = $this->splitFilterValues($filters['entry_status'] ?? '');
         $unresolvedPayment = $filters['unresolved_payment'] ?? '';
         $hasDepartureFilter = ($filters['experience'] ?? '') !== ''
             || ($filters['provider'] ?? '') !== ''
@@ -256,9 +256,9 @@ class BookingRepository
         return BoatBooking::query()
             ->when($search !== '', fn (Builder $query): Builder => $this->applySearch($query, $search))
             ->when($hasDepartureFilter, fn (Builder $query): Builder => $this->applyDepartureFilters($query, $filters))
-            ->when($bookingStatus !== '', fn (Builder $query): Builder => $query->where('booking_status', $bookingStatus))
-            ->when($paymentStatus !== '', fn (Builder $query): Builder => $query->where('payment_status', $paymentStatus))
-            ->when($entryStatus !== '', fn (Builder $query): Builder => $this->applyEntryStatus($query, $entryStatus))
+            ->when($bookingStatuses !== [], fn (Builder $query): Builder => $query->whereIn('booking_status', $bookingStatuses))
+            ->when($paymentStatuses !== [], fn (Builder $query): Builder => $query->whereIn('payment_status', $paymentStatuses))
+            ->when($entryStatuses !== [], fn (Builder $query): Builder => $this->applyEntryStatuses($query, $entryStatuses))
             ->when($unresolvedPayment !== '', fn (Builder $query): Builder => $this->applyUnresolvedPayment($query));
     }
 
@@ -296,8 +296,8 @@ class BookingRepository
      */
     private function applyDepartureFilters(Builder $query, array $filters): Builder
     {
-        $experience = $filters['experience'] ?? '';
-        $provider = $filters['provider'] ?? '';
+        $experiences = $this->splitFilterValues($filters['experience'] ?? '');
+        $providers = $this->splitFilterValues($filters['provider'] ?? '');
         $from = $filters['departure_from'] ?? '';
         $to = $filters['departure_to'] ?? '';
 
@@ -305,12 +305,12 @@ class BookingRepository
             'departure_id',
             BoatDeparture::query()
                 ->select('id')
-                ->when($experience !== '', fn (Builder $q): Builder => $q->where('experience_id', (int) $experience))
+                ->when($experiences !== [], fn (Builder $q): Builder => $q->whereIn('experience_id', $experiences))
                 ->when(
-                    $provider !== '',
+                    $providers !== [],
                     fn (Builder $q): Builder => $q->whereIn(
                         'boat_id',
-                        Boat::query()->select('id')->where('provider_id', (int) $provider),
+                        Boat::query()->select('id')->whereIn('provider_id', $providers),
                     ),
                 )
                 ->when($from !== '', fn (Builder $q): Builder => $q->where('departure_at', '>=', $from))
@@ -339,6 +339,24 @@ class BookingRepository
     }
 
     /**
+     * Limit bookings to any of the selected entry statuses.
+     *
+     * @param  Builder<BoatBooking>  $query
+     * @param  list<string>  $statuses
+     * @return Builder<BoatBooking>
+     */
+    private function applyEntryStatuses(Builder $query, array $statuses): Builder
+    {
+        return $query->where(function (Builder $query) use ($statuses): void {
+            foreach ($statuses as $status) {
+                $query->orWhere(function (Builder $inner) use ($status): void {
+                    $this->applyEntryStatus($inner, $status);
+                });
+            }
+        });
+    }
+
+    /**
      * Limit bookings to checked_in or not_checked_in.
      *
      * @param  Builder<BoatBooking>  $query
@@ -355,6 +373,16 @@ class BookingRepository
                 ->whereNotIn('id', $activeCheckIns),
             default => $query,
         };
+    }
+
+    /**
+     * Split a comma-separated filter value into a non-empty list.
+     *
+     * @return list<string>
+     */
+    private function splitFilterValues(string $value): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', $value))));
     }
 
     /**

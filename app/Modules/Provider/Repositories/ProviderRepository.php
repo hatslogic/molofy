@@ -2,9 +2,9 @@
 
 namespace App\Modules\Provider\Repositories;
 
+use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
-use App\Repositories\CommonFilterRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
