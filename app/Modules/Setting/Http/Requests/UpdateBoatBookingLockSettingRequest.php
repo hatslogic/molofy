@@ -25,4 +25,18 @@ class UpdateBoatBookingLockSettingRequest extends FormRequest
             'timezone' => ['required', 'timezone:all'],
         ];
     }
+
+    /**
+     * Validated booking lock fields for persistence.
+     *
+     * @return array{lock_days_before: int, lock_time: string, timezone: string}
+     */
+    public function lockData(): array
+    {
+        return [
+            'lock_days_before' => (int) $this->validated('lock_days_before'),
+            'lock_time' => (string) $this->validated('lock_time'),
+            'timezone' => (string) $this->validated('timezone'),
+        ];
+    }
 }
