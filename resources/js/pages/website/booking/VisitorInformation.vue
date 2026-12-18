@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { create as bookingCreate } from '@/routes/booking';
@@ -8,6 +8,10 @@ import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
 import { countryOptions, referralOptions } from '@/website/data/booking';
+import {
+    consumeHistoryRestore,
+    useBookingDraft,
+} from '@/website/stores/bookingDraft';
 import { guestText } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
@@ -28,6 +32,26 @@ const boat = computed(() => props.experience ?? undefined);
 const draft = computed(() => draftFromProps(props));
 const createHref = bookingCreate.url();
 
+const bookingDraft = useBookingDraft();
+const currentBoatSlug = computed(
+    () => props.boat ?? props.experience?.slug ?? null,
+);
+
+const preservedFromHistory = consumeHistoryRestore();
+
+bookingDraft.syncSelection({
+    boatSlug: currentBoatSlug.value,
+    date: props.date,
+    adults: props.adults,
+    children: props.children,
+    preserveStored: preservedFromHistory,
+});
+bookingDraft.syncVisitor(
+    currentBoatSlug.value,
+    props.visitor,
+    preservedFromHistory,
+);
+
 const guestCountLabel = computed(() =>
     t('{guests} ({total} in total)', {
         guests: guestText(draft.value, boat.value),
@@ -40,17 +64,35 @@ const form = useForm({
     date: draft.value.date ?? '',
     adults: draft.value.adults,
     children: draft.value.children,
-    firstName: props.visitor?.firstName ?? '',
-    lastName: props.visitor?.lastName ?? '',
-    email: props.visitor?.email ?? '',
-    phone: props.visitor?.phone ?? '',
-    street: props.visitor?.street ?? '',
-    postalCity: props.visitor?.postalCity ?? '',
-    country: props.visitor?.country ?? '',
-    referral: props.visitor?.referral ?? '',
-    requests: props.visitor?.requests ?? '',
-    newsletter: props.visitor?.newsletter ?? false,
+    firstName: bookingDraft.visitor.firstName,
+    lastName: bookingDraft.visitor.lastName,
+    email: bookingDraft.visitor.email,
+    phone: bookingDraft.visitor.phone,
+    street: bookingDraft.visitor.street,
+    postalCity: bookingDraft.visitor.postalCity,
+    country: bookingDraft.visitor.country,
+    referral: bookingDraft.visitor.referral,
+    requests: bookingDraft.visitor.requests,
+    newsletter: bookingDraft.visitor.newsletter,
 });
+
+watch(
+    () => ({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        phone: form.phone,
+        street: form.street,
+        postalCity: form.postalCity,
+        country: form.country,
+        referral: form.referral,
+        requests: form.requests,
+        newsletter: form.newsletter,
+    }),
+    (visitor) => {
+        bookingDraft.setVisitor(currentBoatSlug.value, visitor);
+    },
+);
 
 const errorCount = computed(() => Object.keys(form.errors).length);
 
@@ -103,6 +145,19 @@ const submit = (): void => {
     form.street = form.street.trim();
     form.postalCity = form.postalCity.trim();
     form.requests = form.requests.trim();
+
+    bookingDraft.setVisitor(currentBoatSlug.value, {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        phone: form.phone,
+        street: form.street,
+        postalCity: form.postalCity,
+        country: form.country,
+        referral: form.referral,
+        requests: form.requests,
+        newsletter: form.newsletter,
+    });
 
     form.post(BookingController.storeVisitor.url(), {
         preserveScroll: true,
