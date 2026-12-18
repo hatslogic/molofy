@@ -21,7 +21,7 @@ const showRecoveryInput = ref(false);
 const code = ref('');
 
 const heading = computed(() =>
-    showRecoveryInput.value ? t('Recovery code') : t('Two-factor verification'),
+    showRecoveryInput.value ? t('Recovery Code') : t('Two-Factor Verification'),
 );
 
 const description = computed(() =>
@@ -32,7 +32,7 @@ const description = computed(() =>
 </script>
 
 <template>
-    <Head :title="t('Two-factor authentication')" />
+    <Head :title="t('Two-Factor Authentication')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -56,7 +56,7 @@ const description = computed(() =>
                         >
                             <input type="hidden" name="code" :value="code" />
                             <label class="form-label">
-                                {{ t('Authentication code') }}
+                                {{ t('Authentication Code') }}
                                 <span class="text-danger">*</span>
                             </label>
                             <BFormInput
@@ -92,7 +92,7 @@ const description = computed(() =>
                                         }
                                     "
                                 >
-                                    {{ t('Use a recovery code instead') }}
+                                    {{ t('Use A Recovery Code Instead') }}
                                 </button>
                             </p>
                         </Form>
@@ -104,7 +104,7 @@ const description = computed(() =>
                             #default="{ errors, processing, clearErrors }"
                         >
                             <label class="form-label">{{
-                                t('Recovery code')
+                                t('Recovery Code')
                             }}</label>
                             <BFormInput
                                 name="recovery_code"
@@ -136,7 +136,7 @@ const description = computed(() =>
                                         }
                                     "
                                 >
-                                    {{ t('Use authentication code') }}
+                                    {{ t('Use Authentication Code') }}
                                 </button>
                             </p>
                         </Form>
@@ -146,7 +146,7 @@ const description = computed(() =>
                                 :href="login()"
                                 class="text-decoration-underline link-offset-3 fw-semibold"
                             >
-                                {{ t('Back to sign in') }}
+                                {{ t('Back To Sign In') }}
                             </Link>
                         </p>
                     </BCard>

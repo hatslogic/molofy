@@ -38,7 +38,7 @@ const booking = computed(() => {
 <template>
     <div>
         <PageBreadcrumb
-            :title="t('Booking details')"
+            :title="t('Booking Details')"
             :subtitle="
                 t(
                     'Check booking information and perform administrator actions.',

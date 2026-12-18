@@ -17,7 +17,7 @@ class RoleSeeder extends Seeder
             [
                 'label' => [
                     'de' => 'Plattformadministrator',
-                    'en' => 'Platform administrator',
+                    'en' => 'Platform Administrator',
                     'it' => 'Amministratore della piattaforma',
                 ],
             ],

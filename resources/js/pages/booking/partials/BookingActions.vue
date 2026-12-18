@@ -38,10 +38,10 @@ const canCancel = computed(() => can('Bookings Cancel'));
  */
 const resendConfirmation = async (type: 'first' | 'second'): Promise<void> => {
     const confirmed = await confirm({
-        title: t('Send email'),
+        title: t('Send Email'),
         message:
             type === 'first'
-                ? t('Send the first booking confirmation to the guest again?')
+                ? t('Send The First Booking Confirmation To The Guest Again?')
                 : t(
                       'Send the second confirmation with the meeting point to the guest again?',
                   ),
@@ -64,8 +64,8 @@ const resendConfirmation = async (type: 'first' | 'second'): Promise<void> => {
  */
 const resendOperatorEmail = async (): Promise<void> => {
     const confirmed = await confirm({
-        title: t('Send email'),
-        message: t('Send the booking email to the operator again?'),
+        title: t('Send Email'),
+        message: t('Send The Booking Email To The Operator Again?'),
         confirmText: t('Send'),
     });
 
@@ -84,13 +84,13 @@ const resendOperatorEmail = async (): Promise<void> => {
 <template>
     <section aria-labelledby="booking-actions-heading">
         <h2 id="booking-actions-heading" class="h5 mb-3">
-            {{ t('Booking actions') }}
+            {{ t('Booking Actions') }}
         </h2>
 
         <BookingActionAccordion
             v-if="canEdit"
-            :title="t('Edit guest contact details')"
-            :subtitle="t('Update name, email, and phone')"
+            :title="t('Edit Guest Contact Details')"
+            :subtitle="t('Update Name, Email, And Phone')"
             icon="edit-line"
             icon-class="bg-primary-subtle text-primary"
         >
@@ -99,8 +99,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canEdit && booking.abilities.can_move"
-            :title="t('Move booking to another departure')"
-            :subtitle="t('Same ticket prices, another departure')"
+            :title="t('Move Booking To Another Departure')"
+            :subtitle="t('Same Ticket Prices, Another Departure')"
             icon="calendar-line"
             icon-class="bg-info-subtle text-info"
         >
@@ -109,8 +109,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canEdit && booking.abilities.can_resend"
-            :title="t('Resend first confirmation')"
-            :subtitle="t('Send the confirmation email again')"
+            :title="t('Resend First Confirmation')"
+            :subtitle="t('Send The Confirmation Email Again')"
             icon="mail-line"
             icon-class="bg-success-subtle text-success"
             :expandable="false"
@@ -119,8 +119,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canEdit && booking.abilities.can_resend"
-            :title="t('Resend second confirmation')"
-            :subtitle="t('Send the meeting point email again')"
+            :title="t('Resend Second Confirmation')"
+            :subtitle="t('Send The Meeting Point Email Again')"
             icon="mail-line"
             icon-class="bg-success-subtle text-success"
             :expandable="false"
@@ -129,8 +129,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canEdit && booking.abilities.can_resend"
-            :title="t('Resend booking email to operator')"
-            :subtitle="t('Notify the operator again')"
+            :title="t('Resend Booking Email To Operator')"
+            :subtitle="t('Notify The Operator Again')"
             icon="send-plane-line"
             icon-class="bg-purple-subtle text-purple"
             :expandable="false"
@@ -139,8 +139,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canEdit"
-            :title="t('Add internal notes')"
-            :subtitle="t('Visible to staff only')"
+            :title="t('Add Internal Notes')"
+            :subtitle="t('Visible To Staff Only')"
             icon="sticky-note-line"
             icon-class="bg-warning-subtle text-warning"
         >
@@ -149,8 +149,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canEdit && booking.abilities.can_cancel_check_in"
-            :title="t('Cancel check-in')"
-            :subtitle="t('Clear boarding without changing payment')"
+            :title="t('Cancel Check-In')"
+            :subtitle="t('Clear Boarding Without Changing Payment')"
             icon="arrow-go-back-line"
             icon-class="bg-secondary-subtle text-secondary"
         >
@@ -159,8 +159,8 @@ const resendOperatorEmail = async (): Promise<void> => {
 
         <BookingActionAccordion
             v-if="canCancel && booking.abilities.can_cancel"
-            :title="t('Cancel booking and process refund')"
-            :subtitle="t('Cancel tickets and preview the refund')"
+            :title="t('Cancel Booking And Process Refund')"
+            :subtitle="t('Cancel Tickets And Preview The Refund')"
             icon="close-circle-line"
             icon-class="bg-danger-subtle text-danger"
         >

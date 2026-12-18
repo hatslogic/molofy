@@ -32,7 +32,7 @@ const form = useForm({
 });
 
 const sources = computed(() => [
-    { value: 'guest', label: t('Guest request') },
+    { value: 'guest', label: t('Guest Request') },
     { value: 'provider', label: t('Operator / Provider') },
     { value: 'weather', label: t('Weather') },
     { value: 'no_show', label: t('No-show') },
@@ -141,7 +141,7 @@ const bookingStatus = computed(() => {
     }
 
     if (totalCancelledTickets.value > 0) {
-        return t('Partially cancelled');
+        return t('Partially Cancelled');
     }
 
     return t('Confirmed');
@@ -222,14 +222,14 @@ const confirmCancellation = (): void => {
 <template>
     <div class="cancel-booking-form">
         <div class="mb-3">
-            <h6 class="mb-1">{{ t('Cancel booking') }}</h6>
+            <h6 class="mb-1">{{ t('Cancel Booking') }}</h6>
             <p class="text-muted mb-0">
-                {{ t('Booking reference') }}: {{ booking.reference }}
+                {{ t('Booking Reference') }}: {{ booking.reference }}
             </p>
         </div>
 
         <div class="mb-3">
-            <label class="form-label">{{ t('Cancellation method') }}</label>
+            <label class="form-label">{{ t('Cancellation Method') }}</label>
 
             <div class="row g-2">
                 <div class="col-md-6">
@@ -250,7 +250,7 @@ const confirmCancellation = (): void => {
 
                         <span>
                             <strong class="d-block">
-                                {{ t('Complete cancellation') }}
+                                {{ t('Complete Cancellation') }}
                             </strong>
                             <small class="text-muted">
                                 {{ t('Cancel all tickets for this booking.') }}
@@ -279,7 +279,7 @@ const confirmCancellation = (): void => {
 
                         <span>
                             <strong class="d-block">
-                                {{ t('Partial cancellation') }}
+                                {{ t('Partial Cancellation') }}
                             </strong>
                             <small class="text-muted">
                                 {{
@@ -298,7 +298,7 @@ const confirmCancellation = (): void => {
             <table class="table align-middle">
                 <thead>
                     <tr>
-                        <th>{{ t('Ticket type') }}</th>
+                        <th>{{ t('Ticket Type') }}</th>
                         <th class="text-center">{{ t('Originally') }}</th>
                         <th class="text-center">{{ t('Cancel') }}</th>
                         <th class="text-end">{{ t('Remaining') }}</th>
@@ -320,7 +320,7 @@ const confirmCancellation = (): void => {
                                 v-model.number="quantities[item.id]"
                                 class="form-select"
                                 :disabled="cancellationType === 'complete'"
-                                :aria-label="t('Number of tickets to cancel')"
+                                :aria-label="t('Number Of Tickets To Cancel')"
                             >
                                 <option
                                     v-for="quantity in item.remaining + 1"
@@ -343,7 +343,7 @@ const confirmCancellation = (): void => {
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <label for="deposit-percentage" class="form-label">
-                    {{ t('Original down payment amount') }}
+                    {{ t('Original Down Payment Amount') }}
                 </label>
 
                 <div class="input-group">
@@ -361,7 +361,7 @@ const confirmCancellation = (): void => {
 
             <fieldset class="col-md-6">
                 <legend class="form-label">
-                    {{ t('Within the free cancellation period?') }}
+                    {{ t('Within The Free Cancellation Period?') }}
                 </legend>
 
                 <div class="d-flex gap-3">
@@ -388,7 +388,7 @@ const confirmCancellation = (): void => {
 
         <div class="mb-3">
             <label for="cancellation-source" class="form-label">
-                {{ t('Cancellation source') }}
+                {{ t('Cancellation Source') }}
             </label>
             <select
                 id="cancellation-source"
@@ -405,33 +405,33 @@ const confirmCancellation = (): void => {
             </select>
         </div>
 
-        <h6 class="mb-3">{{ t('Cancellation overview') }}</h6>
+        <h6 class="mb-3">{{ t('Cancellation Overview') }}</h6>
 
         <dl class="mb-3">
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Original booking value') }}
+                    {{ t('Original Booking Value') }}
                 </dt>
                 <dd class="fw-semibold">{{ formatCurrency(originalTotal) }}</dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Originally paid deposit') }}
+                    {{ t('Originally Paid Deposit') }}
                 </dt>
                 <dd>{{ formatCurrency(originallyPaidDeposit) }}</dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Value of cancelled tickets') }}
+                    {{ t('Value Of Cancelled Tickets') }}
                 </dt>
                 <dd>{{ formatCurrency(cancelledTicketValue) }}</dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Adjusted booking value') }}
+                    {{ t('Adjusted Booking Value') }}
                 </dt>
                 <dd class="fw-semibold">
                     {{ formatCurrency(adjustedBookingValue) }}
@@ -440,13 +440,13 @@ const confirmCancellation = (): void => {
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Deposit for remaining tickets') }}
+                    {{ t('Deposit For Remaining Tickets') }}
                 </dt>
                 <dd>{{ formatCurrency(depositForRemainingTickets) }}</dd>
             </div>
 
             <div class="d-flex justify-content-between mb-2">
-                <dt class="text-muted fw-normal">{{ t('Deposit refund') }}</dt>
+                <dt class="text-muted fw-normal">{{ t('Deposit Refund') }}</dt>
                 <dd class="text-success">
                     {{ formatCurrency(depositRefund) }}
                 </dd>
@@ -454,7 +454,7 @@ const confirmCancellation = (): void => {
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Adjusted remaining balance before boarding') }}
+                    {{ t('Adjusted Remaining Balance Before Boarding') }}
                 </dt>
                 <dd class="fw-semibold">
                     {{ formatCurrency(adjustedRemainingBalance) }}
@@ -463,7 +463,7 @@ const confirmCancellation = (): void => {
 
             <div class="d-flex justify-content-between mb-2">
                 <dt class="text-muted fw-normal">
-                    {{ t('Available spaces') }}
+                    {{ t('Available Spaces') }}
                 </dt>
                 <dd>
                     <span class="badge bg-success-subtle text-success">
@@ -473,7 +473,7 @@ const confirmCancellation = (): void => {
             </div>
 
             <div class="d-flex justify-content-between">
-                <dt class="text-muted fw-normal">{{ t('Booking status') }}</dt>
+                <dt class="text-muted fw-normal">{{ t('Booking Status') }}</dt>
                 <dd>
                     <span class="badge bg-success-subtle text-success">
                         {{ bookingStatus }}
@@ -484,7 +484,7 @@ const confirmCancellation = (): void => {
 
         <div class="mb-3">
             <label for="cancellation-reason" class="form-label">
-                {{ t('Reason for cancellation') }}
+                {{ t('Reason For Cancellation') }}
                 <span class="text-danger">*</span>
             </label>
 
@@ -521,7 +521,7 @@ const confirmCancellation = (): void => {
                 :disabled="form.processing"
                 @click="confirmCancellation"
             >
-                {{ t('Confirm cancellation') }}
+                {{ t('Confirm Cancellation') }}
             </button>
         </div>
     </div>

@@ -18,9 +18,9 @@ export function useProviderRenewal(onRenewed: () => void) {
      */
     const renew = async (providerId: number): Promise<void> => {
         const confirmed = await confirm({
-            title: t('Renew scan link and PIN'),
+            title: t('Renew Scan Link And PIN'),
             message: t(
-                'Renewing invalidates the current scan link and PIN. Continue?',
+                'Renewing Invalidates The Current Scan Link And PIN. Continue?',
             ),
             confirmText: t('Renew'),
         });

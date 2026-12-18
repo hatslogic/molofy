@@ -14,12 +14,12 @@ const emit = defineEmits<DepartureToolbarEmits>();
 const { t } = useTranslations();
 
 const views = computed<{ value: DepartureView; label: string }[]>(() => [
-    { value: 'calendar', label: t('Calendar view') },
-    { value: 'list', label: t('List view') },
+    { value: 'calendar', label: t('Calendar View') },
+    { value: 'list', label: t('List View') },
 ]);
 
 const experienceOptions = computed(() => [
-    { value: null, text: t('All experiences on this boat') },
+    { value: null, text: t('All Experiences On This Boat') },
     ...props.experiences.map((experience) => ({
         value: experience.id,
         text: experience.title,

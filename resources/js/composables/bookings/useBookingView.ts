@@ -20,19 +20,19 @@ export function useBookingView() {
         const labels: Record<string, string> = {
             pending_payment: t('Pending'),
             confirmed: t('Confirmed'),
-            partially_cancelled: t('Partially cancelled'),
+            partially_cancelled: t('Partially Cancelled'),
             cancelled: t('Cancelled'),
             expired: t('Expired'),
-            payment_unresolved: t('Examination required'),
+            payment_unresolved: t('Examination Required'),
             paid: t('Paid'),
             pending: t('Pending'),
             failed: t('Failed'),
             refunded: t('Refunded'),
-            partially_refunded: t('Partially refunded'),
-            refund_pending: t('Refund pending'),
-            examination_required: t('Examination required'),
-            checked_in: t('Checked in'),
-            not_checked_in: t('Did not check in'),
+            partially_refunded: t('Partially Refunded'),
+            refund_pending: t('Refund Pending'),
+            examination_required: t('Examination Required'),
+            checked_in: t('Checked In'),
+            not_checked_in: t('Did Not Check In'),
             none: '—',
         };
 
@@ -113,7 +113,7 @@ export function useBookingView() {
                         ? t('Scanned')
                         : booking.boarding.has_ticket
                           ? t('Issued')
-                          : t('Not issued'),
+                          : t('Not Issued'),
             },
             passengers,
             notes: booking.notes,

@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/vue3';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useFileExport } from '@/composables/useFileExport';
 import { useTranslations } from '@/composables/useTranslations';
 import { exportMethod, filter as filterBookings } from '@/routes/bookings';
+import type { BookingStatKey } from '@/types/booking';
 
 type DefaultSort = { sortBy: string; sortOrder: 'asc' | 'desc' };
 
@@ -25,9 +26,92 @@ export function useBookingFilters(defaultSort: DefaultSort) {
     const perPage = ref(10);
     const sortBy = ref(defaultSort.sortBy);
     const sortOrder = ref(defaultSort.sortOrder);
+    const loading = ref(false);
 
     let cancelFetch: (() => void) | undefined;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+    /**
+     * Clear the filters driven by the stats cards.
+     */
+    const clearStatFilters = (): void => {
+        filters.value.booking_status = '';
+        filters.value.entry_status = '';
+        filters.value.unresolved_payment = '';
+    };
+
+    /**
+     * Resolve which stats card matches the current status filters.
+     */
+    const activeStatKey = computed<BookingStatKey | null>(() => {
+        const { booking_status, entry_status, unresolved_payment } =
+            filters.value;
+
+        if (
+            booking_status === '' &&
+            entry_status === '' &&
+            unresolved_payment === ''
+        ) {
+            return 'total';
+        }
+
+        if (
+            booking_status === 'confirmed' &&
+            entry_status === '' &&
+            unresolved_payment === ''
+        ) {
+            return 'confirmed';
+        }
+
+        if (
+            booking_status === 'cancelled' &&
+            entry_status === '' &&
+            unresolved_payment === ''
+        ) {
+            return 'cancelled';
+        }
+
+        if (
+            entry_status === 'checked_in' &&
+            booking_status === '' &&
+            unresolved_payment === ''
+        ) {
+            return 'checked_in';
+        }
+
+        if (
+            unresolved_payment === '1' &&
+            booking_status === '' &&
+            entry_status === ''
+        ) {
+            return 'unresolved';
+        }
+
+        return null;
+    });
+
+    /**
+     * Apply or toggle the list filters for a clicked stats card.
+     */
+    const applyStatFilter = (key: BookingStatKey): void => {
+        if (key === 'total' || activeStatKey.value === key) {
+            clearStatFilters();
+
+            return;
+        }
+
+        clearStatFilters();
+
+        if (key === 'confirmed') {
+            filters.value.booking_status = 'confirmed';
+        } else if (key === 'cancelled') {
+            filters.value.booking_status = 'cancelled';
+        } else if (key === 'checked_in') {
+            filters.value.entry_status = 'checked_in';
+        } else if (key === 'unresolved') {
+            filters.value.unresolved_payment = '1';
+        }
+    };
 
     /**
      * Build the request data from the non-empty filters, the sort and the page size.
@@ -56,6 +140,8 @@ export function useBookingFilters(defaultSort: DefaultSort) {
     const fetchBookings = (page = 1): void => {
         cancelFetch?.();
 
+        loading.value = true;
+
         const data = buildData();
 
         if (page > 1) {
@@ -70,6 +156,9 @@ export function useBookingFilters(defaultSort: DefaultSort) {
             replace: true,
             onCancelToken: ({ cancel }) => {
                 cancelFetch = cancel;
+            },
+            onFinish: () => {
+                loading.value = false;
             },
         });
     };
@@ -109,8 +198,11 @@ export function useBookingFilters(defaultSort: DefaultSort) {
     return {
         filters,
         perPage,
+        loading,
         exporting,
         exportBookings,
+        activeStatKey,
+        applyStatFilter,
         onSort,
         onPageChange,
     };

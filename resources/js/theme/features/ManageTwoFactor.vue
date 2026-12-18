@@ -31,7 +31,7 @@ onUnmounted(() => clearTwoFactorAuthData());
 <template>
     <BCard v-if="canManageTwoFactor" no-body class="rounded-4 mt-4">
         <BCardHeader class="border-0">
-            <h4 class="card-title mb-1">{{ t('Two-factor authentication') }}</h4>
+            <h4 class="card-title mb-1">{{ t('Two-Factor Authentication') }}</h4>
             <p class="text-muted mb-0 fs-sm">
                 {{ t('Add an extra layer of security to your account') }}
             </p>
@@ -51,7 +51,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @click="showSetupModal = true"
                 >
                     <Icon icon="shield-check-line" class="me-1" />
-                    {{ t('Continue setup') }}
+                    {{ t('Continue Setup') }}
                 </BButton>
                 <Form
                     v-else

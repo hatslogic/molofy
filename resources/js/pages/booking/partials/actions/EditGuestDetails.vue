@@ -142,17 +142,17 @@ const resetForm = (): void => {
 <template>
     <form novalidate @submit.prevent="handleSubmit" @reset.prevent="resetForm">
         <div class="mb-3">
-            <h3 class="h6 mb-1">{{ t('Edit guest details') }}</h3>
+            <h3 class="h6 mb-1">{{ t('Edit Guest Details') }}</h3>
 
             <p class="text-muted small mb-0">
-                {{ t('Booking reference') }}: {{ booking.reference }}
+                {{ t('Booking Reference') }}: {{ booking.reference }}
             </p>
         </div>
 
         <div class="row g-3">
             <div class="col-12 col-md-6">
                 <label for="guest-first-name" class="form-label">
-                    {{ t('First name') }}
+                    {{ t('First Name') }}
                     <span class="text-danger" aria-hidden="true">*</span>
                 </label>
 
@@ -184,7 +184,7 @@ const resetForm = (): void => {
 
             <div class="col-12 col-md-6">
                 <label for="guest-last-name" class="form-label">
-                    {{ t('Last name') }}
+                    {{ t('Last Name') }}
                     <span class="text-danger" aria-hidden="true">*</span>
                 </label>
 
@@ -216,7 +216,7 @@ const resetForm = (): void => {
 
             <div class="col-12 col-md-6">
                 <label for="guest-email" class="form-label">
-                    {{ t('Email address') }}
+                    {{ t('Email Address') }}
                     <span class="text-danger" aria-hidden="true">*</span>
                 </label>
 
@@ -248,7 +248,7 @@ const resetForm = (): void => {
 
             <div class="col-12 col-md-6">
                 <label for="guest-phone-number" class="form-label">
-                    {{ t('Phone number') }}
+                    {{ t('Phone Number') }}
                 </label>
 
                 <div class="input-group">
@@ -311,7 +311,7 @@ const resetForm = (): void => {
                 class="btn btn-primary"
                 :disabled="form.processing"
             >
-                {{ t('Save changes') }}
+                {{ t('Save Changes') }}
             </button>
         </div>
     </form>

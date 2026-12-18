@@ -27,13 +27,13 @@ const timeRange = (
  * Describe the boat type and guest capacity on one line.
  */
 const boatSubtitle = (boat: ProviderBoat): string =>
-    `${boat.boat_type} · ${t('Up to :count guests', { count: boat.max_capacity })}`;
+    `${boat.boat_type} · ${t('Up To :count Guests', { count: boat.max_capacity })}`;
 </script>
 
 <template>
     <div>
         <div class="text-uppercase text-muted fs-xs fw-semibold mb-2">
-            {{ t('Boats & experiences') }}
+            {{ t('Boats & Experiences') }}
         </div>
 
         <p
@@ -79,8 +79,8 @@ const boatSubtitle = (boat: ProviderBoat): string =>
                     variant="light"
                     size="sm"
                     class="btn-icon text-warning"
-                    :title="t('Edit boat experiences')"
-                    :aria-label="t('Edit boat experiences')"
+                    :title="t('Edit Boat Experiences')"
+                    :aria-label="t('Edit Boat Experiences')"
                     @click="emit('edit-boat', provider, boat)"
                 >
                     <Icon icon="edit-line" class="fs-lg" />
@@ -103,7 +103,7 @@ const boatSubtitle = (boat: ProviderBoat): string =>
                         </span>
                     </div>
                     <span class="text-warning fs-xs">{{
-                        t('Online limit :count', {
+                        t('Online Limit :count', {
                             count: boat.online_seat_limit,
                         })
                     }}</span>
