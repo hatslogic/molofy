@@ -11,13 +11,18 @@ import BoatDetailMain from '@/website/components/BoatDetailMain.vue';
 import BoatMobileBookBar from '@/website/components/BoatMobileBookBar.vue';
 import BoatRelatedSection from '@/website/components/BoatRelatedSection.vue';
 import Breadcrumbs from '@/website/components/Breadcrumbs.vue';
+import { firstAvailableDate, toISODate } from '@/website/utils/availability';
 
 const props = defineProps<WebsiteBoatShowPageProps>();
 
 const { t } = useTranslations();
 
 const boat = computed(() => props.experience);
-const selectedDate = ref<string | null>(null);
+const selectedDate = ref<string | null>(
+    toISODate(
+        firstAvailableDate(props.availability, props.experience.capacity),
+    ),
+);
 const bookingCard = ref<InstanceType<typeof BoatBookingCard> | null>(null);
 const bookCardEl = ref<HTMLElement | null>(null);
 
@@ -65,9 +70,8 @@ watch(
 
         <BoatMobileBookBar
             :price="boat.priceAdult"
-            :boat-slug="boat.slug"
-            :date="selectedDate"
             :target="bookCardEl"
+            @book="bookingCard?.book()"
         />
     </div>
 </template>

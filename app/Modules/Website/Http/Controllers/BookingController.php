@@ -48,6 +48,18 @@ class BookingController extends Controller
         $draft = $request->draftData();
         abort_if($this->catalog->findDetailBySlug($draft['boat']) === null, 404);
 
+        if (is_string($draft['date'])) {
+            $free = (int) ($this->catalog->availabilityBySlug($draft['boat'])[$draft['date']]['free'] ?? 0);
+
+            if ($free < ($draft['adults'] + $draft['children'])) {
+                throw ValidationException::withMessages([
+                    'date' => $free < 1
+                        ? __('This departure is fully booked. Please choose another date.')
+                        : __('There are not enough seats available.'),
+                ]);
+            }
+        }
+
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
         $request->session()->forget(self::BOOKING_SESSION_KEY);
 

@@ -162,19 +162,21 @@ class WebsiteCatalogService
      */
     public function galleryItems(): array
     {
-        return WebsiteGalleryMedia::query()
-            ->ordered()
-            ->get()
-            ->map(fn (WebsiteGalleryMedia $item): array => [
-                'src' => $item->url,
-                'caption' => $item->caption,
-                'alt' => $item->alt,
-                'wide' => $item->is_wide,
-                'tall' => $item->is_tall,
-                'path' => $item->path,
-                'filename' => $item->filename,
-            ])
-            ->all();
+        return array_values(
+            WebsiteGalleryMedia::query()
+                ->ordered()
+                ->get()
+                ->map(fn (WebsiteGalleryMedia $item): array => [
+                    'src' => $item->url,
+                    'caption' => $item->caption,
+                    'alt' => $item->alt,
+                    'wide' => $item->is_wide,
+                    'tall' => $item->is_tall,
+                    'path' => $item->path,
+                    'filename' => $item->filename,
+                ])
+                ->all(),
+        );
     }
 
     /**

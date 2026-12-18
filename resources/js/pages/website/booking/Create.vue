@@ -20,7 +20,11 @@ import {
     consumeHistoryRestore,
     useBookingDraft,
 } from '@/website/stores/bookingDraft';
-import { getAvailability } from '@/website/utils/availability';
+import {
+    firstAvailableDate,
+    getAvailability,
+    toISODate,
+} from '@/website/utils/availability';
 
 const { t } = useTranslations();
 
@@ -37,11 +41,7 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
 const boat = computed(() => props.experience ?? undefined);
 
 const bookingDraft = useBookingDraft();
-const {
-    date: selectedDate,
-    adults,
-    children,
-} = storeToRefs(bookingDraft);
+const { date: selectedDate, adults, children } = storeToRefs(bookingDraft);
 
 const currentBoatSlug = computed(
     () => props.boat ?? props.experience?.slug ?? null,
@@ -142,15 +142,26 @@ const validateRestoredDraft = (): void => {
         }
 
         if (adults.value + children.value > limit) {
-            children.value = Math.max(
-                0,
-                limit - adults.value,
-            );
+            children.value = Math.max(0, limit - adults.value);
         }
     }
 };
 
+/**
+ * Prefill the first bookable date when none is selected yet.
+ */
+const ensureDefaultDate = (): void => {
+    if (!boat.value || selectedDate.value) {
+        return;
+    }
+
+    selectedDate.value = toISODate(
+        firstAvailableDate(props.availability ?? {}, boat.value.capacity),
+    );
+};
+
 validateRestoredDraft();
+ensureDefaultDate();
 
 watch(currentBoatSlug, () => {
     bookingDraft.syncSelection({
@@ -160,6 +171,7 @@ watch(currentBoatSlug, () => {
         children: props.children,
     });
     validateRestoredDraft();
+    ensureDefaultDate();
 });
 
 const canContinue = computed(
