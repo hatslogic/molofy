@@ -11,7 +11,6 @@ use App\Modules\Booking\Models\BoatBookingItem;
  */
 class BookingStateService
 {
-
     /**
      * Derived fields for an admin list or export row.
      *
@@ -54,7 +53,7 @@ class BookingStateService
     public function activeCheckIn(BoatBooking $booking): ?BoatBookingCheckIn
     {
         return $booking->checkIns->first(
-            fn(BoatBookingCheckIn $checkIn): bool => $checkIn->undone_at === null,
+            fn (BoatBookingCheckIn $checkIn): bool => $checkIn->undone_at === null,
         );
     }
 

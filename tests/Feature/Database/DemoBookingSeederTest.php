@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Database\Seeders\BoatTypeSeeder;
 use App\Modules\Booking\Models\BoatBooking;
@@ -20,6 +21,7 @@ test('demo booking seeder adds bookings once and covers every departure status',
         ProviderTypeSeeder::class,
         BoatTypeSeeder::class,
         BoatExperienceTypeSeeder::class,
+        RoleSeeder::class,
         DemoProviderBoatSeeder::class,
         DemoBookingSeeder::class,
     ]);
