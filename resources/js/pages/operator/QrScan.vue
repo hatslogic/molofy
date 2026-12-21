@@ -33,7 +33,10 @@ const scannerReady = ref(false);
 let scanner: Html5QrcodeScanner | null = null;
 let lastScanned = '';
 
-const findHttp = useHttp<{ booking_reference: string }, { booking: OperatorPortalBooking }>({
+const findHttp = useHttp<
+    { booking_reference: string },
+    { booking: OperatorPortalBooking }
+>({
     booking_reference: '',
 });
 
@@ -139,7 +142,9 @@ const allowIn = async (): Promise<void> => {
     allowInHttp.booking_reference = booking.value.booking_reference;
 
     try {
-        const response = await allowInHttp.post(allowInAction.url(props.scanKey));
+        const response = await allowInHttp.post(
+            allowInAction.url(props.scanKey),
+        );
 
         if (!response?.booking) {
             errorMessage.value = t('Unable to allow these guests in.');
@@ -223,7 +228,11 @@ onBeforeUnmount(() => {
                         </p>
                         <div v-if="booking" class="text-center py-4">
                             <p class="mb-3">
-                                {{ t('Booking verified. Allow entry or scan another.') }}
+                                {{
+                                    t(
+                                        'Booking verified. Allow entry or scan another.',
+                                    )
+                                }}
                             </p>
                             <BButton variant="light" @click="scanAnother">
                                 {{ t('Scan Another Booking') }}
@@ -243,7 +252,9 @@ onBeforeUnmount(() => {
                         <h4 class="mb-3">{{ t('Booking Details') }}</h4>
 
                         <dl class="row mb-0">
-                            <dt class="col-sm-4">{{ t('Booking Reference') }}</dt>
+                            <dt class="col-sm-4">
+                                {{ t('Booking Reference') }}
+                            </dt>
                             <dd class="col-sm-8 fw-semibold">
                                 {{ booking.booking_reference }}
                             </dd>

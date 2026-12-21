@@ -4,35 +4,35 @@ This is the area with the most correctness risk: seat inventory, holds, money an
 
 ## Summary table
 
-| ID | Severity | Finding |
-| --- | --- | --- |
-| BIZ-01 | **High** | Two seat-counting implementations disagree on which statuses take seats → overbooking |
+| ID     | Severity | Finding                                                                                                      |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------ |
+| BIZ-01 | **High** | Two seat-counting implementations disagree on which statuses take seats → overbooking                        |
 | BIZ-02 | **High** | Closing a departure does not lock its bookings → concurrent admin cancel can double-cancel and double-refund |
-| BIZ-03 | **High** | Public calendar and booking pick different departures on the same day |
-| BIZ-04 | Medium | Inconsistent lock order (departure↔booking) → deadlocks under load |
-| BIZ-05 | Medium | Money handled as `float` in some services and integer cents in others |
-| BIZ-06 | Medium | Times shown/compared in UTC instead of the boat timezone (move dialog, e-mails, list filters) |
-| BIZ-07 | Medium | Pending bookings and holds never expire in the database; no scheduler |
-| BIZ-08 | Medium | `online_seat_limit` is editable but never used anywhere |
-| BIZ-09 | Medium | Website-confirmed bookings send no e-mail to guest or operator |
-| BIZ-10 | Medium | Departure closure: no guest notification, active holds not released |
-| BIZ-11 | Medium | User deletion fails for any user with history (FK `restrictOnDelete`) — open since 2026-12-10 |
-| BIZ-12 | Medium | Deposit settings are updated in place — history lost (open since 2026-12-10) |
-| BIZ-13 | Low | E-mail log marked `sent` inside `toMail()`, before the transport actually sends |
-| BIZ-14 | Low | `ticketCategories()` falls back to the *first* category as "adult" |
-| BIZ-15 | Low | `cancelCheckIn()` runs without a transaction/lock |
-| BIZ-16 | Low | Booking reference generation is check-then-insert (rare 500 on collision) |
-| BIZ-17 | Low | Partial-cancellation deposit rounding can strand cents |
-| BIZ-18 | Info | Booking statuses/state transitions are strings spread over config, services and Vue |
+| BIZ-03 | **High** | Public calendar and booking pick different departures on the same day                                        |
+| BIZ-04 | Medium   | Inconsistent lock order (departure↔booking) → deadlocks under load                                           |
+| BIZ-05 | Medium   | Money handled as `float` in some services and integer cents in others                                        |
+| BIZ-06 | Medium   | Times shown/compared in UTC instead of the boat timezone (move dialog, e-mails, list filters)                |
+| BIZ-07 | Medium   | Pending bookings and holds never expire in the database; no scheduler                                        |
+| BIZ-08 | Medium   | `online_seat_limit` is editable but never used anywhere                                                      |
+| BIZ-09 | Medium   | Website-confirmed bookings send no e-mail to guest or operator                                               |
+| BIZ-10 | Medium   | Departure closure: no guest notification, active holds not released                                          |
+| BIZ-11 | Medium   | User deletion fails for any user with history (FK `restrictOnDelete`) — open since 2026-12-10                |
+| BIZ-12 | Medium   | Deposit settings are updated in place — history lost (open since 2026-12-10)                                 |
+| BIZ-13 | Low      | E-mail log marked `sent` inside `toMail()`, before the transport actually sends                              |
+| BIZ-14 | Low      | `ticketCategories()` falls back to the _first_ category as "adult"                                           |
+| BIZ-15 | Low      | `cancelCheckIn()` runs without a transaction/lock                                                            |
+| BIZ-16 | Low      | Booking reference generation is check-then-insert (rare 500 on collision)                                    |
+| BIZ-17 | Low      | Partial-cancellation deposit rounding can strand cents                                                       |
+| BIZ-18 | Info     | Booking statuses/state transitions are strings spread over config, services and Vue                          |
 
 ---
 
 ## BIZ-01 — Seat counting disagrees between modules (High)
 
-| Code path | Statuses that take seats |
-| --- | --- |
-| `DepartureAvailabilityService::SEAT_CONSUMING_BOOKING_STATUSES` (public calendar, website booking, admin departures page, seat-limit check) | `confirmed`, `partially_cancelled` |
-| `config('booking.groups.seat_taking')` used by `BookingRepository::freeSeats()` (admin move dialog) | `confirmed`, `partially_cancelled`, **`payment_unresolved`** |
+| Code path                                                                                                                                   | Statuses that take seats                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `DepartureAvailabilityService::SEAT_CONSUMING_BOOKING_STATUSES` (public calendar, website booking, admin departures page, seat-limit check) | `confirmed`, `partially_cancelled`                           |
+| `config('booking.groups.seat_taking')` used by `BookingRepository::freeSeats()` (admin move dialog)                                         | `confirmed`, `partially_cancelled`, **`payment_unresolved`** |
 
 A booking in `payment_unresolved` (money may have been taken) still occupies seats from the admin's point of view, but the website sells those seats again. The two `freeSeats`/`remainingSeats` implementations also duplicate the hold query.
 
@@ -48,7 +48,7 @@ A booking in `payment_unresolved` (money may have been taken) still occupies sea
 
 Result: two cancellation rows and potentially two refunds for the same seats.
 
-**Fix:** In `close()`, select bookings with `->lockForUpdate()` and re-check status per booking inside the loop; extract a single `BookingCanceller` used by both services so the refund rules (`within_free_period`, always-refunded sources, max refundable) live in one place. Add a uniqueness guard: one *full* cancellation per booking (partial unique index `WHERE cancellation_type = 'full'` in PostgreSQL).
+**Fix:** In `close()`, select bookings with `->lockForUpdate()` and re-check status per booking inside the loop; extract a single `BookingCanceller` used by both services so the refund rules (`within_free_period`, always-refunded sources, max refundable) live in one place. Add a uniqueness guard: one _full_ cancellation per booking (partial unique index `WHERE cancellation_type = 'full'` in PostgreSQL).
 
 ## BIZ-03 — Calendar vs booking pick different departures (High)
 
@@ -61,12 +61,12 @@ With two departures on one day (morning sold out, afternoon free) the calendar s
 
 ## BIZ-04 — Lock order inversion (Medium)
 
-| Transaction | Lock order |
-| --- | --- |
-| `WebsiteBookingService::persistWizardBooking()` | departure → booking |
-| `WebsiteBookingService::confirmPendingBooking()` | booking → departure |
-| `BookingMoveService::move()` | booking → target departure |
-| `DepartureClosureService::close()` | departure → (bookings unlocked) |
+| Transaction                                      | Lock order                      |
+| ------------------------------------------------ | ------------------------------- |
+| `WebsiteBookingService::persistWizardBooking()`  | departure → booking             |
+| `WebsiteBookingService::confirmPendingBooking()` | booking → departure             |
+| `BookingMoveService::move()`                     | booking → target departure      |
+| `DepartureClosureService::close()`               | departure → (bookings unlocked) |
 
 Two transactions taking the same two rows in opposite order deadlock in PostgreSQL; one gets `SQLSTATE[40P01]` and a 500. SQLite tests never show it.
 
@@ -86,12 +86,12 @@ Two transactions taking the same two rows in opposite order deadlock in PostgreS
 
 `departure_at` is stored in UTC and the boat has a `timezone`. Most of the code converts correctly (`DepartureAvailabilityService::rows()`, `confirmationBooking()`, `dateReached()`), but:
 
-| Where | Problem |
-| --- | --- |
-| `BookingService::moveOptions()` | `departure_at->format('Y-m-d')`, `format('H:i')` in UTC → move dialog shows times 1–2 h off for Europe/Rome |
-| `BookingNotificationService::render()` | `departure_date`/`departure_time` placeholders in UTC → **guests receive the wrong departure time by e-mail** |
-| `BookingRepository::applyDepartureFilters()` | `departure_at >= '2027-06-18'` compares a local date with a UTC timestamp → bookings near midnight fall on the wrong day |
-| `BookingDetailResource`, `BookingResource`, CSV export | verify — same pattern likely (*inferred*) |
+| Where                                                  | Problem                                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `BookingService::moveOptions()`                        | `departure_at->format('Y-m-d')`, `format('H:i')` in UTC → move dialog shows times 1–2 h off for Europe/Rome              |
+| `BookingNotificationService::render()`                 | `departure_date`/`departure_time` placeholders in UTC → **guests receive the wrong departure time by e-mail**            |
+| `BookingRepository::applyDepartureFilters()`           | `departure_at >= '2027-06-18'` compares a local date with a UTC timestamp → bookings near midnight fall on the wrong day |
+| `BookingDetailResource`, `BookingResource`, CSV export | verify — same pattern likely (_inferred_)                                                                                |
 
 **Fix:** Add `BoatDeparture::localDepartureAt(): CarbonImmutable` (and `localReturnAt`) and use it everywhere for display. For date-range filters, convert the local day boundaries to UTC per boat, or store a generated `departure_local_date` column. Add tests with a departure at 23:30 local.
 
@@ -105,7 +105,7 @@ Two transactions taking the same two rows in opposite order deadlock in PostgreS
 
 ## BIZ-08 — `online_seat_limit` has no effect (Medium)
 
-`ProviderBoatController` lets admins set a boat's *online* seat limit and validates it against `max_capacity`, but no availability or booking code reads it. Either the website should cap online sales at `min(departure.seat_limit, boat.online_seat_limit)` (and the remainder is for walk-ins/phone), or the field should be removed. Clarify with the product owner; today an admin will believe they limited online sales.
+`ProviderBoatController` lets admins set a boat's _online_ seat limit and validates it against `max_capacity`, but no availability or booking code reads it. Either the website should cap online sales at `min(departure.seat_limit, boat.online_seat_limit)` (and the remainder is for walk-ins/phone), or the field should be removed. Clarify with the product owner; today an admin will believe they limited online sales.
 
 ## BIZ-09 — No confirmation e-mails for website bookings (Medium)
 
@@ -114,6 +114,7 @@ Two transactions taking the same two rows in opposite order deadlock in PostgreS
 ## BIZ-10 — Departure closure side effects (Medium)
 
 `DepartureClosureService::close(cancelBookings: true)` cancels bookings and queues refunds, but:
+
 - does **not** e-mail guests (admin single cancel does);
 - does not revoke tickets (`BookingCancellationService` does);
 - does not release active holds / expire `pending_payment` bookings on that departure;

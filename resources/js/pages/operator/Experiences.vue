@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import {
-    BCard,
-    BCardBody,
-    BCol,
-    BFormInput,
-    BRow,
-} from 'bootstrap-vue-next';
+import { BCard, BCardBody, BCol, BFormInput, BRow } from 'bootstrap-vue-next';
 import { ref, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { dashboard } from '@/routes';
@@ -102,7 +96,9 @@ watch(
                                 {{ departure.return_time }}
                             </dd>
                             <dt class="col-5">{{ t('Bookings') }}</dt>
-                            <dd class="col-7">{{ departure.bookings_count }}</dd>
+                            <dd class="col-7">
+                                {{ departure.bookings_count }}
+                            </dd>
                             <dt class="col-5">{{ t('Checked In') }}</dt>
                             <dd class="col-7">
                                 {{ departure.checked_in_count }}

@@ -4,18 +4,18 @@ MOLOFY sells boat trips in Italy (La Maddalena) to guests from across the EU, UK
 
 ## Summary table
 
-| ID | Severity | Finding |
-| --- | --- | --- |
-| PRIV-01 | **High** ⚖️ | Terms/Privacy acceptance and the waiver of the 14-day withdrawal right are not recorded (VAL-05) |
-| PRIV-02 | **High** ⚖️ | `boat_bookings.allergies` column and free-text `special_requests` may hold health data (Art. 9 GDPR) |
-| PRIV-03 | Medium | No retention/deletion: abandoned `pending_payment` bookings keep full guest PII indefinitely |
-| PRIV-04 | Medium | Guest PII exposed by booking reference on the confirmation page (SEC-05) |
-| PRIV-05 | Medium | Unbounded CSV export of guest PII without logging (SEC-11) |
-| PRIV-06 | Medium | No data-subject tooling (access/export/erasure for a guest) |
-| PRIV-07 | Low | Newsletter consent stored without double opt-in, IP/user-agent or text version |
-| PRIV-08 | Low | Activity log stores full before/after values (`logAll()`) — will include PII once enabled on bookings |
-| PRIV-09 | Low | Cookie/consent banner and third-party scripts not reviewed |
-| PRIV-10 | Low ⚖️ | Price shown at order must equal price charged (FE-01) |
+| ID      | Severity    | Finding                                                                                               |
+| ------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| PRIV-01 | **High** ⚖️ | Terms/Privacy acceptance and the waiver of the 14-day withdrawal right are not recorded (VAL-05)      |
+| PRIV-02 | **High** ⚖️ | `boat_bookings.allergies` column and free-text `special_requests` may hold health data (Art. 9 GDPR)  |
+| PRIV-03 | Medium      | No retention/deletion: abandoned `pending_payment` bookings keep full guest PII indefinitely          |
+| PRIV-04 | Medium      | Guest PII exposed by booking reference on the confirmation page (SEC-05)                              |
+| PRIV-05 | Medium      | Unbounded CSV export of guest PII without logging (SEC-11)                                            |
+| PRIV-06 | Medium      | No data-subject tooling (access/export/erasure for a guest)                                           |
+| PRIV-07 | Low         | Newsletter consent stored without double opt-in, IP/user-agent or text version                        |
+| PRIV-08 | Low         | Activity log stores full before/after values (`logAll()`) — will include PII once enabled on bookings |
+| PRIV-09 | Low         | Cookie/consent banner and third-party scripts not reviewed                                            |
+| PRIV-10 | Low ⚖️      | Price shown at order must equal price charged (FE-01)                                                 |
 
 ---
 
@@ -34,6 +34,7 @@ The Summary page says "By booking you accept our Terms … Privacy" and states t
 ## PRIV-03 — Retention
 
 Nothing deletes or anonymises data:
+
 - Abandoned wizard bookings (`pending_payment`, never confirmed) keep name, e-mail, phone, address forever (BIZ-07).
 - Completed bookings: no retention period defined (Italian tax/accounting typically 10 years for invoices — but contact/address can be minimised earlier).
 - `boat_email_notifications.recipient_email`, `sessions`, `activity_log`, `failed_jobs` payloads (contain rendered e-mail bodies with names).
