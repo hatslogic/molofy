@@ -4,21 +4,21 @@ The project already enforces a lot: Pint (`laravel` preset), Larastan level 7, P
 
 ## Summary table
 
-| ID | Severity | Topic |
-| --- | --- | --- |
-| STD-01 | Medium | PHPStan excludes two files; raise to level 8/9 gradually; add `larastan` strict rules |
-| STD-02 | Medium | Statuses, sources and types are free strings — use backed enums |
-| STD-03 | Medium | `$guarded = []` on 40 of 41 models |
-| STD-04 | Low | No `declare(strict_types=1)` in any of 203 PHP files |
-| STD-05 | Low | No `final` classes; `readonly` used inconsistently on promoted dependencies |
-| STD-06 | Low | Inconsistent FormRequest naming |
-| STD-07 | Low | Inconsistent repository/service naming and responsibilities |
-| STD-08 | Low | Untyped legacy code (`CommonFilterRepository`: `mixed $query`, `$value == ''`) |
-| STD-09 | Low | Magic strings for permissions in routes, controllers and Vue |
-| STD-10 | Low | Missing PHPDoc on some public website controller methods; doc comments describe "moved to module" history |
-| STD-11 | Low | CI runs the suite twice and never runs the Browser suite |
-| STD-12 | Low | Git hygiene: `.DS_Store` files in working tree, `coverage/` in repo root, docs with temporary names |
-| STD-13 | Info | Recommended project conventions to write down |
+| ID     | Severity | Topic                                                                                                     |
+| ------ | -------- | --------------------------------------------------------------------------------------------------------- |
+| STD-01 | Medium   | PHPStan excludes two files; raise to level 8/9 gradually; add `larastan` strict rules                     |
+| STD-02 | Medium   | Statuses, sources and types are free strings — use backed enums                                           |
+| STD-03 | Medium   | `$guarded = []` on 40 of 41 models                                                                        |
+| STD-04 | Low      | No `declare(strict_types=1)` in any of 203 PHP files                                                      |
+| STD-05 | Low      | No `final` classes; `readonly` used inconsistently on promoted dependencies                               |
+| STD-06 | Low      | Inconsistent FormRequest naming                                                                           |
+| STD-07 | Low      | Inconsistent repository/service naming and responsibilities                                               |
+| STD-08 | Low      | Untyped legacy code (`CommonFilterRepository`: `mixed $query`, `$value == ''`)                            |
+| STD-09 | Low      | Magic strings for permissions in routes, controllers and Vue                                              |
+| STD-10 | Low      | Missing PHPDoc on some public website controller methods; doc comments describe "moved to module" history |
+| STD-11 | Low      | CI runs the suite twice and never runs the Browser suite                                                  |
+| STD-12 | Low      | Git hygiene: `.DS_Store` files in working tree, `coverage/` in repo root, docs with temporary names       |
+| STD-13 | Info     | Recommended project conventions to write down                                                             |
 
 ---
 
@@ -41,11 +41,13 @@ $category->code === 'child'
 $data['cancellation_source']                // 'guest'|'provider'|'weather'|'no_show'|'other'
 'rule_type' === 'fixed_per_seat'
 ```
+
 `AGENTS.md` already asks for TitleCase enum keys, so the team convention exists — it is just not applied to the domain. See REF-04.
 
 ## STD-03 — Mass assignment
 
 40 models declare `protected $guarded = [];`; only `User` uses `$fillable`. Recommended convention:
+
 - `$fillable` (explicit) on models written from request data (bookings, contact details, providers, boats, settings, users).
 - `Model::shouldBeStrict(! app()->isProduction())` in a service provider — enables `preventLazyLoading`, `preventSilentlyDiscardingAttributes`, `preventAccessingMissingAttributes`. This would also surface N+1 issues in tests.
 
@@ -60,14 +62,14 @@ Zero of 203 files declare strict types. With heavy `(int)`/`(float)`/`(string)` 
 
 ## STD-06 — FormRequest naming
 
-| Module | Naming used |
-| --- | --- |
-| Booking | `BookingCancelValidationRequest`, `BookingMoveValidationRequest`, `BookingListValidationRequest` |
-| User | `UserValidationRequest` (shared by store and update) |
-| Provider | `ProviderBoatValidationRequest` |
-| Experience | `CloseDepartureRequest`, `UpdateDepartureSeatLimitRequest`, `DepartureIndexRequest` |
-| Setting | `UpdateBoatDepositSettingRequest` |
-| Website | `StoreWebsiteBookingRequest`, `StartWebsiteBookingRequest` |
+| Module     | Naming used                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| Booking    | `BookingCancelValidationRequest`, `BookingMoveValidationRequest`, `BookingListValidationRequest` |
+| User       | `UserValidationRequest` (shared by store and update)                                             |
+| Provider   | `ProviderBoatValidationRequest`                                                                  |
+| Experience | `CloseDepartureRequest`, `UpdateDepartureSeatLimitRequest`, `DepartureIndexRequest`              |
+| Setting    | `UpdateBoatDepositSettingRequest`                                                                |
+| Website    | `StoreWebsiteBookingRequest`, `StartWebsiteBookingRequest`                                       |
 
 Pick the Laravel convention `{Verb}{Resource}Request` (`CancelBookingRequest`, `MoveBookingRequest`, `ListBookingsRequest`, `StoreUserRequest`/`UpdateUserRequest`) and rename over time. Splitting `UserValidationRequest` into store/update also removes the `ignore($this->route('user'))` that is `null` on create.
 
@@ -83,18 +85,20 @@ Pick the Laravel convention `{Verb}{Resource}Request` (`CancelBookingRequest`, `
 
 ## STD-09 — Permission strings
 
-`'Bookings View'`, `'Bookings Edit'`, … appear in route files, `can()` calls, `PermissionSeeder` and Vue (`auth.permissions.includes('Bookings Edit')` *(inferred)*). A typo silently denies or (with `can()` on unknown permission) throws. Create `enum Permission: string { case BookingsView = 'Bookings View'; … }`, use `'permission:'.Permission::BookingsView->value` in routes, seed from `Permission::cases()`, and generate a TS union for the front end.
+`'Bookings View'`, `'Bookings Edit'`, … appear in route files, `can()` calls, `PermissionSeeder` and Vue (`auth.permissions.includes('Bookings Edit')` _(inferred)_). A typo silently denies or (with `can()` on unknown permission) throws. Create `enum Permission: string { case BookingsView = 'Bookings View'; … }`, use `'permission:'.Permission::BookingsView->value` in routes, seed from `Permission::cases()`, and generate a TS union for the front end.
 
 ## STD-10 — Documentation comments
 
 Most code has good PHPDoc. Gaps / noise:
+
 - Website controllers (`HomeController`, `PageController`, `BoatController`) and `Website\BookingController` helpers have one-line docblocks without `@param`/`@return` while admin modules use full blocks — fine, but be consistent with `AGENTS.md`.
-- Comments like *"User model moved to the Auth module."*, *"Service provider for the Core module."* describe history, not behaviour; remove.
+- Comments like _"User model moved to the Auth module."_, _"Service provider for the Core module."_ describe history, not behaviour; remove.
 - Several docblocks restate the method name. Prefer documenting **why** (e.g. why holds are ignored for the current booking in `remainingSeats`).
 
 ## STD-11 — CI composition
 
 `composer test` already chains Pint (`lint:check`), PHPStan, `npm run check`, Wayfinder generation, `vue-tsc` and Pest — good. Two gaps:
+
 - `test:coverage` then runs the whole Pest suite a second time; run Pest once with `--coverage --min=90` instead to halve CI time.
 - The `Browser` suite (`composer test:browser`, Pest browser plugin + Playwright) is never run in CI, so the public booking wizard has no end-to-end check. Add a separate job (can be nightly or on PRs touching `resources/js/pages/website`).
 
@@ -108,6 +112,7 @@ Most code has good PHPDoc. Gaps / noise:
 ## STD-13 — Conventions worth writing down
 
 Add to `CONTRIBUTING.md` / `AGENTS.md`:
+
 1. Lock order: departures before bookings, ascending ids.
 2. Money: integers in minor units; `Money` value object; no floats.
 3. Time: store UTC, display via `BoatDeparture::local*()`, never `format()` a UTC Carbon for users.

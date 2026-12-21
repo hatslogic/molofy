@@ -4,22 +4,22 @@ Ordered by value. Each item says **why**, **what**, and a sketch of the target s
 
 ## Summary table
 
-| ID | Priority | Refactor |
-| --- | --- | --- |
-| REF-01 | High | Consolidate seat availability into one service (fixes BIZ-01) |
-| REF-02 | High | One cancellation/refund engine used by admin cancel *and* departure close (fixes BIZ-02, BIZ-10) |
-| REF-03 | High | `Money` value object / cast; remove float arithmetic and ad-hoc `cents()`/`money()` helpers |
-| REF-04 | High | Backed enums for booking/departure/payment/hold statuses + transition guard |
-| REF-05 | Medium | Clean up `CommonFilterRepository` (≈60% unused copy-paste, undefined helper, excluded from PHPStan) |
-| REF-06 | Medium | Split `WebsiteBookingService` (756 lines) into pricing, holds, reference, persistence |
-| REF-07 | Medium | Move presentation mapping out of `Website\BookingController` into Resources |
-| REF-08 | Medium | Share draft rules/DTO across the three website booking FormRequests |
-| REF-09 | Medium | Use GET + query string for list pages instead of `POST …/filter` |
-| REF-10 | Medium | Domain events for booking lifecycle (confirmed, cancelled, moved) + queued listeners |
-| REF-11 | Medium | Single source for defaults (deposit %, free-cancel hours, hold minutes, countries, referrals) |
-| REF-12 | Low | Boat-local time accessors on `BoatDeparture` |
-| REF-13 | Low | Remove dead/starter-kit code |
-| REF-14 | Low | Replace filesystem-scanning module loader with explicit module providers |
+| ID     | Priority | Refactor                                                                                            |
+| ------ | -------- | --------------------------------------------------------------------------------------------------- |
+| REF-01 | High     | Consolidate seat availability into one service (fixes BIZ-01)                                       |
+| REF-02 | High     | One cancellation/refund engine used by admin cancel _and_ departure close (fixes BIZ-02, BIZ-10)    |
+| REF-03 | High     | `Money` value object / cast; remove float arithmetic and ad-hoc `cents()`/`money()` helpers         |
+| REF-04 | High     | Backed enums for booking/departure/payment/hold statuses + transition guard                         |
+| REF-05 | Medium   | Clean up `CommonFilterRepository` (≈60% unused copy-paste, undefined helper, excluded from PHPStan) |
+| REF-06 | Medium   | Split `WebsiteBookingService` (756 lines) into pricing, holds, reference, persistence               |
+| REF-07 | Medium   | Move presentation mapping out of `Website\BookingController` into Resources                         |
+| REF-08 | Medium   | Share draft rules/DTO across the three website booking FormRequests                                 |
+| REF-09 | Medium   | Use GET + query string for list pages instead of `POST …/filter`                                    |
+| REF-10 | Medium   | Domain events for booking lifecycle (confirmed, cancelled, moved) + queued listeners                |
+| REF-11 | Medium   | Single source for defaults (deposit %, free-cancel hours, hold minutes, countries, referrals)       |
+| REF-12 | Low      | Boat-local time accessors on `BoatDeparture`                                                        |
+| REF-13 | Low      | Remove dead/starter-kit code                                                                        |
+| REF-14 | Low      | Replace filesystem-scanning module loader with explicit module providers                            |
 
 ---
 
@@ -28,6 +28,7 @@ Ordered by value. Each item says **why**, **what**, and a sketch of the target s
 **Today:** `DepartureAvailabilityService::bookedSeats()/heldSeats()/remainingSeats()` and `BookingRepository::freeSeats()` both sum booking items and holds, with different status lists.
 
 **Target:**
+
 ```php
 final class SeatInventory
 {
@@ -36,6 +37,7 @@ final class SeatInventory
     public function remaining(BoatDeparture $departure, ?int $ignoreBookingId = null): int;
 }
 ```
+
 - Reads `BookingStatus::seatTaking()`.
 - Used by Website, Departures admin, Move, Seat-limit adjust, Catalog.
 - `SeatCount` DTO: `limit`, `booked`, `held`, `checkedIn`, `remaining`.
@@ -45,6 +47,7 @@ final class SeatInventory
 **Today:** `BookingCancellationService` (floats, notifications, ticket revoke, hold release, free-period rules) and `DepartureClosureService::cancelBooking()/queueRefunds()` (cents, no notification, no ticket revoke) implement the same domain operation twice.
 
 **Target:**
+
 ```php
 final class BookingCanceller
 {
@@ -52,6 +55,7 @@ final class BookingCanceller
 }
 // CancellationRequest: type (full|partial), source (enum), reason, quantities, forceRefund (bool)
 ```
+
 `DepartureClosureService::close()` locks bookings and calls `BookingCanceller` with `source = provider`, then dispatches `BookingCancelled` events. Notifications move to a listener (REF-10).
 
 ## REF-03 — Money
@@ -59,6 +63,7 @@ final class BookingCanceller
 **Today:** `round((float) $x, 2)` in ~30 places; `cents()`/`money()` private helpers in `DepartureClosureService`; `formatMoney()` in `WebsiteCatalogService` (0 decimals) and in `Website\BookingController` (`rtrim(number_format…)`); `formatMoney()` again in `bookingPrice.ts`.
 
 **Target:**
+
 - `App\Modules\Core\Support\Money` (int minor units, `EUR`), with `fromDecimal(string)`, `add`, `subtract`, `multiply(int)`, `allocate(array $ratios)` (largest-remainder), `toDecimal(): string`, `format(locale)`.
 - `MoneyCast` for `decimal(10,2)` columns.
 - Front end receives both `amount_minor` and a server-formatted string; never re-computes totals (see FE-01).
@@ -80,6 +85,7 @@ enum BookingStatus: string {
     public function canTransitionTo(self $to): bool { /* table */ }
 }
 ```
+
 Same for `DepartureStatus` (`open`, `closed`), `HoldStatus` (`active`, `released`, `converted`), `PaymentStatus`, `RefundStatus`, `CancellationSource`, `CancellationType`. Cast on the models (`'booking_status' => BookingStatus::class`). Replace `config('booking.groups.*')` with enum methods; keep config only for things ops may change. Export enum values to TS (e.g. a small artisan command, or `spatie/typescript-transformer`).
 
 ## REF-05 — `CommonFilterRepository`
@@ -90,13 +96,13 @@ Same for `DepartureStatus` (`open`, `closed`), `HoldStatus` (`active`, `released
 
 ## REF-06 — Split `WebsiteBookingService` (756 lines)
 
-| New class | Methods moved |
-| --- | --- |
-| `BookingPricer` | `ticketCategories`, `buildLines`, `seatCountFromLines`, `resolveDeposit`, `allocateDeposit` (→ `Money::allocate`) |
-| `SeatHoldManager` | `syncActiveHold`, `convertActiveHold`, release/expire (also used by cancel and scheduler) |
-| `BookingReferenceGenerator` | `nextBookingReference` (with unique-violation retry) |
-| `GuestContactMapper` | `splitPostalCity`, `countryCode/countryLabel`, newsletter consent sync |
-| `WebsiteBookingService` | orchestration only: `reserveDraft`, `savePendingBooking`, `confirmPendingBooking`, finders |
+| New class                   | Methods moved                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `BookingPricer`             | `ticketCategories`, `buildLines`, `seatCountFromLines`, `resolveDeposit`, `allocateDeposit` (→ `Money::allocate`) |
+| `SeatHoldManager`           | `syncActiveHold`, `convertActiveHold`, release/expire (also used by cancel and scheduler)                         |
+| `BookingReferenceGenerator` | `nextBookingReference` (with unique-violation retry)                                                              |
+| `GuestContactMapper`        | `splitPostalCity`, `countryCode/countryLabel`, newsletter consent sync                                            |
+| `WebsiteBookingService`     | orchestration only: `reserveDraft`, `savePendingBooking`, `confirmPendingBooking`, finders                        |
 
 `BookingPricer` must also be what `WebsiteCatalogService` uses to show prices, so the catalog, summary and stored booking cannot diverge.
 
@@ -107,9 +113,11 @@ Same for `DepartureStatus` (`open`, `closed`), `HoldStatus` (`active`, `released
 ## REF-08 — Website request duplication
 
 `StartWebsiteBookingRequest`, `StoreWebsiteBookingRequest` and `StoreWebsiteBookingVisitorRequest` each re-declare `boat/date/adults/children` rules, messages, attributes, `prepareForValidation()` and a `draftData()` returning the same shape. Extract `abstract class WebsiteBookingDraftRequest` (or a trait) and a readonly DTO:
+
 ```php
 final readonly class BookingDraft { public function __construct(public string $boat, public ?string $date, public int $adults, public int $children) {} }
 ```
+
 Store the DTO (as array) in session and rehydrate in one place (`resolveDraft()`).
 
 ## REF-09 — List pages via `POST …/filter`
@@ -122,14 +130,14 @@ Introduce `BookingConfirmed`, `BookingCancelled`, `BookingMoved`, `DepartureClos
 
 ## REF-11 — Single source for defaults
 
-| Value | Defined in |
-| --- | --- |
-| Default deposit 10 % | `WebsiteBookingService::DEFAULT_DEPOSIT_PERCENTAGE`, `WebsiteCatalogService::DEFAULT_DEPOSIT_PERCENTAGE`, `bookingPrice.ts DEFAULT_DEPOSIT_PERCENT` |
-| Free-cancel hours 24 | `WebsiteBookingService::DEFAULT_FREE_CANCEL_HOURS`, seeder |
-| Hold minutes 15 | `WebsiteBookingService::HOLD_MINUTES` |
-| Countries | `WebsiteBookingService::COUNTRY_CODES`, Vue |
-| Referral sources | `StoreWebsiteBookingVisitorRequest::referrals()`, Vue |
-| Policy/guidelines text | `WebsiteCatalogService::POLICY/GUIDELINES` constants (content in code) |
+| Value                  | Defined in                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default deposit 10 %   | `WebsiteBookingService::DEFAULT_DEPOSIT_PERCENTAGE`, `WebsiteCatalogService::DEFAULT_DEPOSIT_PERCENTAGE`, `bookingPrice.ts DEFAULT_DEPOSIT_PERCENT` |
+| Free-cancel hours 24   | `WebsiteBookingService::DEFAULT_FREE_CANCEL_HOURS`, seeder                                                                                          |
+| Hold minutes 15        | `WebsiteBookingService::HOLD_MINUTES`                                                                                                               |
+| Countries              | `WebsiteBookingService::COUNTRY_CODES`, Vue                                                                                                         |
+| Referral sources       | `StoreWebsiteBookingVisitorRequest::referrals()`, Vue                                                                                               |
+| Policy/guidelines text | `WebsiteCatalogService::POLICY/GUIDELINES` constants (content in code)                                                                              |
 
 Move numbers to `config/booking.php` (or `PlatformSettingService`), lists to enums, and content (policy, guidelines) to `legal_documents`/translations so non-developers can change them.
 
@@ -140,6 +148,7 @@ public function localDepartureAt(): CarbonImmutable { return $this->departure_at
 public function localReturnAt(): CarbonImmutable { ... }
 public function localDate(): string { return $this->localDepartureAt()->toDateString(); }
 ```
+
 Replace the ~10 hand-written `copy()->setTimezone($boat->timezone ?: config('app.timezone'))` calls and fix BIZ-06 in the places that forgot.
 
 ## REF-13 — Dead and starter-kit code

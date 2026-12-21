@@ -45,21 +45,27 @@ class OperatorDepartureService
             $day->copy()->addDay(),
         );
 
-        $checkedInCounts = $this->departures->activeCheckInCounts($departures->modelKeys());
+        $departureIds = array_values(array_map(
+            static fn (int|string $id): int => (int) $id,
+            $departures->modelKeys(),
+        ));
 
-        return $departures
-            ->map(fn (BoatDeparture $departure): array => [
-                'id' => $departure->id,
-                'experience_title' => (string) $departure->experience->title,
-                'boat_name' => (string) $departure->boat->name,
-                'departure_date' => $departure->departure_at->format('Y-m-d'),
-                'departure_time' => $departure->departure_at->format('H:i'),
-                'return_time' => $departure->return_at->format('H:i'),
-                'status' => (string) $departure->status,
-                'bookings_count' => (int) $departure->bookings_count,
-                'checked_in_count' => (int) ($checkedInCounts[$departure->id] ?? 0),
-            ])
-            ->values()
-            ->all();
+        $checkedInCounts = $this->departures->activeCheckInCounts($departureIds);
+
+        return array_values(
+            $departures
+                ->map(fn (BoatDeparture $departure): array => [
+                    'id' => $departure->id,
+                    'experience_title' => (string) $departure->experience->title,
+                    'boat_name' => (string) $departure->boat->name,
+                    'departure_date' => $departure->departure_at->format('Y-m-d'),
+                    'departure_time' => $departure->departure_at->format('H:i'),
+                    'return_time' => $departure->return_at->format('H:i'),
+                    'status' => (string) $departure->status,
+                    'bookings_count' => (int) $departure->bookings_count,
+                    'checked_in_count' => (int) ($checkedInCounts[$departure->id] ?? 0),
+                ])
+                ->all(),
+        );
     }
 }

@@ -4,21 +4,21 @@ Overall: every write endpoint uses a FormRequest, rules are explicit, and servic
 
 ## Summary table
 
-| ID | Severity | Finding |
-| --- | --- | --- |
-| VAL-01 | Medium | User and Provider `filter()` endpoints use a raw `Request` — `status` goes straight into `where('is_active', …)` |
-| VAL-02 | Medium | `BookingListValidationRequest` does not validate `search`, `sort_by`, `sort_order`, `per_page` |
-| VAL-03 | Medium | `LIKE` search does not escape `%` and `_`; no max length on user/provider search |
-| VAL-04 | Medium | Public visitor form: names, phone and address accept any characters including newlines and Markdown |
-| VAL-05 | Medium | No server-side record/validation of Terms & Privacy acceptance on booking |
-| VAL-06 | Low | `DepartureIndexRequest`: `experience` rule depends on `boat`; without `boat` every experience id fails |
-| VAL-07 | Low | Inconsistent max lengths for the same concept (phone 30 / 40 / 50) and no normalisation of guest e-mail |
-| VAL-08 | Low | Enumerations duplicated as literals in rules (`cancellation_source`, referral list, countries) |
-| VAL-09 | Low | Inline `$request->validate()` in controllers (`resendConfirmation`, `LocaleController`) |
-| VAL-10 | Low | Date rules do not express business limits (past dates, booking window) at request level |
-| VAL-11 | Low | Provider boat schedule cannot express overnight trips (`return_time` must be `after` departure) |
-| VAL-12 | Low | `move`/`cancel` item ids validated only by existence, not ownership, at request level |
-| VAL-13 | Info | `authorize()` returns `true` everywhere — fine with route middleware, but see SEC-01 |
+| ID     | Severity | Finding                                                                                                          |
+| ------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| VAL-01 | Medium   | User and Provider `filter()` endpoints use a raw `Request` — `status` goes straight into `where('is_active', …)` |
+| VAL-02 | Medium   | `BookingListValidationRequest` does not validate `search`, `sort_by`, `sort_order`, `per_page`                   |
+| VAL-03 | Medium   | `LIKE` search does not escape `%` and `_`; no max length on user/provider search                                 |
+| VAL-04 | Medium   | Public visitor form: names, phone and address accept any characters including newlines and Markdown              |
+| VAL-05 | Medium   | No server-side record/validation of Terms & Privacy acceptance on booking                                        |
+| VAL-06 | Low      | `DepartureIndexRequest`: `experience` rule depends on `boat`; without `boat` every experience id fails           |
+| VAL-07 | Low      | Inconsistent max lengths for the same concept (phone 30 / 40 / 50) and no normalisation of guest e-mail          |
+| VAL-08 | Low      | Enumerations duplicated as literals in rules (`cancellation_source`, referral list, countries)                   |
+| VAL-09 | Low      | Inline `$request->validate()` in controllers (`resendConfirmation`, `LocaleController`)                          |
+| VAL-10 | Low      | Date rules do not express business limits (past dates, booking window) at request level                          |
+| VAL-11 | Low      | Provider boat schedule cannot express overnight trips (`return_time` must be `after` departure)                  |
+| VAL-12 | Low      | `move`/`cancel` item ids validated only by existence, not ownership, at request level                            |
+| VAL-13 | Info     | `authorize()` returns `true` everywhere — fine with route middleware, but see SEC-01                             |
 
 ---
 
@@ -29,9 +29,11 @@ Overall: every write endpoint uses a FormRequest, rules are explicit, and servic
 ```php
 'status' => $request->string('status')->toString(),   // → where('is_active', 'anything')
 ```
-On PostgreSQL, `WHERE is_active = 'abc'` raises `invalid input syntax for type boolean` → 500 *(inferred)*. `per_page` is clamped in the repository (good), `search` has no length limit.
+
+On PostgreSQL, `WHERE is_active = 'abc'` raises `invalid input syntax for type boolean` → 500 _(inferred)_. `per_page` is clamped in the repository (good), `search` has no length limit.
 
 **Fix:** `UserListRequest` / `ProviderListRequest`:
+
 ```php
 'search'     => ['nullable', 'string', 'max:100'],
 'status'     => ['nullable', Rule::in(['0', '1'])],
@@ -39,6 +41,7 @@ On PostgreSQL, `WHERE is_active = 'abc'` raises `invalid input syntax for type b
 'sort_order' => ['nullable', Rule::in(['asc', 'desc'])],
 'per_page'   => ['nullable', 'integer', 'between:5,50'],
 ```
+
 and map `status` to a real boolean before querying.
 
 ## VAL-02 — Booking list: missing rules (Medium)
@@ -48,25 +51,27 @@ and map `status` to a real boolean before querying.
 ## VAL-03 — LIKE wildcards (Medium)
 
 `CommonFilterRepository::searchToMultipleFields()` builds `'%'.mb_strtolower($searchText).'%'`. A search of `%` or `_` matches everything; a long string of `%_%_%…` creates expensive patterns. Escape:
+
 ```php
 $escaped = addcslashes(mb_strtolower($searchText), '%_\\');
 $query->whereRaw("LOWER({$field}) LIKE ? ESCAPE '\\'", ["%{$escaped}%"]);
 ```
+
 `searchToMultipleFieldsWithRelation()` and `filterWithWhereHasRelationLikeFields()` (unused) do not even lower-case.
 
 ## VAL-04 — Public visitor form accepts anything (Medium)
 
 **Where:** `StoreWebsiteBookingVisitorRequest`.
 
-| Field | Current | Suggested |
-| --- | --- | --- |
-| `firstName`, `lastName` | `string, max:100` | `regex:/^[\pL\pM\s'’\-.]+$/u`, `max:100`, trim and collapse whitespace |
-| `email` | `email, max:255` | `email:rfc,strict` (+ `dns` in production), lower-case in `prepareForValidation` |
-| `phone` | `string, max:40` | `regex:/^\+?[0-9\s()\-\/]{6,20}$/` or `propaganistas/laravel-phone` with country |
-| `street` | `string, max:255` | disallow control characters (`not_regex:/[\x00-\x1F]/`) |
-| `postalCity` | single field, split by first space | two fields `postal_code` + `city`; the heuristic in `splitPostalCity()` fails for "1010 Wien Innere Stadt" (works) but also for UK "SW1A 1AA London" (postcode becomes `SW1A`) |
-| `country` | label (`'Germany'`) | ISO code (`DE`) as value, label only in UI; `'Other'` stores `null` and loses data |
-| `requests` | `string, max:500` | OK; note it may contain health data (see PRIV-02) |
+| Field                   | Current                            | Suggested                                                                                                                                                                      |
+| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `firstName`, `lastName` | `string, max:100`                  | `regex:/^[\pL\pM\s'’\-.]+$/u`, `max:100`, trim and collapse whitespace                                                                                                         |
+| `email`                 | `email, max:255`                   | `email:rfc,strict` (+ `dns` in production), lower-case in `prepareForValidation`                                                                                               |
+| `phone`                 | `string, max:40`                   | `regex:/^\+?[0-9\s()\-\/]{6,20}$/` or `propaganistas/laravel-phone` with country                                                                                               |
+| `street`                | `string, max:255`                  | disallow control characters (`not_regex:/[\x00-\x1F]/`)                                                                                                                        |
+| `postalCity`            | single field, split by first space | two fields `postal_code` + `city`; the heuristic in `splitPostalCity()` fails for "1010 Wien Innere Stadt" (works) but also for UK "SW1A 1AA London" (postcode becomes `SW1A`) |
+| `country`               | label (`'Germany'`)                | ISO code (`DE`) as value, label only in UI; `'Other'` stores `null` and loses data                                                                                             |
+| `requests`              | `string, max:500`                  | OK; note it may contain health data (see PRIV-02)                                                                                                                              |
 
 Control characters and Markdown in names flow into e-mails (SEC-08) and CSV exports.
 
@@ -81,16 +86,17 @@ Control characters and Markdown in names flow into e-mails (SEC-08) and CSV expo
 ```php
 Rule::exists('boat_experiences', 'id')->where('boat_id', $this->integer('boat'))
 ```
+
 If `boat` is omitted, `integer('boat')` is `0` and any `experience` fails with "selected experience is invalid", while the controller would otherwise default to the first boat. Use `->when($this->filled('boat'), …)` or add `required_with:experience` to `boat`.
 
 ## VAL-07 — Inconsistent lengths and normalisation (Low)
 
-| Concept | Rule | DB column |
-| --- | --- | --- |
-| Admin user phone | `max:30` | `string(30)` |
-| Guest phone (website) | `max:40` | `string(255)` |
-| Guest phone (admin edit `mobile_number`) | `max:50` | `string(255)` |
-| Guest e-mail (admin edit) | `email, max:255`, **not lower-cased** | `string(255)` |
+| Concept                                  | Rule                                  | DB column     |
+| ---------------------------------------- | ------------------------------------- | ------------- |
+| Admin user phone                         | `max:30`                              | `string(30)`  |
+| Guest phone (website)                    | `max:40`                              | `string(255)` |
+| Guest phone (admin edit `mobile_number`) | `max:50`                              | `string(255)` |
+| Guest e-mail (admin edit)                | `email, max:255`, **not lower-cased** | `string(255)` |
 
 Admin edit allows values the website would reject and vice versa. Centralise in a `GuestContactRules` class reused by both requests; lower-case e-mail everywhere.
 
@@ -98,7 +104,7 @@ Admin edit allows values the website would reject and vice versa. Centralise in 
 
 - `BookingCancelValidationRequest`: `['guest','provider','weather','no_show','other']` — while `config('booking.always_refunded_sources')` names two of them.
 - Referral list hard-coded in `StoreWebsiteBookingVisitorRequest::referrals()` **and** in the Vue page.
-- Countries in `WebsiteBookingService::COUNTRY_CODES` **and** in the Vue page (*inferred*).
+- Countries in `WebsiteBookingService::COUNTRY_CODES` **and** in the Vue page (_inferred_).
 
 Use backed enums (`CancellationSource`, `ReferralSource`) with `Rule::enum()`, and share option lists with the front end via an Inertia prop or generated TS.
 

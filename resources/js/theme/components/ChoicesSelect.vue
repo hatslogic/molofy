@@ -45,8 +45,15 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: ChoicesValue): void
 }>()
 
+type ChoicesWithInput = Choices & {
+  input?: {
+    placeholder: string
+    setWidth: () => void
+  }
+}
+
 const selectRef = ref<HTMLSelectElement | null>(null)
-let choicesInstance: Choices | null = null
+let choicesInstance: ChoicesWithInput | null = null
 
 /**
  * Clear the multi-select search input placeholder once options are selected.
