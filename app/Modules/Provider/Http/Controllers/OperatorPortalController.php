@@ -8,7 +8,9 @@ use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Services\OperatorCheckInService;
 use App\Modules\Provider\Services\OperatorDepartureService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,9 +32,31 @@ class OperatorPortalController extends Controller
      */
     public function scanner(Request $request, string $scanKey): Response
     {
+        $lookupError = session('error');
+
         return Inertia::render('operator/QrScan', [
             'scanKey' => $scanKey,
             'companyName' => $this->provider($request)->company_name,
+            'lookupError' => is_string($lookupError) ? $lookupError : null,
+        ]);
+    }
+
+    /**
+     * Show verified booking details after a successful scan.
+     */
+    public function show(Request $request, string $scanKey, string $bookingReference): Response|RedirectResponse
+    {
+        try {
+            $booking = $this->checkIn->show($this->provider($request), $bookingReference);
+        } catch (ValidationException $exception) {
+            return to_route('operator.qr', ['scanKey' => $scanKey])
+                ->with('error', $exception->validator->errors()->first('booking_reference'));
+        }
+
+        return Inertia::render('operator/Booking', [
+            'scanKey' => $scanKey,
+            'companyName' => $this->provider($request)->company_name,
+            'booking' => $booking,
         ]);
     }
 
@@ -59,6 +83,7 @@ class OperatorPortalController extends Controller
             'booking' => $this->checkIn->allowIn(
                 $this->provider($request),
                 (string) $request->validated('booking_reference'),
+                $request->validated('items'),
             ),
         ]);
     }

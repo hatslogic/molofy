@@ -25,6 +25,9 @@ class OperatorBookingReferenceRequest extends FormRequest
     {
         return [
             'booking_reference' => ['required', 'string', 'max:255'],
+            'items' => ['sometimes', 'array'],
+            'items.*.id' => ['required', 'integer', 'distinct'],
+            'items.*.quantity' => ['required', 'integer', 'min:0'],
         ];
     }
 }
