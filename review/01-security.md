@@ -4,32 +4,32 @@ Severity legend: Critical / High / Medium / Low. Each finding lists **Where**, *
 
 ## Summary table
 
-| ID | Severity | Finding |
-| --- | --- | --- |
-| SEC-01 | **High** | Departure routes have no permission middleware — any authenticated user can close departures, cancel bookings and queue refunds |
-| SEC-02 | **High** | Deactivated users (`is_active = false`) can still log in and keep existing sessions |
-| SEC-03 | **High** (business) | Public bookings are set to `confirmed` with no payment |
-| SEC-04 | **High** | No rate limiting on public booking endpoints — seat-hold / inventory exhaustion |
-| SEC-05 | **Medium-High** | Confirmation page exposes full guest PII to anyone holding the booking reference |
-| SEC-06 | Medium | Boarding-pass QR encodes only the booking reference (forgeable), not a signed token |
-| SEC-07 | Medium | Flash toast renders `data.message` through `innerHTML` (still open from last review) |
-| SEC-08 | Medium | Markdown injection in booking e-mails via guest-supplied names |
-| SEC-09 | Medium | No security headers (CSP, HSTS, X-Frame-Options, Referrer-Policy) and no trusted-proxy config |
-| SEC-10 | Medium | Provider scan PIN stored reversibly and redisplayed in the admin UI |
-| SEC-11 | Medium | Unbounded PII export (CSV) without audit trail |
-| SEC-12 | Low | `auth.user` shares the full User model to every Inertia page |
-| SEC-13 | Low | Locale cookie hard-codes `secure = false`; `SESSION_SECURE_COOKIE` not set in `.env.example` |
-| SEC-14 | Low | 40 models use `$guarded = []` (mass-assignment safety relies only on callers) |
-| SEC-15 | Low | Resend-email actions have no throttle (mail flooding of guests/operators) |
-| SEC-16 | Low | `v-html` used for translated headings (`SectionHead`, `AboutSection`, `Create.vue`) |
-| SEC-17 | Low | `.env.example` defaults: `APP_DEBUG=true`, `LOG_LEVEL=debug`, `SESSION_ENCRYPT=false` |
-| SEC-18 | Info | Dead `app/Modules/Core/Http/Kernel.php` suggests a second middleware stack that is not used |
+| ID     | Severity            | Finding                                                                                                                         |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| SEC-01 | **High**            | Departure routes have no permission middleware — any authenticated user can close departures, cancel bookings and queue refunds |
+| SEC-02 | **High**            | Deactivated users (`is_active = false`) can still log in and keep existing sessions                                             |
+| SEC-03 | **High** (business) | Public bookings are set to `confirmed` with no payment                                                                          |
+| SEC-04 | **High**            | No rate limiting on public booking endpoints — seat-hold / inventory exhaustion                                                 |
+| SEC-05 | **Medium-High**     | Confirmation page exposes full guest PII to anyone holding the booking reference                                                |
+| SEC-06 | Medium              | Boarding-pass QR encodes only the booking reference (forgeable), not a signed token                                             |
+| SEC-07 | Medium              | Flash toast renders `data.message` through `innerHTML` (still open from last review)                                            |
+| SEC-08 | Medium              | Markdown injection in booking e-mails via guest-supplied names                                                                  |
+| SEC-09 | Medium              | No security headers (CSP, HSTS, X-Frame-Options, Referrer-Policy) and no trusted-proxy config                                   |
+| SEC-10 | Medium              | Provider scan PIN stored reversibly and redisplayed in the admin UI                                                             |
+| SEC-11 | Medium              | Unbounded PII export (CSV) without audit trail                                                                                  |
+| SEC-12 | Low                 | `auth.user` shares the full User model to every Inertia page                                                                    |
+| SEC-13 | Low                 | Locale cookie hard-codes `secure = false`; `SESSION_SECURE_COOKIE` not set in `.env.example`                                    |
+| SEC-14 | Low                 | 40 models use `$guarded = []` (mass-assignment safety relies only on callers)                                                   |
+| SEC-15 | Low                 | Resend-email actions have no throttle (mail flooding of guests/operators)                                                       |
+| SEC-16 | Low                 | `v-html` used for translated headings (`SectionHead`, `AboutSection`, `Create.vue`)                                             |
+| SEC-17 | Low                 | `.env.example` defaults: `APP_DEBUG=true`, `LOG_LEVEL=debug`, `SESSION_ENCRYPT=false`                                           |
+| SEC-18 | Info                | Dead `app/Modules/Core/Http/Kernel.php` suggests a second middleware stack that is not used                                     |
 
 ---
 
 ## SEC-01 — Departures module has no authorisation (High)
 
-**Where:** `app/Modules/Experience/Routes/web.php`; all four `app/Modules/Experience/Http/Requests/*Request.php` return `true` from `authorize()` with the comment *"access is limited by route middleware"*.
+**Where:** `app/Modules/Experience/Routes/web.php`; all four `app/Modules/Experience/Http/Requests/*Request.php` return `true` from `authorize()` with the comment _"access is limited by route middleware"_.
 
 ```php
 Route::middleware(['auth', 'verified'])->group(function (): void {
@@ -45,6 +45,7 @@ Every other module wraps its routes in `permission:` middleware (`Bookings Cance
 **Impact:** Today every user is a platform admin, so the blast radius is small. As soon as a narrower role exists (support agent, provider user, read-only finance), that user can close a departure with `cancel_bookings=true`, which cancels every booking on it and creates refund rows — bypassing the `Bookings Cancel` permission that the Booking module enforces.
 
 **Fix:**
+
 1. Add `Departures View` and `Departures Edit` to `PermissionSeeder`.
 2. Wrap `index`/`show` in `permission:Departures View`; `seat-limit`/`reopen` in `permission:Departures Edit`; `close` in `permission:Departures Edit` **and** require `Bookings Cancel` when `cancel_bookings=true` (check in `CloseDepartureRequest::authorize()`).
 3. Hide the sidebar entry / buttons by permission on the front end.
@@ -57,6 +58,7 @@ Every other module wraps its routes in `permission:` middleware (`Bookings Cance
 `is_active` is editable in the user admin and filterable in the list, but nothing reads it during authentication or per request. Deactivating an admin therefore has no security effect; their current session also keeps working.
 
 **Fix:**
+
 ```php
 Fortify::authenticateUsing(function (Request $request) {
     $user = User::where('email', Str::lower($request->email))->first();
@@ -66,11 +68,12 @@ Fortify::authenticateUsing(function (Request $request) {
     return null;
 });
 ```
+
 Plus an `EnsureUserIsActive` middleware in the `web` group (logs out and redirects if `is_active` became false), and on deactivation delete the user's rows from `sessions` (`SESSION_DRIVER=database`) and their passkeys/remember token. Passkey login must go through the same check. Also prevent users from deactivating themselves.
 
 ## SEC-03 — Booking confirmed without payment (High, business critical)
 
-**Where:** `WebsiteBookingService::confirmPendingBooking()` — docblock says *"payment step deferred"*; `BookingController::store()` routes straight to confirmation.
+**Where:** `WebsiteBookingService::confirmPendingBooking()` — docblock says _"payment step deferred"_; `BookingController::store()` routes straight to confirmation.
 
 Anyone can complete the wizard and the booking flips to `confirmed`, which counts against `seat_limit` permanently (holds become `converted`). Combined with SEC-04, a script can fill every departure with fake confirmed bookings.
 
@@ -83,6 +86,7 @@ Anyone can complete the wizard and the booking flips to `confirmed`, which count
 Each `POST booking/draft` from a new session creates a `pending_payment` booking and a 15-minute hold. There is no throttle, CAPTCHA, or cap on holds per IP/session. A loop of requests with fresh cookies keeps every departure "fully booked".
 
 **Fix:**
+
 - `RateLimiter::for('booking', fn (Request $r) => [Limit::perMinute(10)->by($r->ip()), Limit::perHour(30)->by($r->ip())])` and `->middleware('throttle:booking')` on the POST routes.
 - Cap active holds per IP (store IP hash on the hold) and per session.
 - Consider Cloudflare Turnstile / hCaptcha on the visitor step.
@@ -111,9 +115,11 @@ The scanner (to be built under the provider scan link) will receive only the ref
 ```ts
 el.innerHTML = `<div class="toast-body">${data.message}</div> ...`;
 ```
+
 Messages are translation strings today, but the next toast that includes a boat name, guest name or validation message becomes stored XSS in the admin panel.
 
 **Fix:** Build the DOM with `textContent`:
+
 ```ts
 const body = document.createElement('div');
 body.className = 'toast-body';

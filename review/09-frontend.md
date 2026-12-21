@@ -4,25 +4,26 @@ Overall the front end is tidy: `<script setup lang="ts">`, `strict: true` in `ts
 
 ## Summary table
 
-| ID | Severity | Finding |
-| --- | --- | --- |
+| ID    | Severity | Finding                                                                                                                        |
+| ----- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | FE-01 | **High** | Website prices are re-computed client-side from **rounded** display strings → Summary total can differ from the booking stored |
-| FE-02 | Medium | Dates and money formatted with hard-coded `en-GB` / `€N` regardless of locale |
-| FE-03 | Medium | `innerHTML` toast and `v-html` headings (see SEC-07, SEC-16) |
-| FE-04 | Medium | Wizard does not show/let the guest choose the departure time (BIZ-03) |
-| FE-05 | Low | Hard-coded English fallbacks (`'Adults'`, `'Children'`, `'per guest'`) outside the translation system |
-| FE-06 | Low | Large single-file components with 200–475 lines of scoped CSS each |
-| FE-07 | Low | Hand-rolled QR encoder (479 lines) |
-| FE-08 | Low | `pinia-plugin-persistedstate` / `localStorage` — ensure no booking/guest data is persisted |
-| FE-09 | Low | Accessibility checks for the custom calendar and guest counters |
-| FE-10 | Low | List pages driven by `POST` (no URL state) — see REF-09 |
-| FE-11 | Info | Toolchain: `vite` overridden to `@voidzero-dev/vite-plus-core`; `sass` pinned to 1.77.6 |
+| FE-02 | Medium   | Dates and money formatted with hard-coded `en-GB` / `€N` regardless of locale                                                  |
+| FE-03 | Medium   | `innerHTML` toast and `v-html` headings (see SEC-07, SEC-16)                                                                   |
+| FE-04 | Medium   | Wizard does not show/let the guest choose the departure time (BIZ-03)                                                          |
+| FE-05 | Low      | Hard-coded English fallbacks (`'Adults'`, `'Children'`, `'per guest'`) outside the translation system                          |
+| FE-06 | Low      | Large single-file components with 200–475 lines of scoped CSS each                                                             |
+| FE-07 | Low      | Hand-rolled QR encoder (479 lines)                                                                                             |
+| FE-08 | Low      | `pinia-plugin-persistedstate` / `localStorage` — ensure no booking/guest data is persisted                                     |
+| FE-09 | Low      | Accessibility checks for the custom calendar and guest counters                                                                |
+| FE-10 | Low      | List pages driven by `POST` (no URL state) — see REF-09                                                                        |
+| FE-11 | Info     | Toolchain: `vite` overridden to `@voidzero-dev/vite-plus-core`; `sass` pinned to 1.77.6                                        |
 
 ---
 
 ## FE-01 — Client-side price drift (High)
 
 Flow:
+
 1. `WebsiteCatalogService::formatMoney()` formats prices with `number_format($amount, 0, '.', '')` → `€49.50` becomes the **string `"€50"`** (rounded to whole euros).
 2. `bookingPrice.ts::parseMoney()` parses that display string back to a number (`50`).
 3. `calcPrice()` multiplies, then `Math.round()`s the deposit to whole euros.
@@ -30,6 +31,7 @@ Flow:
 5. The server (`WebsiteBookingService::buildLines()`) uses the real `base_price` (49.50) and a cent-precise deposit.
 
 So for any non-integer price (or deposit percentage that yields cents), **the total and deposit the guest agrees to on the Summary page differ from what is stored and later charged**. That is a consumer-law problem (price shown at order must equal price charged) as well as a bug. Additional differences:
+
 - Client `fixed_per_seat` deposit uses `adults + children`; the server uses only seat-consuming categories.
 - Client ignores `consumes_seat`.
 - `parseMoney()` strips everything except digits and `.` — a German-formatted `"49,50 €"` would parse as `4950`.
@@ -42,21 +44,29 @@ So for any non-integer price (or deposit percentage that yields cents), **the to
 new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { … })   // formatBookingDate / formatBookingDateShort
 `€${Math.round(amount)}`                                          // formatMoney
 ```
+
 German and Italian guests see English month/weekday names and `€50` instead of `50 €` / `50,00 €`. Use the active locale from Inertia shared props:
+
 ```ts
 const fmtMoney = (minor: number, locale: string) =>
-  new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(minor / 100);
+    new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'EUR',
+    }).format(minor / 100);
 ```
+
 Also `new Date('YYYY-MM-DDT12:00:00')` is parsed in the **browser's** timezone; it works for a date-only label, but passing the boat timezone (`timeZone: 'Europe/Rome'`) to `Intl.DateTimeFormat` is safer for anything with a time.
 
 ## FE-03 — HTML sinks (Medium)
 
 See SEC-07 (toast `innerHTML`) and SEC-16 (`v-html` on translated headings). Recommended pattern for "text with emphasis":
+
 ```vue
 <h2 class="section-title">
   <TransWithEm :text="t('Find your [em]experience[/em] on the water')" />
 </h2>
 ```
+
 where `TransWithEm` splits on the markers and renders `<em>` nodes — no HTML parsing.
 
 ## FE-04 — Departure time not visible (Medium)
@@ -82,6 +92,7 @@ The wizard picks a **date**; the server books the earliest open departure that d
 ## FE-09 — Accessibility (Low)
 
 Positive: calendar navigation buttons have `aria-label`, month label is `aria-live="polite"`, icons are `aria-hidden`. To verify:
+
 - Calendar day cells: buttons with full accessible names ("18 June 2027, 4 places left"), `aria-disabled` for sold-out days, arrow-key navigation (WAI-ARIA grid pattern).
 - Guest counters: `aria-live` announcement of new value; min/max state.
 - Form errors linked with `aria-describedby`; focus first invalid field on submit.

@@ -134,7 +134,9 @@ const stats = computed<StatItem[]>(() => [
 
             <BCard no-body class="rounded-4 mb-4">
                 <BCardBody>
-                    <h4 class="mb-1">{{ t('Hello, :name', { name: userName }) }}</h4>
+                    <h4 class="mb-1">
+                        {{ t('Hello, :name', { name: userName }) }}
+                    </h4>
                     <p class="text-muted mb-0">
                         {{
                             t(
