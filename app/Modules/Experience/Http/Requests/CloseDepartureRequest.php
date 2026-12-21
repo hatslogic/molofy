@@ -9,11 +9,16 @@ class CloseDepartureRequest extends FormRequest
     /**
      * Determine if the user is authorized to make this request.
      *
-     * @return bool Always true; access is limited by route middleware.
+     * Departures Edit is enforced by route middleware. Cancelling bookings
+     * also requires the Bookings Cancel permission.
      */
     public function authorize(): bool
     {
-        return true;
+        if (! $this->boolean('cancel_bookings')) {
+            return true;
+        }
+
+        return $this->user()?->can('Bookings Cancel') ?? false;
     }
 
     /**
