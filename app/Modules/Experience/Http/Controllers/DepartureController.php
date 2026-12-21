@@ -31,31 +31,52 @@ class DepartureController extends Controller
     ) {}
 
     /**
-     * Show the departures and availability page for one boat and month.
+     * Show the departures page shell; calendar and list data are loaded by filter().
      *
-     * @param  DepartureIndexRequest  $request  Validated boat, experience, month and view filters.
-     * @return Response Inertia response with boats, experiences, calendar departures or the list page, and active filters.
+     * @return Response Inertia response with boats and default filters only.
      */
-    public function index(DepartureIndexRequest $request): Response
+    public function index(): Response
     {
         $boats = $this->availabilityService->boats();
-
-        $boat = Boat::query()->active()->find($request->integer('boat'))
-            ?? Boat::query()->active()->orderBy('id')->first();
-
-        $boat?->loadMissing('provider:id,company_name');
-
-        $month = $request->string('month')->toString()
-            ?: Carbon::now($boat->timezone ?? config('app.timezone'))->format('Y-m');
-        $experienceId = $request->filled('experience') ? $request->integer('experience') : null;
-        $view = $request->string('view', 'calendar')->toString();
-        $search = $request->string('search')->trim()->toString();
+        $boat = $this->resolveBoat(isset($boats[0]) ? (int) $boats[0]['id'] : null);
 
         return Inertia::render('departures/Index', [
             'boats' => $boats,
-            'experiences' => $boat === null ? [] : $this->availabilityService->experiences($boat),
-            'departures' => $boat === null || $view === 'list' ? [] : $this->availabilityService->monthDepartures($boat, $experienceId, $month),
-            'list' => $boat === null || $view !== 'list' ? null : $this->availabilityService->listDepartures($boat, $experienceId, $search),
+            'experiences' => [],
+            'departures' => [],
+            'list' => null,
+            'filters' => [
+                'boat' => $boat?->id,
+                'experience' => null,
+                'month' => Carbon::now($this->boatTimezone($boat))->format('Y-m'),
+                'view' => 'calendar',
+                'search' => '',
+                'page' => 1,
+            ],
+        ]);
+    }
+
+    /**
+     * Return departure calendar or list data for the posted filters.
+     *
+     * @param  DepartureIndexRequest  $request  Validated boat, experience, month and view filters.
+     * @return Response Inertia response with the requested filter props.
+     */
+    public function filter(DepartureIndexRequest $request): Response
+    {
+        $boat = $this->resolveBoat($request->filled('boat') ? $request->integer('boat') : null);
+        $month = $request->string('month')->toString()
+            ?: Carbon::now($this->boatTimezone($boat))->format('Y-m');
+        $experienceId = $request->filled('experience') ? $request->integer('experience') : null;
+        $view = $request->string('view', 'calendar')->toString();
+        $search = $request->string('search')->trim()->toString();
+        $isList = $view === 'list';
+
+        return Inertia::render('departures/Index', [
+            'boats' => fn (): array => $this->availabilityService->boats(),
+            'experiences' => fn (): array => $boat === null ? [] : $this->availabilityService->experiences($boat),
+            'departures' => $boat === null || $isList ? [] : $this->availabilityService->monthDepartures($boat, $experienceId, $month),
+            'list' => $boat === null || ! $isList ? null : $this->availabilityService->listDepartures($boat, $experienceId, $search),
             'filters' => [
                 'boat' => $boat?->id,
                 'experience' => $experienceId,
@@ -68,18 +89,35 @@ class DepartureController extends Controller
     }
 
     /**
-     * Show one departure with its seat summary and a page of its bookings.
+     * Show one departure with its seat summary and first page of bookings.
+     *
+     * @param  BoatDeparture  $departure  The departure resolved from the route.
+     * @return Response Inertia response with the departure details, bookings and filters.
+     */
+    public function show(BoatDeparture $departure): Response
+    {
+        return Inertia::render('departures/Show', [
+            'departure' => $this->availabilityService->detail($departure),
+            'bookings' => $this->availabilityService->bookings($departure, ''),
+            'filters' => [
+                'search' => '',
+                'page' => 1,
+            ],
+        ]);
+    }
+
+    /**
+     * Return one page of bookings for a departure via POST.
      *
      * @param  DepartureShowRequest  $request  Validated booking search and page.
      * @param  BoatDeparture  $departure  The departure resolved from the route.
-     * @return Response Inertia response with the departure details, its bookings and the active filters.
+     * @return Response Inertia response with bookings and the active filters.
      */
-    public function show(DepartureShowRequest $request, BoatDeparture $departure): Response
+    public function filterBookings(DepartureShowRequest $request, BoatDeparture $departure): Response
     {
         $search = $request->string('search')->trim()->toString();
 
         return Inertia::render('departures/Show', [
-            'departure' => $this->availabilityService->detail($departure),
             'bookings' => $this->availabilityService->bookings($departure, $search),
             'filters' => [
                 'search' => $search,
@@ -89,7 +127,7 @@ class DepartureController extends Controller
     }
 
     /**
-     * Save the places offered on a departure and return to the page with a success toast.
+     * Save the places offered on a departure and return to the details page with a success toast.
      *
      * @param  UpdateDepartureSeatLimitRequest  $request  Validated assigned places.
      * @param  BoatDeparture  $departure  The departure resolved from the route.
@@ -142,5 +180,29 @@ class DepartureController extends Controller
             __('Departure reopened.'),
             parameters: ['departure' => $departure],
         );
+    }
+
+    /**
+     * Resolve an active boat by id, or the first active boat when none is given.
+     */
+    private function resolveBoat(?int $boatId): ?Boat
+    {
+        if ($boatId !== null) {
+            $boat = Boat::query()->active()->find($boatId);
+
+            if ($boat !== null) {
+                return $boat;
+            }
+        }
+
+        return Boat::query()->active()->orderBy('id')->first();
+    }
+
+    /**
+     * Timezone used for the default month filter.
+     */
+    private function boatTimezone(?Boat $boat): string
+    {
+        return $boat === null ? (string) config('app.timezone') : (string) $boat->timezone;
     }
 }

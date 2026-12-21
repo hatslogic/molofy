@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { BCard, BCardBody, BCardHeader } from 'bootstrap-vue-next';
 import { computed } from 'vue';
 import { useDepartureBookingFilters } from '@/composables/departures/useDepartureBookingFilters';
 import { useTranslations } from '@/composables/useTranslations';
 import PageBreadcrumb from '@/theme/components/PageBreadcrumb.vue';
-import { index as departuresIndex } from '@/routes/departures';
+import {
+    filter as filterDepartures,
+    index as departuresIndex,
+} from '@/routes/departures';
 import DepartureActions from './partials/DepartureActions.vue';
 import DepartureBookingTable from './partials/DepartureBookingTable.vue';
 import DepartureStats from './partials/DepartureStats.vue';
@@ -28,16 +31,21 @@ const subtitle = computed(
         `${props.departure.experience_title} · ${formatDepartureTime(props.departure.start_time, locale.value)} – ${formatDepartureTime(props.departure.end_time, locale.value)}`,
 );
 
-const backUrl = computed(() =>
-    departuresIndex.url({
-        query: {
+/**
+ * Return to the list view for this departure's boat and month without query-string filters.
+ */
+function backToList(): void {
+    router.post(
+        filterDepartures.url(),
+        {
             boat: props.departure.boat_id,
             experience: props.departure.experience_id,
             month: props.departure.date.slice(0, 7),
             view: 'list',
         },
-    }),
-);
+        { replace: true },
+    );
+}
 </script>
 
 <template>
@@ -60,9 +68,13 @@ const backUrl = computed(() =>
                     <p class="text-muted fs-sm mb-0">{{ subtitle }}</p>
                 </div>
 
-                <Link :href="backUrl" class="btn btn-light flex-shrink-0">
+                <button
+                    type="button"
+                    class="btn btn-light flex-shrink-0"
+                    @click="backToList"
+                >
                     {{ t('Back To List') }}
-                </Link>
+                </button>
             </BCardHeader>
 
             <BCardBody>
