@@ -274,6 +274,9 @@ const printSummary = (): void => {
                                 v-if="boat.gallery[0]"
                                 :src="boat.gallery[0]"
                                 :alt="boat.name"
+                                width="800"
+                                height="450"
+                                decoding="async"
                             />
                             <div>
                                 <span class="badge-navy">{{
