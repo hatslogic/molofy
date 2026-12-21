@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteBoatShowPageProps } from '@/types';
@@ -10,17 +11,24 @@ import BoatDetailMain from '@/website/components/BoatDetailMain.vue';
 import BoatMobileBookBar from '@/website/components/BoatMobileBookBar.vue';
 import BoatRelatedSection from '@/website/components/BoatRelatedSection.vue';
 import Breadcrumbs from '@/website/components/Breadcrumbs.vue';
+import { firstAvailableDate, toISODate } from '@/website/utils/availability';
 
 const props = defineProps<WebsiteBoatShowPageProps>();
 
+const { t } = useTranslations();
+
 const boat = computed(() => props.experience);
-const selectedDate = ref<string | null>(null);
+const selectedDate = ref<string | null>(
+    toISODate(
+        firstAvailableDate(props.availability, props.experience.capacity),
+    ),
+);
 const bookingCard = ref<InstanceType<typeof BoatBookingCard> | null>(null);
 const bookCardEl = ref<HTMLElement | null>(null);
 
 const crumbs = computed(() => [
     { label: 'Home', href: home.url() },
-    { label: 'Our boats', href: boatsIndex.url() },
+    { label: 'Our Boats', href: boatsIndex.url() },
     { label: boat.value.name },
 ]);
 
@@ -62,9 +70,8 @@ watch(
 
         <BoatMobileBookBar
             :price="boat.priceAdult"
-            :boat-slug="boat.slug"
-            :date="selectedDate"
             :target="bookCardEl"
+            @book="bookingCard?.book()"
         />
     </div>
 </template>

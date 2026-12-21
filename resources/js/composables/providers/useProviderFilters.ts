@@ -9,6 +9,7 @@ export function useProviderFilters() {
     const filters = ref<Record<string, string>>({ search: '' });
     const perPage = ref(5);
     const currentPage = ref(1);
+    const loading = ref(false);
 
     let cancelFetch: (() => void) | undefined;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -19,6 +20,7 @@ export function useProviderFilters() {
     const fetchProviders = (page = 1): void => {
         cancelFetch?.();
         currentPage.value = page;
+        loading.value = true;
 
         const data: Record<string, string | number> = Object.fromEntries(
             Object.entries(filters.value).filter(([, value]) => value !== ''),
@@ -37,6 +39,9 @@ export function useProviderFilters() {
             replace: true,
             onCancelToken: ({ cancel }) => {
                 cancelFetch = cancel;
+            },
+            onFinish: () => {
+                loading.value = false;
             },
         });
     };
@@ -75,6 +80,7 @@ export function useProviderFilters() {
     return {
         filters,
         perPage,
+        loading,
         onPageChange,
         refresh,
     };

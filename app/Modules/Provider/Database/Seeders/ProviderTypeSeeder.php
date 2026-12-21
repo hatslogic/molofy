@@ -14,7 +14,7 @@ class ProviderTypeSeeder extends Seeder
             [
                 'name' => [
                     'de' => 'Bootsbetreiber',
-                    'en' => 'Boat operator',
+                    'en' => 'Boat Operator',
                     'it' => 'Operatore nautico',
                 ],
                 'is_active' => true,

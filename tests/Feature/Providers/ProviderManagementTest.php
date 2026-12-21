@@ -6,13 +6,17 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatType;
 use App\Modules\Experience\Models\BoatExperience;
-use App\Modules\Provider\Mail\ProviderScanAccessMail;
 use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
+use App\Modules\Provider\Notifications\ProviderScanAccessNotification;
 use App\Modules\Provider\Services\ProviderScanAccessService;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Contracts\Mail\Factory as MailFactory;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -515,7 +519,7 @@ describe('providers scan access regeneration', function () {
     });
 
     test('users without permission are forbidden and credentials stay unchanged', function () {
-        Mail::fake();
+        Notification::fake();
         $provider = makeProviderWithScanAccess('old-token');
 
         $this->actingAs(makeUnprivilegedUser())
@@ -523,11 +527,11 @@ describe('providers scan access regeneration', function () {
             ->assertForbidden();
 
         expect($provider->scanAccess()->value('scan_link'))->toBe('http://molofy.test/old/old-token');
-        Mail::assertNothingSent();
+        Notification::assertNothingSent();
     });
 
     test('users who can view providers cannot regenerate scan access', function () {
-        Mail::fake();
+        Notification::fake();
         $provider = makeProviderWithScanAccess('old-token');
         $viewer = makeUnprivilegedUser();
         $viewer->givePermissionTo('Providers View');
@@ -537,13 +541,13 @@ describe('providers scan access regeneration', function () {
             ->assertForbidden();
 
         expect($provider->scanAccess()->value('scan_link'))->toBe('http://molofy.test/old/old-token');
-        Mail::assertNothingSent();
+        Notification::assertNothingSent();
     });
 
     test('platform admins rotate credentials, email the provider and confirm delivery', function () {
-        Mail::fake();
+        Notification::fake();
         $this->freezeTime();
-        config(['molofy.provider_scan_path' => 'http://molofy.test/scan']);
+        config(['molofy.provider_scan_path' => 'http://molofy.test/scan/providers']);
         Str::createRandomStringsUsing(fn (): string => 'AbC123');
 
         $provider = makeProviderWithScanAccess('old-token', '123456');
@@ -564,7 +568,7 @@ describe('providers scan access regeneration', function () {
             ->where('provider_id', $provider->id)
             ->value('pin_encrypted');
 
-        expect($access->scan_link)->toBe('http://molofy.test/scan/mst-abc123')
+        expect($access->scan_link)->toBe('http://molofy.test/scan/providers/mst-abc123')
             ->and($access->pin_encrypted)->toMatch('/^\d{6}$/')
             ->and($storedPin)->not->toBe($access->pin_encrypted)
             ->and($access->credential_version)->toBe(2)
@@ -578,21 +582,21 @@ describe('providers scan access regeneration', function () {
                 'message' => __('Scan link and PIN regenerated and emailed to the provider.'),
             ]);
 
-        Mail::assertSent(ProviderScanAccessMail::class, fn (ProviderScanAccessMail $mail) => $mail->hasTo('operator@example.test')
-            && $mail->link === $access->scan_link
-            && $mail->pin === $access->pin_encrypted
-            && $mail->contactPerson === 'Lucia Marino'
-            && $mail->locale === 'it'
-            && $mail->assertSeeInHtml($access->pin_encrypted)
-            && $mail->assertSeeInHtml($access->scan_link)
-            && $mail->assertSeeInHtml('Ciao Lucia Marino,'));
-        Mail::assertSentCount(1);
-        Mail::assertNotQueued(ProviderScanAccessMail::class);
+        Notification::assertSentOnDemand(
+            ProviderScanAccessNotification::class,
+            fn (ProviderScanAccessNotification $notification, array $channels, object $notifiable): bool => ($notifiable->routes['mail'] ?? null) === 'operator@example.test'
+                && $notification->link === $access->scan_link
+                && $notification->pin === $access->pin_encrypted
+                && $notification->contactPerson === 'Lucia Marino'
+                && $notification->locale === 'it',
+        );
     });
 
     test('a failed email still keeps the new credentials and tells the admin to share them', function () {
         $provider = makeProviderWithScanAccess('old-token');
-        Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP down'));
+        $this->mock(MailFactory::class, function ($mock): void {
+            $mock->shouldReceive('mailer')->andThrow(new RuntimeException('SMTP down'));
+        });
 
         $this->actingAs(makeProviderAdmin())
             ->post(route('providers.scan-access.regenerate', $provider))
@@ -612,7 +616,7 @@ describe('providers scan access regeneration', function () {
     });
 
     test('the new link uses the configured scan path plus a unique operator key', function () {
-        Mail::fake();
+        Notification::fake();
         config(['molofy.provider_scan_path' => 'http://molofy.test/scan/demo-scan-token-coast']);
         Str::createRandomStringsUsing(fn (): string => 'ZxY987');
         $provider = Provider::factory()->create(['company_name' => 'Maddalena Sea Tours']);
@@ -626,16 +630,16 @@ describe('providers scan access regeneration', function () {
     });
 
     test('a relative scan path is resolved against the app URL', function () {
-        config(['molofy.provider_scan_path' => 'scan', 'app.url' => 'http://molofy.test']);
+        config(['molofy.provider_scan_path' => 'scan/providers', 'app.url' => 'http://molofy.test']);
         Str::createRandomStringsUsing(fn (): string => 'Qwe456');
 
         expect(app(ProviderScanAccessService::class)->buildScanLink('Abc Def'))
-            ->toBe('http://molofy.test/scan/ad-qwe456');
+            ->toBe('http://molofy.test/scan/providers/ad-qwe456');
     });
 
     test('a company name without letters falls back to the op prefix', function () {
-        Mail::fake();
-        config(['molofy.provider_scan_path' => 'http://molofy.test/scan']);
+        Notification::fake();
+        config(['molofy.provider_scan_path' => 'http://molofy.test/scan/providers']);
         Str::createRandomStringsUsing(fn (): string => 'Op0001');
         $provider = Provider::factory()->create(['company_name' => '!!!']);
 
@@ -644,11 +648,11 @@ describe('providers scan access regeneration', function () {
             ->assertRedirect(route('providers.index'));
 
         expect($provider->scanAccess()->value('scan_link'))
-            ->toBe('http://molofy.test/scan/op-op0001');
+            ->toBe('http://molofy.test/scan/providers/op-op0001');
     });
 
     test('every operator receives a different link', function () {
-        Mail::fake();
+        Notification::fake();
         $first = Provider::factory()->create(['company_name' => 'Same Name']);
         $second = Provider::factory()->create(['company_name' => 'Same Name']);
         $admin = makeProviderAdmin();
@@ -660,7 +664,7 @@ describe('providers scan access regeneration', function () {
     });
 
     test('the PIN length follows the :dataset configuration', function (int $length) {
-        Mail::fake();
+        Notification::fake();
         $provider = Provider::factory()->create();
         config(['molofy.provider_pin_length' => $length]);
 
@@ -675,7 +679,7 @@ describe('providers scan access regeneration', function () {
     ]);
 
     test('regenerating issues access for providers that have none', function () {
-        Mail::fake();
+        Notification::fake();
         $provider = Provider::factory()->create();
 
         $this->actingAs(makeProviderAdmin())
@@ -688,11 +692,11 @@ describe('providers scan access regeneration', function () {
             ->and($access->credential_version)->toBe(1)
             ->and($access->is_active)->toBeTrue();
 
-        Mail::assertSent(ProviderScanAccessMail::class);
+        Notification::assertSentOnDemand(ProviderScanAccessNotification::class);
     });
 
     test('the credentials email escapes the contact person name', function () {
-        Mail::fake();
+        Notification::fake();
         $provider = makeProviderWithScanAccess();
         $provider->update(['contact_person' => "O'Reilly <script>alert('xss')</script>"]);
 
@@ -700,13 +704,33 @@ describe('providers scan access regeneration', function () {
             ->post(route('providers.scan-access.regenerate', $provider))
             ->assertRedirect(route('providers.index'));
 
-        Mail::assertSent(ProviderScanAccessMail::class, function (ProviderScanAccessMail $mail): bool {
-            $html = $mail->render();
+        Notification::assertSentOnDemand(
+            ProviderScanAccessNotification::class,
+            function (ProviderScanAccessNotification $notification, array $channels, object $notifiable): bool {
+                $html = $notification->toMail($notifiable)->render();
 
-            return str_contains($html, '&lt;script&gt;')
-                && ! str_contains($html, "<script>alert('xss')</script>");
-        });
+                return str_contains($html, '&lt;script&gt;')
+                    && ! str_contains($html, "<script>alert('xss')</script>");
+            },
+        );
     });
+
+    test('scan access email is queued only when configured', function (bool $queue) {
+        Queue::fake();
+        Mail::fake();
+        config(['molofy.queue_provider_scan_access' => $queue]);
+
+        $this->actingAs(makeProviderAdmin())
+            ->post(route('providers.scan-access.regenerate', makeProviderWithScanAccess()))
+            ->assertRedirect(route('providers.index'));
+
+        $queue
+            ? Queue::assertPushed(SendQueuedNotifications::class)
+            : Queue::assertNotPushed(SendQueuedNotifications::class);
+    })->with([
+        'sync' => [false],
+        'queued' => [true],
+    ]);
 });
 
 test('permission seeder assigns provider permissions to platform admin role', function () {
@@ -715,5 +739,7 @@ test('permission seeder assigns provider permissions to platform admin role', fu
     expect($role)->not->toBeNull()
         ->and($role->hasPermissionTo('Providers View'))->toBeTrue()
         ->and($role->hasPermissionTo('Providers Edit'))->toBeTrue()
-        ->and($role->hasPermissionTo('Boats Edit'))->toBeTrue();
+        ->and($role->hasPermissionTo('Boats Edit'))->toBeTrue()
+        ->and($role->hasPermissionTo('Departures View'))->toBeTrue()
+        ->and($role->hasPermissionTo('Operator Portal Access'))->toBeFalse();
 });

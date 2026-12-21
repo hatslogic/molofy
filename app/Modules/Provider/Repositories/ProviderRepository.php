@@ -2,10 +2,12 @@
 
 namespace App\Modules\Provider\Repositories;
 
+use App\Modules\Auth\Models\User;
+use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
-use App\Repositories\CommonFilterRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 /**
  * Data access for providers and their scan access credentials.
@@ -64,5 +66,42 @@ class ProviderRepository
         ])->save();
 
         return $access;
+    }
+
+    /**
+     * Find active scan access whose link ends with the given key.
+     */
+    public function findActiveAccessByScanKey(string $scanKey): ?BoatProviderScanAccess
+    {
+        $key = trim($scanKey);
+
+        if ($key === '' || Str::contains($key, '/')) {
+            return null;
+        }
+
+        $access = BoatProviderScanAccess::query()
+            ->with('provider')
+            ->where('is_active', true)
+            ->whereNotNull('scan_link')
+            ->where('scan_link', 'like', '%/'.addcslashes($key, '%_\\'))
+            ->orderByDesc('id')
+            ->first();
+
+        if ($access === null || Str::afterLast((string) $access->scan_link, '/') !== $key) {
+            return null;
+        }
+
+        return $access;
+    }
+
+    /**
+     * Find the active user with the given role linked to the provider.
+     */
+    public function findOperatorUser(Provider $provider, string $roleName): ?User
+    {
+        return $provider->users()
+            ->wherePivot('is_active', true)
+            ->whereHas('roles', fn ($query) => $query->where('name', $roleName))
+            ->first();
     }
 }

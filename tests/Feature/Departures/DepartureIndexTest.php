@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCancellation;
@@ -10,17 +11,24 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Payments\Models\BoatPayment;
+use Carbon\CarbonInterface;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
+const DEPARTURE_PERMISSIONS = ['Departures View', 'Departures Edit', 'Bookings Cancel'];
+
 /**
- * Use English text and create a user to log in with before each test.
+ * Use English text and create a user with departure permissions before each test.
  */
 beforeEach(function () {
     app()->setLocale('en');
+    $this->seed(RoleSeeder::class);
+    $this->seed(PermissionSeeder::class);
     $this->user = User::factory()->create();
+    $this->user->givePermissionTo(DEPARTURE_PERMISSIONS);
 });
 
 /**
@@ -64,16 +72,40 @@ function bookSeats(BoatDeparture $departure, int $quantity, string $status = 'co
 }
 
 /**
- * Request the departures page for a boat and month as the test user.
- *
- * @param  array<string, mixed>  $query
+ * Create an active seat hold on a departure.
  */
-function departuresPage(BoatExperience $experience, array $query = []): TestResponse
+function holdSeats(BoatDeparture $departure, int $seats, ?CarbonInterface $expiresAt = null): void
 {
-    return test()->actingAs(test()->user)->get(route('departures.index', array_merge([
+    BoatBookingHold::query()->create([
+        'booking_id' => BoatBooking::factory()->create(['departure_id' => $departure->id])->id,
+        'departure_id' => $departure->id,
+        'seat_count' => $seats,
+        'expires_at' => $expiresAt ?? now()->addMinutes(10),
+        'status' => 'active',
+    ]);
+}
+
+/**
+ * Request filtered departures data for a boat and month as the test user.
+ *
+ * @param  array<string, mixed>  $filters
+ */
+function departuresPage(BoatExperience $experience, array $filters = []): TestResponse
+{
+    return test()->actingAs(test()->user)->post(route('departures.filter'), array_merge([
         'boat' => $experience->boat_id,
         'month' => '2027-01',
-    ], $query)));
+    ], $filters));
+}
+
+/**
+ * Request filtered bookings for a departure as the test user.
+ *
+ * @param  array<string, mixed>  $filters
+ */
+function departureBookings(BoatDeparture $departure, array $filters = []): TestResponse
+{
+    return test()->actingAs(test()->user)->post(route('departures.bookings.filter', $departure), $filters);
 }
 
 /**
@@ -87,20 +119,80 @@ function closePayload(bool $cancel): array
 }
 
 /**
+ * Requests for every departures route, used by guest and permission denial tests.
+ *
+ * @return list<Closure(): TestResponse>
+ */
+function departureRouteRequests(BoatDeparture $departure): array
+{
+    return [
+        fn (): TestResponse => test()->get(route('departures.index')),
+        fn (): TestResponse => test()->post(route('departures.filter'), ['month' => '2027-01']),
+        fn (): TestResponse => test()->get(route('departures.show', $departure)),
+        fn (): TestResponse => test()->post(route('departures.bookings.filter', $departure)),
+        fn (): TestResponse => test()->patch(route('departures.seat-limit.update', $departure), ['seat_limit' => 5]),
+        fn (): TestResponse => test()->post(route('departures.close', $departure), closePayload(false)),
+        fn (): TestResponse => test()->post(route('departures.reopen', $departure)),
+    ];
+}
+
+/**
  * Guests are sent to login from every departures route.
  */
 test('guests cannot access departures', function () {
     $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
 
-    $this->get(route('departures.index'))->assertRedirect(route('login'));
-    $this->get(route('departures.show', $departure))->assertRedirect(route('login'));
-    $this->patch(route('departures.seat-limit.update', $departure), ['seat_limit' => 5])->assertRedirect(route('login'));
-    $this->post(route('departures.close', $departure), closePayload(true))->assertRedirect(route('login'));
-    $this->post(route('departures.reopen', $departure))->assertRedirect(route('login'));
+    foreach (departureRouteRequests($departure) as $request) {
+        $request()->assertRedirect(route('login'));
+    }
 });
 
 /**
- * The page opens on the first active boat and the current month by default.
+ * Users without departure permissions receive 403 on every departures route.
+ */
+test('users without departure permissions are forbidden', function () {
+    $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
+    $this->actingAs(User::factory()->create());
+
+    foreach (departureRouteRequests($departure) as $request) {
+        $request()->assertForbidden();
+    }
+});
+
+/**
+ * Departures View allows reading; Departures Edit is required for mutations.
+ */
+test('users with only Departures View cannot mutate departures', function () {
+    $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('Departures View');
+
+    $this->actingAs($viewer)->get(route('departures.index'))->assertOk();
+    $this->actingAs($viewer)->get(route('departures.show', $departure))->assertOk();
+    $this->actingAs($viewer)->patch(route('departures.seat-limit.update', $departure), ['seat_limit' => 8])->assertForbidden();
+    $this->actingAs($viewer)->post(route('departures.close', $departure), closePayload(false))->assertForbidden();
+    $this->actingAs($viewer)->post(route('departures.reopen', $departure))->assertForbidden();
+});
+
+/**
+ * Closing with cancel_bookings requires Bookings Cancel in addition to Departures Edit.
+ */
+test('closing with booking cancellation requires Bookings Cancel', function () {
+    $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
+    bookSeats($departure, 2);
+
+    $editor = User::factory()->create();
+    $editor->givePermissionTo(['Departures View', 'Departures Edit']);
+
+    $this->actingAs($editor)
+        ->post(route('departures.close', $departure), closePayload(true))
+        ->assertForbidden();
+
+    expect($departure->fresh()->status)->toBe('open');
+});
+
+/**
+ * The page shell opens on the first active boat and the current month; data loads via filter.
  */
 test('departures page defaults to the first boat and current month', function () {
     $experience = BoatExperience::factory()->create();
@@ -114,7 +206,19 @@ test('departures page defaults to the first boat and current month', function ()
             ->where('filters.boat', $experience->boat_id)
             ->where('filters.month', Carbon::now('Europe/Rome')->format('Y-m'))
             ->where('filters.view', 'calendar')
+            ->where('experiences', [])
+            ->where('departures', [])
+            ->where('list', null));
+
+    $this->actingAs($this->user)
+        ->post(route('departures.filter'), [
+            'boat' => $experience->boat_id,
+            'month' => Carbon::now('Europe/Rome')->format('Y-m'),
+        ])
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('departures/Index')
             ->has('experiences', 1)
+            ->where('filters.boat', $experience->boat_id)
             ->where('departures', []));
 });
 
@@ -179,24 +283,8 @@ test('holds and unpaid bookings affect remaining seats correctly', function () {
     $experience = BoatExperience::factory()->create();
     $departure = departureAt($experience, '2027-01-05 09:00');
 
-    $holdBooking = BoatBooking::factory()->create(['departure_id' => $departure->id]);
-    BoatBookingHold::query()->create([
-        'booking_id' => $holdBooking->id,
-        'departure_id' => $departure->id,
-        'seat_count' => 3,
-        'expires_at' => now()->addMinutes(10),
-        'status' => 'active',
-    ]);
-
-    $expiredBooking = BoatBooking::factory()->create(['departure_id' => $departure->id]);
-    BoatBookingHold::query()->create([
-        'booking_id' => $expiredBooking->id,
-        'departure_id' => $departure->id,
-        'seat_count' => 4,
-        'expires_at' => now()->subMinute(),
-        'status' => 'active',
-    ]);
-
+    holdSeats($departure, 3);
+    holdSeats($departure, 4, now()->subMinute());
     bookSeats($departure, 2);
     bookSeats($departure, 5, 'pending_payment');
     bookSeats($departure, 1, 'cancelled');
@@ -225,6 +313,24 @@ test('month window uses the boat timezone', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->has('departures', 1)
             ->where('departures.0.date', '2027-02-01'));
+});
+
+/**
+ * Calendar month changes can be posted without putting filters in the URL.
+ */
+test('departures filters can be posted', function () {
+    $experience = BoatExperience::factory()->create();
+    departureAt($experience, '2027-02-10 09:00');
+
+    departuresPage($experience, ['month' => '2027-02'])
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('departures/Index')
+            ->where('filters.month', '2027-02')
+            ->where('filters.boat', $experience->boat_id)
+            ->has('departures', 1)
+            ->where('departures.0.seat_limit', 10)
+            ->where('departures.0.date', '2027-02-10'));
 });
 
 /**
@@ -290,6 +396,29 @@ test('list view search filters departures by booking', function () {
 });
 
 /**
+ * Calendar departures include the capacity and action flags used by the day modal.
+ */
+test('calendar departures include management flags for the modal', function () {
+    $experience = BoatExperience::factory()->create();
+    $departure = departureAt($experience, '2027-01-05 09:00');
+    bookSeats($departure, 4);
+
+    departuresPage($experience)->assertInertia(fn (Assert $page) => $page
+        ->has('departures', 1)
+        ->where('departures.0.id', $departure->id)
+        ->where('departures.0.boat_id', $experience->boat_id)
+        ->where('departures.0.experience_id', $experience->id)
+        ->where('departures.0.boat_capacity', 12)
+        ->where('departures.0.can_adjust', true)
+        ->where('departures.0.can_reopen', false)
+        ->where('departures.0.can_cancel_bookings', true)
+        ->where('departures.0.date_reached', false)
+        ->where('departures.0.closure_reason', null)
+        ->where('departures.0.booked', 4)
+        ->where('departures.0.remaining', 6));
+});
+
+/**
  * The details page returns the departure summary with capacity, seats held and the local schedule.
  */
 test('departure details return the seat summary', function () {
@@ -306,7 +435,8 @@ test('departure details return the seat summary', function () {
             ->where('departure.booked', 4)
             ->where('departure.remaining', 6)
             ->where('departure.start_time', '09:00')
-            ->where('departure.operator', $experience->boat->provider->company_name));
+            ->where('departure.operator', $experience->boat->provider->company_name)
+            ->where('bookings.total', 1));
 });
 
 /**
@@ -356,12 +486,12 @@ test('departure details search filters bookings', function () {
     $first->update(['booking_reference' => 'BK-FINDME1']);
     $departure->bookings()->orderByDesc('id')->first()->contactDetail->update(['first_name' => 'Zed']);
 
-    $this->actingAs($this->user)->get(route('departures.show', [$departure, 'search' => 'findme']))
+    departureBookings($departure, ['search' => 'findme'])
         ->assertInertia(fn (Assert $page) => $page
             ->where('bookings.total', 1)
             ->where('bookings.data.0.id', $first->id));
 
-    $this->actingAs($this->user)->get(route('departures.show', [$departure, 'search' => 'zed']))
+    departureBookings($departure, ['search' => 'zed'])
         ->assertInertia(fn (Assert $page) => $page->where('bookings.total', 1));
 });
 
@@ -373,7 +503,8 @@ test('departure seat limit can be adjusted within limits', function () {
     bookSeats($departure, 4);
 
     $this->actingAs($this->user)->patch(route('departures.seat-limit.update', $departure), ['seat_limit' => 8])
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('departures.show', $departure));
 
     expect($departure->fresh()->seat_limit)->toBe(8);
 
@@ -416,13 +547,7 @@ test('assigned places cannot be changed while a departure is closed', function (
  */
 test('departure seat limit respects active holds', function () {
     $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
-    BoatBookingHold::query()->create([
-        'booking_id' => BoatBooking::factory()->create(['departure_id' => $departure->id])->id,
-        'departure_id' => $departure->id,
-        'seat_count' => 6,
-        'expires_at' => now()->addMinutes(10),
-        'status' => 'active',
-    ]);
+    holdSeats($departure, 6);
 
     $this->actingAs($this->user)->patch(route('departures.seat-limit.update', $departure), ['seat_limit' => 5])
         ->assertSessionHasErrors('seat_limit');
@@ -441,7 +566,8 @@ test('closing a departure cancels and refunds its bookings', function () {
     $payment = BoatPayment::factory()->create(['booking_id' => $booking->id, 'amount' => '20.00', 'status' => 'succeeded']);
 
     $this->actingAs($this->user)->post(route('departures.close', $departure), closePayload(true))
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('departures.show', $departure));
 
     expect($departure->fresh())->status->toBe('closed')->closed_at->not->toBeNull();
     expect($booking->fresh()->booking_status)->toBe('cancelled');
@@ -495,7 +621,8 @@ test('a closed departure can be reopened', function () {
         ->assertInertia(fn (Assert $page) => $page->where('departure.can_reopen', true)->where('departure.status', 'closed'));
 
     $this->actingAs($this->user)->post(route('departures.reopen', $departure))
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('departures.show', $departure));
 
     expect($departure->fresh())->status->toBe('open')->closed_at->toBeNull()->closure_reason->toBeNull();
 

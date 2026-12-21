@@ -4,10 +4,10 @@ export type BookingStep = {
 };
 
 export const bookingSteps: BookingStep[] = [
-    { label: 'Choose boat', key: 'boats' },
-    { label: 'Date & guests', key: 'date' },
-    { label: 'Your details', key: 'visitor' },
-    { label: 'Review & confirm', key: 'summary' },
+    { label: 'Choose Boat', key: 'boats' },
+    { label: 'Date & Guests', key: 'date' },
+    { label: 'Your Details', key: 'visitor' },
+    { label: 'Review & Confirm', key: 'summary' },
 ];
 
 export const referralOptions = [
@@ -45,17 +45,3 @@ export const countryOptions = [
     'Australia',
     'Other',
 ];
-
-/** Placeholder visitor shown on the summary shell until forms are wired. */
-export const demoVisitor = {
-    firstName: 'Alex',
-    lastName: 'Example',
-    email: 'alex@example.com',
-    phone: '+49 170 1234567',
-    street: 'Example Street 12',
-    postalCity: '80331 Munich',
-    country: 'Germany',
-    referral: 'Google search',
-    requests: '',
-    newsletter: false,
-};

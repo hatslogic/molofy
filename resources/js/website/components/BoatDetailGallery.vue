@@ -1,22 +1,28 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import GalleryLightbox from './GalleryLightbox.vue';
-import type { GalleryItem } from '@/website/data/home';
+import type { WebsiteGalleryItem } from '@/types/website';
 
 const props = defineProps<{
     images: string[];
     name: string;
 }>();
 
+const { t } = useTranslations();
+
 const activeIndex = ref<number | null>(null);
 
 const mosaicImages = computed(() => props.images.slice(0, 5));
 
-const lightboxItems = computed<GalleryItem[]>(() =>
+const lightboxItems = computed<WebsiteGalleryItem[]>(() =>
     props.images.map((src, index) => ({
         src,
         caption: props.name,
-        alt: `${props.name} – photo ${index + 1}`,
+        alt: t('{name} – photo {number}', {
+            name: props.name,
+            number: index + 1,
+        }),
     })),
 );
 
@@ -30,7 +36,7 @@ function closeLightbox(): void {
 </script>
 
 <template>
-    <section class="container detail-gallery" aria-label="Photo gallery">
+    <section class="container detail-gallery" :aria-label="t('Photo Gallery')">
         <div class="dg-grid">
             <button
                 v-for="(src, index) in mosaicImages"
@@ -38,12 +44,17 @@ function closeLightbox(): void {
                 type="button"
                 class="dg-item"
                 :class="{ 'dg-main': index === 0 }"
-                :aria-label="`Expand photo ${index + 1}`"
+                :aria-label="t('Expand Photo {number}', { number: index + 1 })"
                 @click="openAt(index)"
             >
                 <img
                     :src="src"
-                    :alt="`${name} – photo ${index + 1}`"
+                    :alt="
+                        t('{name} – photo {number}', {
+                            name,
+                            number: index + 1,
+                        })
+                    "
                     :fetchpriority="index === 0 ? 'high' : undefined"
                     :loading="index === 0 ? undefined : 'lazy'"
                 />
@@ -56,7 +67,7 @@ function closeLightbox(): void {
             @click="openAt(0)"
         >
             <i class="icon-grid" aria-hidden="true"></i>
-            View all {{ images.length }} photos
+            {{ t('View All {count} Photos', { count: images.length }) }}
         </button>
 
         <GalleryLightbox

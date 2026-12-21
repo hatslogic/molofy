@@ -37,12 +37,12 @@ const rows = computed(() => {
     }
 
     return [
-        { label: t('Operator/provider name'), value: provider.company_name },
-        { label: t('Contact details'), value: provider.contact_person },
-        { label: t('E-mail address'), value: provider.email },
-        { label: t('Telephone number'), value: provider.phone },
+        { label: t('Operator/Provider Name'), value: provider.company_name },
+        { label: t('Contact Details'), value: provider.contact_person },
+        { label: t('E-Mail Address'), value: provider.email },
+        { label: t('Telephone Number'), value: provider.phone },
         {
-            label: t('Accepted payment methods'),
+            label: t('Accepted Payment Methods'),
             value: paymentLabels.value
                 .map((label, index) =>
                     index === 0 ? label : label.toLowerCase(),
@@ -50,7 +50,7 @@ const rows = computed(() => {
                 .join(', '),
         },
         {
-            label: t('Private scan link'),
+            label: t('Private Scan Link'),
             value: provider.scan_access?.scan_link ?? '',
         },
     ];
@@ -71,7 +71,7 @@ const copyScanLink = (): void => {
 <template>
     <BModal v-model="open" size="lg" scrollable>
         <template #title>
-            <div class="fw-semibold">{{ t('Operator details') }}</div>
+            <div class="fw-semibold">{{ t('Operator Details') }}</div>
             <div v-if="provider" class="text-muted fs-base fw-normal">
                 {{ provider.company_name }}
             </div>
@@ -140,7 +140,7 @@ const copyScanLink = (): void => {
                 variant="primary"
                 @click="copyScanLink"
             >
-                {{ copied ? t('Copied') : t('Copy scan link') }}
+                {{ copied ? t('Copied') : t('Copy Scan Link') }}
             </BButton>
         </template>
     </BModal>

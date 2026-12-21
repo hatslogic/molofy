@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
-import {
-    create as bookingCreate,
-    summary as bookingSummary,
-} from '@/routes/booking';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
+import { create as bookingCreate } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
 import { countryOptions, referralOptions } from '@/website/data/booking';
-import { guestText } from '@/website/utils/bookingPrice';
 import {
-    bookingDraftUrlQuery,
-    draftFromProps,
-} from '@/website/utils/bookingDraftQuery';
+    consumeHistoryRestore,
+    useBookingDraft,
+} from '@/website/stores/bookingDraft';
+import { guestText } from '@/website/utils/bookingPrice';
+import { draftFromProps } from '@/website/utils/bookingDraftQuery';
+
+const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -23,45 +25,171 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     date: null,
     adults: null,
     children: null,
+    visitor: null,
 });
 
 const boat = computed(() => props.experience ?? undefined);
-
 const draft = computed(() => draftFromProps(props));
+const createHref = bookingCreate.url();
 
-const boatQuery = computed(() =>
-    bookingDraftUrlQuery(boat.value?.slug, draft.value),
+const bookingDraft = useBookingDraft();
+const currentBoatSlug = computed(
+    () => props.boat ?? props.experience?.slug ?? null,
 );
 
-const guestCountLabel = computed(
-    () =>
-        `${guestText(draft.value, boat.value)} (${draft.value.adults + draft.value.children} in total)`,
+const preservedFromHistory = consumeHistoryRestore();
+
+bookingDraft.syncSelection({
+    boatSlug: currentBoatSlug.value,
+    date: props.date,
+    adults: props.adults,
+    children: props.children,
+    preserveStored: preservedFromHistory,
+});
+bookingDraft.syncVisitor(
+    currentBoatSlug.value,
+    props.visitor,
+    preservedFromHistory,
 );
 
-const newsletter = ref(false);
+const guestCountLabel = computed(() =>
+    t('{guests} ({total} in total)', {
+        guests: guestText(draft.value, boat.value),
+        total: draft.value.adults + draft.value.children,
+    }),
+);
+
+const form = useForm({
+    boat: props.boat ?? '',
+    date: draft.value.date ?? '',
+    adults: draft.value.adults,
+    children: draft.value.children,
+    firstName: bookingDraft.visitor.firstName,
+    lastName: bookingDraft.visitor.lastName,
+    email: bookingDraft.visitor.email,
+    phone: bookingDraft.visitor.phone,
+    street: bookingDraft.visitor.street,
+    postalCity: bookingDraft.visitor.postalCity,
+    country: bookingDraft.visitor.country,
+    referral: bookingDraft.visitor.referral,
+    requests: bookingDraft.visitor.requests,
+    newsletter: bookingDraft.visitor.newsletter,
+});
+
+watch(
+    () => ({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        phone: form.phone,
+        street: form.street,
+        postalCity: form.postalCity,
+        country: form.country,
+        referral: form.referral,
+        requests: form.requests,
+        newsletter: form.newsletter,
+    }),
+    (visitor) => {
+        bookingDraft.setVisitor(currentBoatSlug.value, visitor);
+    },
+);
+
+const errorCount = computed(() => Object.keys(form.errors).length);
+
+const bookingErrors = computed(() =>
+    (['boat', 'date', 'adults', 'children'] as const)
+        .map((key) => form.errors[key])
+        .filter((message): message is string => Boolean(message)),
+);
+
+const formAlertSummary = computed(() => {
+    const count = errorCount.value;
+
+    if (count === 0) {
+        return null;
+    }
+
+    return count === 1
+        ? 'Please correct the 1 highlighted field below.'
+        : `Please correct the ${count} highlighted fields below.`;
+});
+
+/**
+ * Shared error / success classes for validated fields.
+ */
+const inputState = (hasError: boolean): Record<string, boolean> => ({
+    'input--error': hasError,
+    'input--ok': errorCount.value > 0 && !hasError,
+});
+
+/**
+ * Submit visitor details for the current draft booking.
+ */
+const submit = (): void => {
+    if (!props.boat || !draft.value.date) {
+        form.setError(
+            'boat',
+            'Please choose a boat, date and guests before continuing.',
+        );
+        return;
+    }
+
+    form.boat = props.boat;
+    form.date = draft.value.date;
+    form.adults = draft.value.adults;
+    form.children = draft.value.children;
+    form.firstName = form.firstName.trim();
+    form.lastName = form.lastName.trim();
+    form.email = form.email.trim();
+    form.phone = form.phone.trim();
+    form.street = form.street.trim();
+    form.postalCity = form.postalCity.trim();
+    form.requests = form.requests.trim();
+
+    bookingDraft.setVisitor(currentBoatSlug.value, {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        phone: form.phone,
+        street: form.street,
+        postalCity: form.postalCity,
+        country: form.country,
+        referral: form.referral,
+        requests: form.requests,
+        newsletter: form.newsletter,
+    });
+
+    form.post(BookingController.storeVisitor.url(), {
+        preserveScroll: true,
+    });
+};
 </script>
 
 <template>
     <div class="flow-page">
-        <Head title="Your details" />
+        <Head :title="t('Your Details')" />
 
         <BookingFlowHero
-            title="Your details"
-            :back-href="bookingCreate.url(boatQuery)"
-            back-label="Back to date & guests"
+            :title="t('Your Details')"
+            :back-href="createHref"
+            :back-label="t('Back to Date & Guests')"
             :current-step="2"
-            :boat-slug="boat?.slug"
+            :boat-slug="boat?.slug ?? props.boat"
         />
 
         <div class="container">
             <div v-if="!boat" class="state-card flow-card">
                 <i class="icon-ship" aria-hidden="true"></i>
-                <h2>No booking in progress</h2>
+                <h2>{{ t('No Booking in Progress') }}</h2>
                 <p>
-                    Choose a boat to start your booking. It only takes a minute.
+                    {{
+                        t(
+                            'Choose a boat to start your booking. It only takes a minute.',
+                        )
+                    }}
                 </p>
                 <Link :href="bookingCreate()" class="btn-gold">
-                    Discover our boats
+                    {{ t('Discover Our Boats') }}
                     <i class="icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>
@@ -71,208 +199,352 @@ const newsletter = ref(false);
                     <form
                         class="flow-card step-card"
                         aria-labelledby="visitorTitle"
-                        @submit.prevent
+                        novalidate
+                        @submit.prevent="submit"
                     >
-                        <span class="step-label">Step 3</span>
+                        <span class="step-label">{{ t('Step 3') }}</span>
                         <h2 class="step-title" id="visitorTitle">
-                            Your contact details
+                            {{ t('Your Contact Details') }}
                         </h2>
                         <p class="step-intro">
-                            We only use these details for your booking. Fields
-                            marked with <span class="req">*</span> are required.
+                            {{
+                                t(
+                                    'We only use these details for your booking. Fields marked with * are required.',
+                                )
+                            }}
                         </p>
+
+                        <div
+                            v-if="formAlertSummary"
+                            class="form-alert"
+                            role="alert"
+                        >
+                            <p>
+                                <i class="icon-info" aria-hidden="true"></i>
+                                {{ formAlertSummary }}
+                            </p>
+                        </div>
 
                         <div class="form-grid">
                             <div class="field">
                                 <label for="firstName"
-                                    >First name
+                                    >{{ t('First Name') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <input
                                     id="firstName"
+                                    v-model="form.firstName"
                                     class="input"
+                                    :class="
+                                        inputState(
+                                            Boolean(form.errors.firstName),
+                                        )
+                                    "
                                     type="text"
                                     name="firstName"
                                     autocomplete="given-name"
                                     placeholder="Alex"
+                                    :aria-invalid="
+                                        Boolean(form.errors.firstName)
+                                    "
                                 />
+                                <p
+                                    v-if="form.errors.firstName"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.firstName }}
+                                </p>
                             </div>
                             <div class="field">
                                 <label for="lastName"
-                                    >Last name
+                                    >{{ t('Last Name') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <input
                                     id="lastName"
+                                    v-model="form.lastName"
                                     class="input"
+                                    :class="
+                                        inputState(
+                                            Boolean(form.errors.lastName),
+                                        )
+                                    "
                                     type="text"
                                     name="lastName"
                                     autocomplete="family-name"
                                     placeholder="Example"
+                                    :aria-invalid="
+                                        Boolean(form.errors.lastName)
+                                    "
                                 />
+                                <p
+                                    v-if="form.errors.lastName"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.lastName }}
+                                </p>
                             </div>
                             <div class="field">
                                 <label for="email"
-                                    >Email
+                                    >{{ t('Email') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <input
                                     id="email"
+                                    v-model="form.email"
                                     class="input"
+                                    :class="
+                                        inputState(Boolean(form.errors.email))
+                                    "
                                     type="email"
                                     name="email"
                                     autocomplete="email"
                                     placeholder="alex@example.com"
+                                    :aria-invalid="Boolean(form.errors.email)"
                                 />
+                                <p v-if="form.errors.email" class="field-error">
+                                    {{ form.errors.email }}
+                                </p>
                             </div>
                             <div class="field">
                                 <label for="phone"
-                                    >Phone
+                                    >{{ t('Phone') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <input
                                     id="phone"
+                                    v-model="form.phone"
                                     class="input"
+                                    :class="
+                                        inputState(Boolean(form.errors.phone))
+                                    "
                                     type="tel"
                                     name="phone"
                                     autocomplete="tel"
                                     placeholder="+49 170 1234567"
+                                    :aria-invalid="Boolean(form.errors.phone)"
                                 />
+                                <p v-if="form.errors.phone" class="field-error">
+                                    {{ form.errors.phone }}
+                                </p>
                             </div>
 
                             <div class="field field--full">
-                                <label for="visitorCount"
-                                    >Number of guests</label
-                                >
+                                <label for="visitorCount">{{
+                                    t('Number of Guests')
+                                }}</label>
                                 <div class="input-addon">
                                     <input
                                         id="visitorCount"
                                         class="input"
+                                        :class="
+                                            inputState(bookingErrors.length > 0)
+                                        "
                                         type="text"
                                         :value="guestCountLabel"
                                         readonly
                                         aria-describedby="visitorCountHint"
+                                        :aria-invalid="bookingErrors.length > 0"
                                     />
-                                    <Link
-                                        :href="bookingCreate.url(boatQuery)"
-                                        class="link-btn"
-                                        >Change</Link
-                                    >
+                                    <Link :href="createHref" class="link-btn">{{
+                                        t('Change')
+                                    }}</Link>
                                 </div>
-                                <p class="field-hint" id="visitorCountHint">
-                                    Taken from your booking. You can note
-                                    children’s ages in special requests.
+                                <p
+                                    v-for="(message, index) in bookingErrors"
+                                    :key="`booking-${index}`"
+                                    class="field-error"
+                                >
+                                    {{ message }}
+                                </p>
+                                <p
+                                    v-if="!bookingErrors.length"
+                                    class="field-hint"
+                                    id="visitorCountHint"
+                                >
+                                    {{
+                                        t(
+                                            'Taken from your booking. You can note children’s ages in special requests.',
+                                        )
+                                    }}
                                 </p>
                             </div>
 
                             <div class="field field--full">
                                 <label for="referral"
-                                    >How did you hear about us?
+                                    >{{ t('How Did You Hear About Us?') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <select
                                     id="referral"
+                                    v-model="form.referral"
                                     class="input"
+                                    :class="
+                                        inputState(
+                                            Boolean(form.errors.referral),
+                                        )
+                                    "
                                     name="referral"
+                                    :aria-invalid="
+                                        Boolean(form.errors.referral)
+                                    "
                                 >
-                                    <option value="">— Please select —</option>
+                                    <option value="">
+                                        {{ t('— Please Select —') }}
+                                    </option>
                                     <option
                                         v-for="option in referralOptions"
                                         :key="option"
                                         :value="option"
                                     >
-                                        {{ option }}
+                                        {{ t(option) }}
                                     </option>
                                 </select>
+                                <p
+                                    v-if="form.errors.referral"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.referral }}
+                                </p>
                             </div>
 
                             <div class="field field--full">
                                 <label for="street"
-                                    >Street and number
+                                    >{{ t('Street and Number') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <input
                                     id="street"
+                                    v-model="form.street"
                                     class="input"
+                                    :class="
+                                        inputState(Boolean(form.errors.street))
+                                    "
                                     type="text"
                                     name="street"
                                     autocomplete="street-address"
                                     placeholder="Example Street 12"
+                                    :aria-invalid="Boolean(form.errors.street)"
                                 />
+                                <p
+                                    v-if="form.errors.street"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.street }}
+                                </p>
                             </div>
                             <div class="field">
                                 <label for="postalCity"
-                                    >Postcode and city
+                                    >{{ t('Postcode and City') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <input
                                     id="postalCity"
+                                    v-model="form.postalCity"
                                     class="input"
+                                    :class="
+                                        inputState(
+                                            Boolean(form.errors.postalCity),
+                                        )
+                                    "
                                     type="text"
                                     name="postalCity"
                                     autocomplete="off"
                                     placeholder="80331 Munich"
+                                    :aria-invalid="
+                                        Boolean(form.errors.postalCity)
+                                    "
                                 />
+                                <p
+                                    v-if="form.errors.postalCity"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.postalCity }}
+                                </p>
                             </div>
                             <div class="field">
                                 <label for="country"
-                                    >Country
+                                    >{{ t('Country') }}
                                     <span class="req" aria-hidden="true"
                                         >*</span
                                     ></label
                                 >
                                 <select
                                     id="country"
+                                    v-model="form.country"
                                     class="input"
+                                    :class="
+                                        inputState(Boolean(form.errors.country))
+                                    "
                                     name="country"
                                     autocomplete="country-name"
+                                    :aria-invalid="Boolean(form.errors.country)"
                                 >
-                                    <option value="">— Please select —</option>
+                                    <option value="">
+                                        {{ t('— Please Select —') }}
+                                    </option>
                                     <option
                                         v-for="option in countryOptions"
                                         :key="option"
                                         :value="option"
                                     >
-                                        {{ option }}
+                                        {{ t(option) }}
                                     </option>
                                 </select>
+                                <p
+                                    v-if="form.errors.country"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.country }}
+                                </p>
                             </div>
 
                             <div class="field field--full">
                                 <label for="requests"
-                                    >Special requests / allergies
-                                    <span class="optional"
-                                        >(optional)</span
-                                    ></label
+                                    >{{ t('Special Requests / Allergies') }}
+                                    <span class="optional">{{
+                                        t('(optional)')
+                                    }}</span></label
                                 >
                                 <textarea
                                     id="requests"
+                                    v-model="form.requests"
                                     class="input"
                                     name="requests"
                                     rows="4"
                                     maxlength="500"
-                                    placeholder="e.g. vegetarian lunch, nut allergy, children aged 4 and 7, birthday on board…"
+                                    :placeholder="
+                                        t(
+                                            'e.g. vegetarian lunch, nut allergy, children aged 4 and 7, birthday on board…',
+                                        )
+                                    "
                                 ></textarea>
+                                <p
+                                    v-if="form.errors.requests"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.requests }}
+                                </p>
                             </div>
 
                             <div class="field field--full">
                                 <label class="checkbox">
                                     <input
-                                        v-model="newsletter"
+                                        v-model="form.newsletter"
                                         type="checkbox"
                                         name="newsletter"
                                     />
@@ -285,45 +557,43 @@ const newsletter = ref(false);
                                             aria-hidden="true"
                                         ></i>
                                     </span>
-                                    <span
-                                        >Receive new experiences and seasonal
-                                        tips from MOLOFY by email (double
-                                        opt-in, unsubscribe anytime).</span
-                                    >
+                                    <span>{{
+                                        t(
+                                            'Receive new experiences and seasonal tips from MOLOFY by email (double opt-in, unsubscribe anytime).',
+                                        )
+                                    }}</span>
                                 </label>
                             </div>
                         </div>
 
                         <div class="flow-actions flow-actions--form">
-                            <Link
-                                :href="bookingCreate.url(boatQuery)"
-                                class="btn-ghost"
-                            >
+                            <Link :href="createHref" class="btn-ghost">
                                 <i
                                     class="icon-arrow-left"
                                     aria-hidden="true"
                                 ></i>
-                                Date &amp; guests
+                                {{ t('Date & Guests') }}
                             </Link>
-                            <Link
-                                :href="bookingSummary.url(boatQuery)"
+                            <button
+                                type="submit"
                                 class="btn-gold btn-lg"
+                                :disabled="form.processing"
                             >
-                                Continue to booking summary
+                                {{ t('Continue to Booking Summary') }}
                                 <i
                                     class="icon-arrow-right"
                                     aria-hidden="true"
                                 ></i>
-                            </Link>
+                            </button>
                         </div>
                     </form>
                 </div>
 
-                <aside class="flow-aside" aria-label="Booking overview">
+                <aside class="flow-aside" :aria-label="t('Booking Overview')">
                     <BookingSummaryCard
                         :boat="boat"
                         :draft="draft"
-                        :edit-href="bookingCreate.url(boatQuery)"
+                        :edit-href="createHref"
                     />
                 </aside>
             </div>
@@ -402,6 +672,24 @@ const newsletter = ref(false);
         box-shadow: 0 0 0 4px rgba($gold, 0.18);
     }
 
+    &--error {
+        border-color: #b42318;
+
+        &:focus {
+            border-color: #b42318;
+            box-shadow: 0 0 0 4px rgba(#b42318, 0.16);
+        }
+    }
+
+    &--ok {
+        border-color: #1f7a4d;
+
+        &:focus {
+            border-color: #1f7a4d;
+            box-shadow: 0 0 0 4px rgba(#1f7a4d, 0.16);
+        }
+    }
+
     &[readonly] {
         background: $cream;
         color: $navy;
@@ -427,6 +715,35 @@ select.input {
     margin: 6px 0 0;
     font-size: 12px;
     color: $muted;
+}
+
+.field-error {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #b42318;
+}
+
+.form-alert {
+    margin: 0 0 20px;
+    padding: 14px 16px;
+    border: 1px solid #f3c1bd;
+    border-radius: $radius-sm;
+    background: #fff5f4;
+    color: #b42318;
+    font-size: $text-sm;
+
+    p {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 0;
+    }
+
+    [class^='icon-'] {
+        flex-shrink: 0;
+        margin-top: 2px;
+        font-size: 16px;
+    }
 }
 
 .input-addon {

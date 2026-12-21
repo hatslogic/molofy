@@ -99,7 +99,7 @@ test('the page lists targets and returns only active settings', function () {
             ->where('targets.1.value', 'boat-'.$boat->id)
             ->where('targets.1.label', 'Demo boat')
             ->where('targets.2.value', 'experience-'.$experience->id)
-            ->where('targets.2.label', 'Demo trip')
+            ->where('targets.2.label', 'Demo Trip')
             ->where('selectedTarget', 'global')
             ->has('settingsByTarget', 2)
             ->where('settingsByTarget.global.value', '15.00')

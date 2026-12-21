@@ -20,7 +20,7 @@ const page = usePage();
 const { t } = useTranslations();
 const { getInitials } = useInitials();
 const defaultSort = { sortBy: 'first_name', sortOrder: 'asc' } as const;
-const { filters, perPage, onSort, onPageChange, destroyUser } =
+const { filters, perPage, loading, onSort, onPageChange, destroyUser } =
     useUserFilters(defaultSort);
 
 const filterFields = computed<FilterField[]>(() => [
@@ -35,7 +35,7 @@ const filterFields = computed<FilterField[]>(() => [
         type: 'select',
         key: 'status',
         label: t('Status'),
-        placeholder: t('All statuses'),
+        placeholder: t('All Statuses'),
         icon: 'shield-check-line',
         cols: { sm: 6, md: 3, lg: 3 },
         options: [
@@ -73,7 +73,7 @@ const can = (permission: string): boolean =>
                     v-if="can('Users Create')"
                     :href="UserController.create.url()"
                     class="btn btn-secondary rounded-circle btn-icon ms-auto flex-shrink-0"
-                    :title="t('Create user')"
+                    :title="t('Create User')"
                 >
                     <Icon icon="add-line" class="fs-lg" />
                 </Link>
@@ -82,6 +82,7 @@ const can = (permission: string): boolean =>
             <DataTable
                 :paginator="users"
                 :label="t('users')"
+                :loading="loading"
                 :default-sort-by="defaultSort.sortBy"
                 :default-sort-order="defaultSort.sortOrder"
                 @page-change="onPageChange"
@@ -93,7 +94,7 @@ const can = (permission: string): boolean =>
                 <th data-col-name="email" :sortable="true">{{ t('Email') }}</th>
                 <th data-col-name="phone" :sortable="true">{{ t('Phone') }}</th>
                 <th data-col-name="created_at" :sortable="true">
-                    {{ t('Created at') }}
+                    {{ t('Created At') }}
                 </th>
                 <th data-col-name="status" :sortable="false">
                     {{ t('Status') }}

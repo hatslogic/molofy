@@ -11,6 +11,7 @@ use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Models\BoatExperienceImage;
 use App\Modules\Experience\Services\DepartureAvailabilityService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
+use App\Modules\Website\Models\WebsiteGalleryMedia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -20,10 +21,12 @@ use Illuminate\Support\Str;
  * Build public website catalog payloads from active experiences and boats.
  *
  * @phpstan-type WebsiteExperienceCard array{id: int, slug: string, title: string, location: string, description: string, image: string, duration: string, capacity: string, vessel: string, vesselIcon: string, priceFrom: string}
+ * @phpstan-type WebsiteFooterExperience array{label: string, slug: string}
  * @phpstan-type WebsiteBoatAmenity array{icon: string, label: string}
  * @phpstan-type WebsiteDeposit array{rule_type: string, percentage: float|null, fixed_amount: float|null}
  * @phpstan-type WebsiteExperienceDetail array{id: int, slug: string, name: string, headline: string, typeLabel: string, vessel: string, location: string, departure: string, capacity: int, priceAdult: string, priceChild: string, adultLabel: string, childLabel: string, adultAgeRange: string|null, childAgeRange: string|null, languages: list<string>, included: list<string>, bring: list<string>, itinerary: list<string>, requirements: list<string>, gallery: list<string>, intro: string, description: list<string>, specs: array<string, string>, amenities: list<WebsiteBoatAmenity>, time: string, duration: string, guidelines: list<string>, policy: list<string>, deposit: WebsiteDeposit}
  * @phpstan-type WebsiteAvailabilityDay array{free: int, status: string}
+ * @phpstan-type WebsiteGalleryItem array{src: string, caption: string, alt: string, wide: bool, tall: bool, path: string, filename: string}
  */
 class WebsiteCatalogService
 {
@@ -153,6 +156,30 @@ class WebsiteCatalogService
     }
 
     /**
+     * Ordered marketing gallery items for the public home page.
+     *
+     * @return list<WebsiteGalleryItem>
+     */
+    public function galleryItems(): array
+    {
+        return array_values(
+            WebsiteGalleryMedia::query()
+                ->ordered()
+                ->get()
+                ->map(fn (WebsiteGalleryMedia $item): array => [
+                    'src' => $item->url,
+                    'caption' => $item->caption,
+                    'alt' => $item->alt,
+                    'wide' => $item->is_wide,
+                    'tall' => $item->is_tall,
+                    'path' => $item->path,
+                    'filename' => $item->filename,
+                ])
+                ->all(),
+        );
+    }
+
+    /**
      * Related experience cards excluding the current experience.
      *
      * @return list<WebsiteExperienceCard>
@@ -166,6 +193,24 @@ class WebsiteCatalogService
                 ->limit(3)
                 ->get()
                 ->map(fn (BoatExperience $experience): array => $this->toCard($experience))
+                ->all(),
+        );
+    }
+
+    /**
+     * Active public experiences as compact footer navigation links.
+     *
+     * @return list<WebsiteFooterExperience>
+     */
+    public function listFooterLinks(): array
+    {
+        return array_values(
+            $this->publicExperiences()
+                ->get(['id', 'slug', 'title', 'sort_order'])
+                ->map(fn (BoatExperience $experience): array => [
+                    'label' => (string) $experience->title,
+                    'slug' => (string) $experience->slug,
+                ])
                 ->all(),
         );
     }
@@ -456,7 +501,7 @@ class WebsiteCatalogService
             $specs['Boat type'] = (string) ($boat->boatType->name ?? '');
 
             if ($boat->skipper_included !== null) {
-                $specs['Skipper included'] = $boat->skipper_included ? 'Yes' : 'No';
+                $specs['Skipper included'] = $boat->skipper_included ? __('Yes') : __('No');
             }
 
             $departure = (string) ($boat->general_departure_area ?? $boat->home_port ?? '');
@@ -596,19 +641,26 @@ class WebsiteCatalogService
         if ($minutes % 60 === 0) {
             $hours = intdiv($minutes, 60);
 
-            return $hours === 1 ? '1 hour' : "{$hours} hours";
+            return $hours === 1
+                ? __('1 hour')
+                : __(':count hours', ['count' => $hours]);
         }
 
         $hours = intdiv($minutes, 60);
         $remainder = $minutes % 60;
 
         if ($hours === 0) {
-            return "{$remainder} minutes";
+            return __(':count minutes', ['count' => $remainder]);
         }
 
-        $hourLabel = $hours === 1 ? '1 hour' : "{$hours} hours";
+        if ($hours === 1) {
+            return __('1 hour :count minutes', ['count' => $remainder]);
+        }
 
-        return "{$hourLabel} {$remainder} minutes";
+        return __(':hours hours :minutes minutes', [
+            'hours' => $hours,
+            'minutes' => $remainder,
+        ]);
     }
 
     /**
@@ -618,7 +670,9 @@ class WebsiteCatalogService
     {
         $capacity = (int) ($boat->max_capacity ?? $experience->max_tickets ?? 0);
 
-        return $capacity > 0 ? "Up to {$capacity} guests" : '';
+        return $capacity > 0
+            ? __('Up to :count guests', ['count' => $capacity])
+            : '';
     }
 
     /**

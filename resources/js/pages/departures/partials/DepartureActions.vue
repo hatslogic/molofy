@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { BAccordion, BFormInput, BFormTextarea } from 'bootstrap-vue-next';
 import { computed, ref } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
@@ -15,7 +15,16 @@ import DepartureActionItem from './DepartureActionItem.vue';
 
 const props = defineProps<DepartureActionsProps>();
 
+const page = usePage();
 const { t } = useTranslations();
+
+/**
+ * Check whether the authenticated user has the given permission.
+ */
+const can = (permission: string): boolean =>
+    page.props.auth.permissions.includes(permission);
+
+const canCancelBookings = computed(() => can('Bookings Cancel'));
 
 const isAdjustOpen = ref(false);
 const isCloseOpen = ref(false);
@@ -90,7 +99,7 @@ function closeDeparture(): void {
         return;
     }
 
-    if (!props.departure.can_cancel_bookings) {
+    if (!props.departure.can_cancel_bookings || !canCancelBookings.value) {
         closeForm.cancel_bookings = false;
     }
 
@@ -129,16 +138,15 @@ function reopenDeparture(): void {
 </script>
 
 <template>
-    <div>
-        <h6 class="mb-3">{{ t('Departure actions') }}</h6>
-
+    <div v-if="can('Departures Edit')">
+        <h6 class="mb-3">{{ t('Departure Actions') }}</h6>
         <BAccordion free flush class="d-grid gap-2">
             <DepartureActionItem
                 v-model="isAdjustOpen"
-                :title="t('Adjust available spaces')"
+                :title="t('Adjust Available Spaces')"
                 icon="equalizer-line"
                 variant="warning"
-                :submit-label="t('Save assignment')"
+                :submit-label="t('Save Assignment')"
                 :processing="form.processing"
                 :disabled="!departure.can_adjust"
                 @submit="save"
@@ -170,7 +178,7 @@ function reopenDeparture(): void {
                 </p>
 
                 <label for="assigned-places" class="form-label fs-sm">
-                    {{ t('Assigned places') }} *
+                    {{ t('Assigned Places') }} *
                 </label>
                 <BFormInput
                     id="assigned-places"
@@ -189,10 +197,10 @@ function reopenDeparture(): void {
             <DepartureActionItem
                 v-if="departure.status === 'closed'"
                 v-model="isReopenOpen"
-                :title="t('Reopen departure')"
+                :title="t('Reopen Departure')"
                 icon="check-line"
                 variant="warning"
-                :submit-label="t('Reopen departure')"
+                :submit-label="t('Reopen Departure')"
                 :processing="reopenForm.processing"
                 :disabled="!departure.can_reopen"
                 @submit="reopenDeparture"
@@ -229,10 +237,10 @@ function reopenDeparture(): void {
             <DepartureActionItem
                 v-else
                 v-model="isCloseOpen"
-                :title="t('Close departure')"
+                :title="t('Close Departure')"
                 icon="calendar-close-line"
                 variant="danger"
-                :submit-label="t('Close departure')"
+                :submit-label="t('Close Departure')"
                 :processing="closeForm.processing"
                 :disabled="departure.date_reached"
                 @submit="closeDeparture"
@@ -280,24 +288,26 @@ function reopenDeparture(): void {
                         </span>
                     </BAlert>
 
-                    <BFormCheckbox
-                        v-model="closeForm.cancel_bookings"
-                        class="fs-sm"
-                        :disabled="!departure.can_cancel_bookings"
-                    >
-                        {{
-                            t(
-                                'Affected bookings will be cancelled and refunded upon closing of this departure.',
-                            )
-                        }}
-                    </BFormCheckbox>
-                    <p class="text-muted fs-xs mt-2 mb-0">
-                        {{
-                            t(
-                                'If you leave this disabled, you can refund individual bookings later in the booking list below.',
-                            )
-                        }}
-                    </p>
+                    <template v-if="canCancelBookings">
+                        <BFormCheckbox
+                            v-model="closeForm.cancel_bookings"
+                            class="fs-sm"
+                            :disabled="!departure.can_cancel_bookings"
+                        >
+                            {{
+                                t(
+                                    'Affected bookings will be cancelled and refunded upon closing of this departure.',
+                                )
+                            }}
+                        </BFormCheckbox>
+                        <p class="text-muted fs-xs mt-2 mb-0">
+                            {{
+                                t(
+                                    'If you leave this disabled, you can refund individual bookings later in the booking list below.',
+                                )
+                            }}
+                        </p>
+                    </template>
                 </template>
                 <p
                     v-else-if="!departure.date_reached"
@@ -312,7 +322,7 @@ function reopenDeparture(): void {
                     <InputError :message="closeForm.errors.cancel_bookings" />
 
                     <label for="closure-reason" class="form-label fs-sm mt-3">
-                        {{ t('Closure reason') }} *
+                        {{ t('Closure Reason') }} *
                     </label>
                     <BFormTextarea
                         id="closure-reason"
@@ -320,7 +330,7 @@ function reopenDeparture(): void {
                         rows="2"
                         maxlength="1000"
                         required
-                        :placeholder="t('Why is this departure being closed?')"
+                        :placeholder="t('Why Is This Departure Being Closed?')"
                         :state="closeForm.errors.closure_reason ? false : null"
                     />
                     <InputError :message="closeForm.errors.closure_reason" />

@@ -32,14 +32,14 @@ const code = ref('');
 
 const modalTitle = computed(() => {
     if (props.twoFactorEnabled) {
-        return t('Two-factor authentication enabled');
+        return t('Two-Factor Authentication Enabled');
     }
 
     if (showVerificationStep.value) {
-        return t('Verify authentication code');
+        return t('Verify Authentication Code');
     }
 
-    return t('Enable two-factor authentication');
+    return t('Enable Two-Factor Authentication');
 });
 
 watch(
@@ -117,7 +117,7 @@ const handleNext = () => {
 
             <div class="d-flex align-items-center gap-2 mb-2">
                 <hr class="flex-grow-1" />
-                <span class="text-muted fs-sm">{{ t('Manual key') }}</span>
+                <span class="text-muted fs-sm">{{ t('Manual Key') }}</span>
                 <hr class="flex-grow-1" />
             </div>
 
@@ -142,7 +142,7 @@ const handleNext = () => {
             #default="{ errors: formErrors, processing }"
         >
             <input type="hidden" name="code" :value="code" />
-            <label class="form-label">{{ t('6-digit code') }}</label>
+            <label class="form-label">{{ t('6-Digit Code') }}</label>
             <BFormInput
                 v-model="code"
                 maxlength="6"

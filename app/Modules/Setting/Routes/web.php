@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Setting\Http\Controllers\BoatBookingLockSettingController;
 use App\Modules\Setting\Http\Controllers\BoatCancellationSettingController;
 use App\Modules\Setting\Http\Controllers\BoatDepositSettingController;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
         Route::get('cancellation-settings', [BoatCancellationSettingController::class, 'edit'])
             ->name('cancellation-settings.edit');
+
+        Route::get('booking-lock-settings', [BoatBookingLockSettingController::class, 'edit'])
+            ->name('booking-lock-settings.edit');
     });
 
     Route::middleware('permission:Settings Edit')->group(function (): void {
@@ -19,5 +23,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
         Route::put('cancellation-settings', [BoatCancellationSettingController::class, 'update'])
             ->name('cancellation-settings.update');
+
+        Route::put('booking-lock-settings', [BoatBookingLockSettingController::class, 'update'])
+            ->name('booking-lock-settings.update');
     });
+
 });

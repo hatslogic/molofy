@@ -49,7 +49,7 @@ const handleDelete = (id: number, onError: () => void) => {
             <div v-else class="text-center py-4 text-muted">
                 <Icon icon="key-2-line" class="fs-1 d-block mb-2 mx-auto" />
                 <p class="fw-semibold text-body mb-1">
-                    {{ t('No passkeys yet') }}
+                    {{ t('No Passkeys Yet') }}
                 </p>
                 <p class="fs-sm mb-0">
                     {{ t('Add a passkey to sign in without a password') }}

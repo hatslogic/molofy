@@ -12,9 +12,9 @@ const { t } = useTranslations();
 
 <template>
     <div>
-        <Head :title="t('Create user')" />
+        <Head :title="t('Create User')" />
         <PageBreadcrumb
-            :title="t('Create user')"
+            :title="t('Create User')"
             :subtitle="
                 t('Add a new user and send them a password reset email.')
             "
@@ -29,7 +29,7 @@ const { t } = useTranslations();
         >
             <BCard no-body>
                 <BCardHeader class="border-light">
-                    <h4 class="card-title mb-0">{{ t('Create user') }}</h4>
+                    <h4 class="card-title mb-0">{{ t('Create User') }}</h4>
                 </BCardHeader>
 
                 <BCardBody class="p-4">
@@ -42,14 +42,14 @@ const { t } = useTranslations();
                             :disabled="processing"
                         >
                             <Icon icon="user-add-line" class="me-1" />
-                            {{ t('Create user') }}
+                            {{ t('Create User') }}
                         </BButton>
                         <Link
                             :href="UserController.index.url()"
                             class="btn btn-light"
                         >
                             <Icon icon="arrow-left-line" class="me-1" />
-                            {{ t('Back to users') }}
+                            {{ t('Back To Users') }}
                         </Link>
                     </div>
                 </BCardBody>

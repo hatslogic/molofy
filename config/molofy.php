@@ -10,10 +10,15 @@ return [
     /**
      * Provider scan path.
      */
-    'provider_scan_path' => env('MOLOFY_PROVIDER_SCAN_PATH', 'scan'),
+    'provider_scan_path' => env('MOLOFY_PROVIDER_SCAN_PATH', 'scan/providers'),
 
     /**
      * Number of digits in the generated scan PIN.
      */
     'provider_pin_length' => 6,
+
+    /**
+     * Queue the provider scan-access credential email.
+     */
+    'queue_provider_scan_access' => false,
 ];

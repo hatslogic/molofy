@@ -1,5 +1,6 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
+import type { WebsiteFooterExperience } from '@/types/website';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -18,7 +19,9 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            operator?: { scan_key: string } | null;
             sidebarOpen: boolean;
+            footerExperiences?: WebsiteFooterExperience[];
             [key: string]: unknown;
         };
     }

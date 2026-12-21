@@ -223,6 +223,18 @@ export type BookingStatusBadgeProps = {
     readonly status: string;
 };
 
+export type BookingStatKey =
+    | 'total'
+    | 'confirmed'
+    | 'cancelled'
+    | 'checked_in'
+    | 'unresolved';
+
 export type BookingStatsProps = {
     readonly stats?: BookingStats;
+    readonly activeKey: BookingStatKey | null;
+};
+
+export type BookingStatsEmits = {
+    select: [key: BookingStatKey];
 };

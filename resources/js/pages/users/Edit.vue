@@ -15,9 +15,9 @@ const { t } = useTranslations();
 
 <template>
     <div>
-        <Head :title="t('Edit user')" />
+        <Head :title="t('Edit User')" />
         <PageBreadcrumb
-            :title="t('Edit user')"
+            :title="t('Edit User')"
             :subtitle="t('Update the details and status of this user.')"
             :parent="t('Users')"
             :parent-url="UserController.index.url()"
@@ -30,7 +30,7 @@ const { t } = useTranslations();
         >
             <BCard no-body>
                 <BCardHeader class="border-light">
-                    <h4 class="card-title mb-0">{{ t('Edit user') }}</h4>
+                    <h4 class="card-title mb-0">{{ t('Edit User') }}</h4>
                 </BCardHeader>
 
                 <BCardBody class="p-4">
@@ -43,14 +43,14 @@ const { t } = useTranslations();
                             :disabled="processing"
                         >
                             <Icon icon="save-line" class="me-1" />
-                            {{ t('Save changes') }}
+                            {{ t('Save Changes') }}
                         </BButton>
                         <Link
                             :href="UserController.index.url()"
                             class="btn btn-light"
                         >
                             <Icon icon="arrow-left-line" class="me-1" />
-                            {{ t('Back to users') }}
+                            {{ t('Back To Users') }}
                         </Link>
                     </div>
                 </BCardBody>

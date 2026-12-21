@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import AvailabilityCalendar from './AvailabilityCalendar.vue';
-import { create as bookingCreate } from '@/routes/booking';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import type { WebsiteAvailabilityMap, WebsiteExperienceDetail } from '@/types';
 import { getAvailability } from '@/website/utils/availability';
-import { bookingDraftUrlQuery } from '@/website/utils/bookingDraftQuery';
 import { depositLabel } from '@/website/utils/bookingPrice';
 
 const props = withDefaults(
@@ -18,20 +18,19 @@ const props = withDefaults(
     },
 );
 
+const { t, locale } = useTranslations();
+
 const selectedDate = defineModel<string | null>('date', { default: null });
 const rootEl = ref<HTMLElement | null>(null);
+const bookingError = ref('');
+const booking = ref(false);
 
-defineExpose({ rootEl });
-
-const bookHref = computed(() =>
-    bookingCreate(
-        bookingDraftUrlQuery(props.boat.slug, {
-            date: selectedDate.value,
-            adults: 1,
-            children: 0,
-        }),
-    ),
-);
+const startData = computed(() => ({
+    boat: props.boat.slug,
+    date: selectedDate.value ?? '',
+    adults: 1,
+    children: 0,
+}));
 
 const selectedSummary = computed(() => {
     if (!selectedDate.value) {
@@ -50,7 +49,7 @@ const selectedSummary = computed(() => {
 
     const dateLabel = new Date(
         `${selectedDate.value}T12:00:00`,
-    ).toLocaleDateString('en-GB', {
+    ).toLocaleDateString(locale.value, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -58,36 +57,92 @@ const selectedSummary = computed(() => {
 
     return {
         dateLabel,
-        freeLabel: `${availability.free} ${availability.free === 1 ? 'spot' : 'spots'}`,
+        freeLabel:
+            availability.free === 1
+                ? t('{count} Spot', { count: availability.free })
+                : t('{count} Spots', { count: availability.free }),
     };
 });
+
+watch(selectedDate, () => {
+    bookingError.value = '';
+});
+
+/**
+ * Scroll the booking card into view (e.g. after a mobile-bar validation error).
+ */
+function focusCard(): void {
+    rootEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/**
+ * Start the booking wizard when the selected date has free seats.
+ */
+function book(): void {
+    if (booking.value) {
+        return;
+    }
+
+    bookingError.value = '';
+
+    if (!selectedSummary.value) {
+        bookingError.value = selectedDate.value
+            ? t('This departure is fully booked. Please choose another date.')
+            : t('Choose a green date to prefill your booking.');
+        focusCard();
+
+        return;
+    }
+
+    booking.value = true;
+
+    router.post(BookingController.start.url(), startData.value, {
+        onFinish: () => {
+            booking.value = false;
+        },
+        onError: (errors) => {
+            bookingError.value =
+                errors.date ||
+                errors.adults ||
+                errors.boat ||
+                t(
+                    'This departure is fully booked. Please choose another date.',
+                );
+            focusCard();
+        },
+    });
+}
+
+defineExpose({ rootEl, book });
 </script>
 
 <template>
     <div ref="rootEl" class="book-card card" id="bookCard">
         <p class="book-card__price">
             <strong>{{ boat.priceAdult }}</strong>
-            <span>per person</span>
+            <span>{{ t('Per Person') }}</span>
         </p>
 
         <dl class="book-card__facts">
             <div>
-                <dt>Time</dt>
+                <dt>{{ t('Time') }}</dt>
                 <dd>
                     {{ boat.time }}
                     <small>{{ boat.duration }}</small>
                 </dd>
             </div>
             <div>
-                <dt>Departure harbour</dt>
+                <dt>{{ t('Departure Harbour') }}</dt>
                 <dd>{{ boat.location }}</dd>
             </div>
             <div>
-                <dt>Max. guests</dt>
-                <dd>{{ boat.capacity }} people</dd>
+                <dt>{{ t('Max. Guests') }}</dt>
+                <dd>
+                    {{ t('{count} People', { count: boat.capacity }) }}
+                </dd>
             </div>
             <div>
-                <dt>Languages</dt>
+                <dt>{{ t('Languages') }}</dt>
                 <dd>{{ boat.languages.join(' · ') }}</dd>
             </div>
         </dl>
@@ -100,7 +155,7 @@ const selectedSummary = computed(() => {
         </ul>
 
         <div class="book-card__cal">
-            <p class="book-card__label">Check availability</p>
+            <p class="book-card__label">{{ t('Check Availability') }}</p>
             <AvailabilityCalendar
                 v-model="selectedDate"
                 :capacity="boat.capacity"
@@ -115,34 +170,54 @@ const selectedSummary = computed(() => {
                         · {{ selectedSummary.freeLabel }}
                     </span>
                 </template>
-                <span v-else class="muted"
-                    >Choose a green date to prefill your booking.</span
-                >
+                <span v-else class="muted">{{
+                    t('Choose a green date to prefill your booking.')
+                }}</span>
+            </p>
+            <p v-if="bookingError" class="book-card__error" role="alert">
+                {{ bookingError }}
             </p>
         </div>
 
-        <Link :href="bookHref" class="btn-gold btn-block btn-lg" id="bookBtn">
-            Book this boat
+        <button
+            type="button"
+            class="btn-gold btn-block btn-lg"
+            id="bookBtn"
+            :disabled="booking"
+            @click="book"
+        >
+            {{ t('Book This Boat') }}
             <i class="icon-arrow-right" aria-hidden="true"></i>
-        </Link>
+        </button>
 
         <ul class="trust-list">
             <li>
                 <i class="icon-badge-check" aria-hidden="true"></i>
-                Handpicked experience
+                {{ t('Handpicked Experience') }}
             </li>
             <li>
                 <i class="icon-wallet" aria-hidden="true"></i>
-                {{ depositLabel(boat.deposit) }} deposit · remainder on board
+                {{
+                    t('{deposit} deposit · remainder on board', {
+                        deposit: depositLabel(boat.deposit),
+                    })
+                }}
             </li>
             <li>
                 <i class="icon-globe" aria-hidden="true"></i>
-                Crew speaks {{ boat.languages.join(', ') }}
+                {{
+                    t('Crew speaks {languages}', {
+                        languages: boat.languages.join(', '),
+                    })
+                }}
             </li>
             <li>
                 <i class="icon-cloud-sun" aria-hidden="true"></i>
-                If the provider cancels because of bad weather, MOLOFY helps
-                with a refund or rebooking.
+                {{
+                    t(
+                        'If the provider cancels because of bad weather, MOLOFY helps with a refund or rebooking.',
+                    )
+                }}
             </li>
         </ul>
     </div>
@@ -267,6 +342,12 @@ const selectedSummary = computed(() => {
     [class^='icon-'] {
         color: $gold-600;
     }
+}
+
+.book-card__error {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #b42318;
 }
 
 .btn-block {

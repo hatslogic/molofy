@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { useTranslations } from '@/composables/useTranslations';
 import BoatGrid from './BoatGrid.vue';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteExperienceCard } from '@/types';
@@ -7,6 +8,8 @@ import type { WebsiteExperienceCard } from '@/types';
 defineProps<{
     boats: WebsiteExperienceCard[];
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
@@ -18,13 +21,15 @@ defineProps<{
         <div class="container">
             <div class="section-head section-head--split">
                 <div>
-                    <span class="eyebrow">More experiences</span>
-                    <h2 class="section-title" id="relatedTitle">
-                        You might <em>also like</em>
-                    </h2>
+                    <span class="eyebrow">{{ t('More Experiences') }}</span>
+                    <h2
+                        class="section-title"
+                        id="relatedTitle"
+                        v-html="t('You might <em>also like</em>')"
+                    ></h2>
                 </div>
                 <Link :href="boatsIndex()" class="btn-outline btn-sm">
-                    View all boats
+                    {{ t('View All Boats') }}
                     <i class="icon-arrow-right" aria-hidden="true"></i>
                 </Link>
             </div>

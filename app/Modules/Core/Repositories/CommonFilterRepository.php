@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Modules\Core\Repositories;
 
 use Carbon\Carbon;
 

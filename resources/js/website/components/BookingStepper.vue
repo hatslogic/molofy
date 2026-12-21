@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
 import {
     create as bookingCreate,
@@ -14,15 +15,13 @@ const props = defineProps<{
     boatSlug?: string | null;
 }>();
 
+const { t } = useTranslations();
+
 const gaps = bookingSteps.length - 1;
 
 const progress = computed(() => Math.min(props.current / gaps, 1));
 
 const items = computed(() => {
-    const boatQuery = props.boatSlug
-        ? { query: { boat: props.boatSlug } }
-        : undefined;
-
     return bookingSteps.map((step, index) => {
         let href: string | null = null;
 
@@ -32,16 +31,17 @@ const items = computed(() => {
                     ? boatShow.url(props.boatSlug)
                     : boatsIndex.url();
             } else if (index === 1) {
-                href = bookingCreate.url(boatQuery);
+                href = bookingCreate.url();
             } else if (index === 2) {
-                href = visitorInformation.url(boatQuery);
+                href = visitorInformation.url();
             } else {
-                href = bookingSummary.url(boatQuery);
+                href = bookingSummary.url();
             }
         }
 
         return {
             ...step,
+            label: t(step.label),
             index,
             href,
             isDone: index < props.current,
@@ -55,7 +55,7 @@ const items = computed(() => {
 <template>
     <ol
         class="stepper"
-        aria-label="Booking progress"
+        :aria-label="t('Booking Progress')"
         :style="{ '--progress': progress }"
     >
         <li

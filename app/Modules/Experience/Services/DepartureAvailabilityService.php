@@ -87,7 +87,7 @@ class DepartureAvailabilityService
      * @param  Boat  $boat  The selected boat.
      * @param  int|null  $experienceId  Optional experience filter.
      * @param  string  $month  Month in Y-m format.
-     * @return list<DepartureRow>
+     * @return list<DepartureDetail>
      */
     public function monthDepartures(Boat $boat, ?int $experienceId, string $month): array
     {
@@ -97,7 +97,11 @@ class DepartureAvailabilityService
             ->departingBetween($from, $from->copy()->addMonth())
             ->get();
 
-        return $this->rows($departures, $boat);
+        return array_map(
+            fn (BoatDeparture $departure, array $row): array => $this->withManagementFlags($departure, $row),
+            $departures->all(),
+            $this->rows($departures, $boat),
+        );
     }
 
     /**
@@ -133,6 +137,19 @@ class DepartureAvailabilityService
         $departure->loadMissing(['experience.experienceType', 'boat.provider:id,company_name']);
 
         $row = $this->rows($departure->newCollection([$departure]), $departure->boat)[0];
+
+        return $this->withManagementFlags($departure, $row);
+    }
+
+    /**
+     * Attach capacity and action flags used by the departure management UI.
+     *
+     * @param  BoatDeparture  $departure  The departure behind the row.
+     * @param  DepartureRow  $row  Seat counts and schedule already built for this departure.
+     * @return DepartureDetail
+     */
+    private function withManagementFlags(BoatDeparture $departure, array $row): array
+    {
         $dateReached = $departure->dateReached();
 
         return [
@@ -253,9 +270,10 @@ class DepartureAvailabilityService
      * Remaining bookable seats for each departure id (seat limit minus booked and held).
      *
      * @param  list<int>  $departureIds
+     * @param  int|null  $exceptBookingId  Ignore this booking's active hold (wizard re-check).
      * @return array<int, int>
      */
-    public function remainingSeats(array $departureIds): array
+    public function remainingSeats(array $departureIds, ?int $exceptBookingId = null): array
     {
         if ($departureIds === []) {
             return [];
@@ -266,7 +284,7 @@ class DepartureAvailabilityService
             ->get(['id', 'seat_limit']);
 
         $booked = $this->bookedSeats($departureIds);
-        $held = $this->heldSeats($departureIds);
+        $held = $this->heldSeats($departureIds, $exceptBookingId);
 
         $remaining = [];
 
@@ -304,6 +322,8 @@ class DepartureAvailabilityService
      */
     private function rows(EloquentCollection $departures, Boat $boat): array
     {
+        $boat->loadMissing('provider:id,company_name');
+
         $ids = array_values($departures->map(fn (BoatDeparture $departure): int => $departure->id)->all());
         $booked = $this->bookedSeats($ids);
         $held = $this->heldSeats($ids);
@@ -383,14 +403,19 @@ class DepartureAvailabilityService
      * Sum the seats reserved by unexpired active holds per departure.
      *
      * @param  list<int>  $departureIds
+     * @param  int|null  $exceptBookingId  Booking whose active hold should not count.
      * @return array<int, int|string> Held seats keyed by departure id.
      */
-    private function heldSeats(array $departureIds): array
+    private function heldSeats(array $departureIds, ?int $exceptBookingId = null): array
     {
         return BoatBookingHold::query()
             ->whereIn('departure_id', $departureIds)
             ->where('status', 'active')
             ->where('expires_at', '>', now())
+            ->when(
+                $exceptBookingId !== null,
+                fn ($query) => $query->where('booking_id', '!=', $exceptBookingId),
+            )
             ->groupBy('departure_id')
             ->selectRaw('departure_id, SUM(seat_count) as seats')
             ->pluck('seats', 'departure_id')

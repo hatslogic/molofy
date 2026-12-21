@@ -26,7 +26,7 @@ const { t } = useTranslations();
 </script>
 
 <template>
-    <Head :title="t('Log in')" />
+    <Head :title="t('Log In')" />
 
     <div class="auth-box overflow-hidden d-flex align-items-center">
         <BContainer>
@@ -56,7 +56,7 @@ const { t } = useTranslations();
                         >
                             <div class="mb-3">
                                 <label for="email" class="form-label">
-                                    {{ t('Email address') }}
+                                    {{ t('Email Address') }}
                                     <span class="text-danger">*</span>
                                 </label>
                                 <BFormInput
@@ -99,7 +99,7 @@ const { t } = useTranslations();
                                     name="remember"
                                     :tabindex="3"
                                 >
-                                    {{ t('Keep me signed in') }}
+                                    {{ t('Keep Me Signed In') }}
                                 </BFormCheckbox>
 
                                 <Link

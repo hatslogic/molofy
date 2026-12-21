@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { storeToRefs } from 'pinia';
+import { computed, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
-import { visitorInformation } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import AvailabilityCalendar from '@/website/components/AvailabilityCalendar.vue';
 import BoatGrid from '@/website/components/BoatGrid.vue';
@@ -15,10 +17,16 @@ import {
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
 import {
-    bookingDraftUrlQuery,
-    draftFromProps,
-} from '@/website/utils/bookingDraftQuery';
-import { getAvailability } from '@/website/utils/availability';
+    consumeHistoryRestore,
+    useBookingDraft,
+} from '@/website/stores/bookingDraft';
+import {
+    firstAvailableDate,
+    getAvailability,
+    toISODate,
+} from '@/website/utils/availability';
+
+const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
@@ -32,17 +40,33 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
 
 const boat = computed(() => props.experience ?? undefined);
 
-const initialDraft = draftFromProps(props);
+const bookingDraft = useBookingDraft();
+const { date: selectedDate, adults, children } = storeToRefs(bookingDraft);
 
-const selectedDate = ref<string | null>(initialDraft.date);
-const adults = ref(initialDraft.adults);
-const children = ref(initialDraft.children);
+const currentBoatSlug = computed(
+    () => props.boat ?? props.experience?.slug ?? null,
+);
 
 const draft = computed<BookingDraft>(() => ({
     date: selectedDate.value,
     adults: adults.value,
     children: children.value,
 }));
+
+bookingDraft.syncSelection({
+    boatSlug: currentBoatSlug.value,
+    date: props.date,
+    adults: props.adults,
+    children: props.children,
+    preserveStored: consumeHistoryRestore(),
+});
+
+const form = useForm({
+    boat: props.boat ?? '',
+    date: selectedDate.value ?? '',
+    adults: adults.value,
+    children: children.value,
+});
 
 const price = computed(() => {
     if (!boat.value) {
@@ -58,7 +82,16 @@ const price = computed(() => {
     );
 });
 
-const labels = computed(() => categoryLabels(boat.value));
+const labels = computed(() => {
+    const base = categoryLabels(boat.value);
+
+    return {
+        adultLabel:
+            base.adultLabel === 'Adults' ? t('Adults') : base.adultLabel,
+        childLabel:
+            base.childLabel === 'Children' ? t('Children') : base.childLabel,
+    };
+});
 
 const maxGuests = computed(() => {
     if (!boat.value) {
@@ -81,26 +114,100 @@ const maxGuests = computed(() => {
 
 const totalGuests = computed(() => adults.value + children.value);
 
+/**
+ * Drop a restored date that is no longer bookable and clamp guests to the
+ * spots free on the selected date.
+ */
+const validateRestoredDraft = (): void => {
+    if (!boat.value) {
+        return;
+    }
+
+    if (
+        selectedDate.value &&
+        getAvailability(
+            selectedDate.value,
+            props.availability,
+            boat.value.capacity,
+        ).free === 0
+    ) {
+        bookingDraft.clearDate();
+    }
+
+    const limit = maxGuests.value;
+
+    if (limit > 0 && totalGuests.value > limit) {
+        if (adults.value > limit) {
+            adults.value = limit;
+        }
+
+        if (adults.value + children.value > limit) {
+            children.value = Math.max(0, limit - adults.value);
+        }
+    }
+};
+
+/**
+ * Prefill the first bookable date when none is selected yet.
+ */
+const ensureDefaultDate = (): void => {
+    if (!boat.value || selectedDate.value) {
+        return;
+    }
+
+    selectedDate.value = toISODate(
+        firstAvailableDate(props.availability ?? {}, boat.value.capacity),
+    );
+};
+
+validateRestoredDraft();
+ensureDefaultDate();
+
+watch(currentBoatSlug, () => {
+    bookingDraft.syncSelection({
+        boatSlug: currentBoatSlug.value,
+        date: props.date,
+        adults: props.adults,
+        children: props.children,
+    });
+    validateRestoredDraft();
+    ensureDefaultDate();
+});
+
+const canContinue = computed(
+    () =>
+        Boolean(boat.value?.slug) &&
+        Boolean(selectedDate.value) &&
+        totalGuests.value >= 1 &&
+        totalGuests.value <= maxGuests.value &&
+        maxGuests.value > 0,
+);
+
 const guestNote = computed(() => {
     if (!boat.value) {
         return '';
     }
 
     if (!selectedDate.value) {
-        return `Max. ${boat.value.capacity} guests in total`;
+        return t('Max. {capacity} guests in total', {
+            capacity: boat.value.capacity,
+        });
     }
 
     const free = maxGuests.value;
-    const spots = free === 1 ? 'spot' : 'spots';
 
-    return `Max. ${boat.value.capacity} guests in total · ${free} ${spots} free on selected date`;
+    if (free === 1) {
+        return t(
+            'Max. {capacity} guests in total · {free} spot free on selected date',
+            { capacity: boat.value.capacity, free },
+        );
+    }
+
+    return t(
+        'Max. {capacity} guests in total · {free} spots free on selected date',
+        { capacity: boat.value.capacity, free },
+    );
 });
-
-const boatQuery = computed(() =>
-    bookingDraftUrlQuery(boat.value?.slug, draft.value),
-);
-
-const continueHref = computed(() => visitorInformation.url(boatQuery.value));
 
 const backHref = computed(() =>
     boat.value ? boatShow.url(boat.value.slug) : boatsIndex.url(),
@@ -122,16 +229,36 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
         children.value = next;
     }
 }
+
+const continueBooking = (): void => {
+    if (!canContinue.value || !boat.value) {
+        return;
+    }
+
+    bookingDraft.setSelection({
+        boatSlug: boat.value.slug,
+        date: selectedDate.value,
+        adults: adults.value,
+        children: children.value,
+    });
+
+    form.boat = boat.value.slug;
+    form.date = selectedDate.value ?? '';
+    form.adults = adults.value;
+    form.children = children.value;
+
+    form.post(BookingController.storeDraft.url());
+};
 </script>
 
 <template>
     <div class="flow-page">
-        <Head title="Book an experience" />
+        <Head :title="t('Book an Experience')" />
 
         <BookingFlowHero
-            title="Book an experience"
+            :title="t('Book an Experience')"
             :back-href="backHref"
-            :back-label="boat ? 'Back to boat details' : 'Back to boats'"
+            :back-label="boat ? t('Back to Boat Details') : t('Back to Boats')"
             :current-step="boat ? 1 : 0"
             :boat-slug="boat?.slug"
         />
@@ -139,12 +266,19 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
         <div class="container">
             <template v-if="!boat">
                 <div class="section-head chooser-head">
-                    <span class="eyebrow">Choose a boat</span>
-                    <h2 class="section-title">
-                        Which boat would you like to <em>book?</em>
-                    </h2>
+                    <span class="eyebrow">{{ t('Choose a Boat') }}</span>
+                    <h2
+                        class="section-title"
+                        v-html="
+                            t('Which boat would you like to <em>book?</em>')
+                        "
+                    ></h2>
                     <p class="section-text">
-                        Pick one of our experiences to start your booking.
+                        {{
+                            t(
+                                'Pick one of our experiences to start your booking.',
+                            )
+                        }}
                     </p>
                 </div>
                 <BoatGrid :boats="experiences" book />
@@ -156,9 +290,9 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                         class="flow-card step-card"
                         aria-labelledby="stepDateTitle"
                     >
-                        <span class="step-label">Step 1</span>
+                        <span class="step-label">{{ t('Step 1') }}</span>
                         <h2 class="step-title" id="stepDateTitle">
-                            Choose a date
+                            {{ t('Choose a Date') }}
                         </h2>
                         <AvailabilityCalendar
                             v-model="selectedDate"
@@ -167,7 +301,9 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                             :compact="false"
                         />
                         <div class="time-block">
-                            <h3 class="block-title">Time &amp; duration</h3>
+                            <h3 class="block-title">
+                                {{ t('Time & Duration') }}
+                            </h3>
                             <p class="time-info">
                                 <i class="icon-clock" aria-hidden="true"></i>
                                 <strong>{{ boat.time }}</strong>
@@ -180,9 +316,9 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                         class="flow-card step-card"
                         aria-labelledby="stepGuestsTitle"
                     >
-                        <span class="step-label">Step 2</span>
+                        <span class="step-label">{{ t('Step 2') }}</span>
                         <h2 class="step-title" id="stepGuestsTitle">
-                            How many guests?
+                            {{ t('How Many Guests?') }}
                         </h2>
 
                         <div class="guest-row">
@@ -190,7 +326,11 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    :aria-label="`Decrease ${labels.adultLabel}`"
+                                    :aria-label="
+                                        t('Decrease {label}', {
+                                            label: labels.adultLabel,
+                                        })
+                                    "
                                     :disabled="adults <= 1"
                                     @click="adjustGuests('adults', -1)"
                                 >
@@ -204,14 +344,20 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                         adults
                                     }}</output>
                                     <span>{{ labels.adultLabel }}</span>
-                                    <small v-if="boat.adultAgeRange"
-                                        >(ages {{ boat.adultAgeRange }})</small
-                                    >
+                                    <small v-if="boat.adultAgeRange">{{
+                                        t('(ages {range})', {
+                                            range: boat.adultAgeRange,
+                                        })
+                                    }}</small>
                                 </div>
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    :aria-label="`Increase ${labels.adultLabel}`"
+                                    :aria-label="
+                                        t('Increase {label}', {
+                                            label: labels.adultLabel,
+                                        })
+                                    "
                                     :disabled="totalGuests >= maxGuests"
                                     @click="adjustGuests('adults', 1)"
                                 >
@@ -221,7 +367,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                             <p class="guest-price">
                                 {{
                                     price
-                                        ? `${formatMoney(price.adultPrice)} per ${labels.adultLabel.toLowerCase()}`
+                                        ? `${formatMoney(price.adultPrice)} ${t('per {category}', { category: labels.adultLabel.toLowerCase() })}`
                                         : ''
                                 }}
                             </p>
@@ -232,7 +378,11 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    :aria-label="`Decrease ${labels.childLabel}`"
+                                    :aria-label="
+                                        t('Decrease {label}', {
+                                            label: labels.childLabel,
+                                        })
+                                    "
                                     :disabled="children <= 0"
                                     @click="adjustGuests('children', -1)"
                                 >
@@ -246,14 +396,20 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                                         children
                                     }}</output>
                                     <span>{{ labels.childLabel }}</span>
-                                    <small v-if="boat.childAgeRange"
-                                        >(ages {{ boat.childAgeRange }})</small
-                                    >
+                                    <small v-if="boat.childAgeRange">{{
+                                        t('(ages {range})', {
+                                            range: boat.childAgeRange,
+                                        })
+                                    }}</small>
                                 </div>
                                 <button
                                     type="button"
                                     class="counter__btn"
-                                    :aria-label="`Increase ${labels.childLabel}`"
+                                    :aria-label="
+                                        t('Increase {label}', {
+                                            label: labels.childLabel,
+                                        })
+                                    "
                                     :disabled="totalGuests >= maxGuests"
                                     @click="adjustGuests('children', 1)"
                                 >
@@ -263,7 +419,7 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                             <p class="guest-price">
                                 {{
                                     price
-                                        ? `${formatMoney(price.childPrice)} per ${labels.childLabel.toLowerCase()}`
+                                        ? `${formatMoney(price.childPrice)} ${t('per {category}', { category: labels.childLabel.toLowerCase() })}`
                                         : ''
                                 }}
                             </p>
@@ -278,20 +434,39 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
                     <div class="flow-actions">
                         <Link :href="backHref" class="btn-ghost">
                             <i class="icon-arrow-left" aria-hidden="true"></i>
-                            Boat details
+                            {{ t('Boat Details') }}
                         </Link>
                     </div>
                 </div>
 
-                <aside class="flow-aside" aria-label="Booking overview">
+                <aside class="flow-aside" :aria-label="t('Booking Overview')">
                     <BookingSummaryCard :boat="boat" :draft="draft">
-                        <Link
-                            :href="continueHref"
-                            class="btn-gold btn-block btn-lg"
+                        <p
+                            v-if="
+                                form.errors.date ||
+                                form.errors.boat ||
+                                form.errors.adults ||
+                                form.errors.children
+                            "
+                            class="field-error"
+                            role="alert"
                         >
-                            Continue
+                            {{
+                                form.errors.date ||
+                                form.errors.boat ||
+                                form.errors.adults ||
+                                form.errors.children
+                            }}
+                        </p>
+                        <button
+                            type="button"
+                            class="btn-gold btn-block btn-lg"
+                            :disabled="!canContinue || form.processing"
+                            @click="continueBooking"
+                        >
+                            {{ t('Continue') }}
                             <i class="icon-arrow-right" aria-hidden="true"></i>
-                        </Link>
+                        </button>
                     </BookingSummaryCard>
                 </aside>
             </div>
@@ -301,6 +476,12 @@ function adjustGuests(key: 'adults' | 'children', dir: number): void {
 
 <style lang="scss">
 @use '../../../website/scss/variables' as *;
+
+.field-error {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: #b42318;
+}
 
 .block-title {
     margin: 30px 0 14px;

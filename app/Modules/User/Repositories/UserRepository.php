@@ -3,7 +3,7 @@
 namespace App\Modules\User\Repositories;
 
 use App\Modules\Auth\Models\User;
-use App\Repositories\CommonFilterRepository;
+use App\Modules\Core\Repositories\CommonFilterRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**

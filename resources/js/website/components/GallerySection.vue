@@ -1,15 +1,34 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+import type { WebsiteGalleryItem } from '@/types/website';
 import GalleryLightbox from './GalleryLightbox.vue';
 import SectionHead from './SectionHead.vue';
-import { galleryItems } from '@/website/data/home';
 
+const props = withDefaults(
+    defineProps<{
+        items?: WebsiteGalleryItem[];
+    }>(),
+    {
+        items: () => [],
+    },
+);
+
+const { t } = useTranslations();
 const activeIndex = ref<number | null>(null);
 
+const galleryItems = computed(() => props.items);
+
+/**
+ * Open the lightbox at the given gallery index.
+ */
 function openAt(index: number): void {
     activeIndex.value = index;
 }
 
+/**
+ * Close the gallery lightbox.
+ */
 function closeLightbox(): void {
     activeIndex.value = null;
 }
@@ -24,10 +43,14 @@ function closeLightbox(): void {
         <div class="container">
             <SectionHead
                 center
-                eyebrow="Gallery"
+                :eyebrow="t('Gallery')"
                 title-id="galleryTitle"
-                title-html="Moments from <em>the archipelago</em>"
-                text="Granite coves, turquoise shallows and long golden evenings – a taste of what awaits on board."
+                :title-html="t('Moments from <em>the archipelago</em>')"
+                :text="
+                    t(
+                        'Granite coves, turquoise shallows and long golden evenings – a taste of what awaits on board.',
+                    )
+                "
             />
 
             <div class="gallery-grid">
@@ -40,11 +63,13 @@ function closeLightbox(): void {
                         'g-wide': item.wide,
                         'g-tall': item.tall,
                     }"
-                    :aria-label="`Expand ${item.caption}`"
+                    :aria-label="
+                        t('Expand {caption}', { caption: t(item.caption) })
+                    "
                     @click="openAt(index)"
                 >
-                    <img :src="item.src" :alt="item.alt" loading="lazy" />
-                    <span class="gallery-caption">{{ item.caption }}</span>
+                    <img :src="item.src" :alt="t(item.alt)" loading="lazy" />
+                    <span class="gallery-caption">{{ t(item.caption) }}</span>
                 </button>
             </div>
         </div>

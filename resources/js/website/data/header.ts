@@ -16,8 +16,8 @@ export type WebsiteLanguage = {
 
 export const websiteMenu: WebsiteMenuItem[] = [
     { label: 'Home', href: home.url(), exact: true },
-    { label: 'Our boats', href: boats.url(), exact: false },
-    { label: 'About us', href: `${home.url()}#about`, exact: true },
+    { label: 'Our Boats', href: boats.url(), exact: false },
+    { label: 'About Us', href: `${home.url()}#about`, exact: true },
     { label: 'Gallery', href: `${home.url()}#gallery`, exact: true },
     { label: 'Contact', href: `${home.url()}#contact`, exact: true },
 ];

@@ -1,25 +1,17 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { create as bookingCreate } from '@/routes/booking';
-import { bookingDraftUrlQuery } from '@/website/utils/bookingDraftQuery';
+import { onBeforeUnmount, ref, watch } from 'vue';
+import { useTranslations } from '@/composables/useTranslations';
+
+const { t } = useTranslations();
 
 const props = defineProps<{
     price: string;
-    boatSlug: string;
-    date?: string | null;
     target: HTMLElement | null;
 }>();
 
-const bookHref = computed(() =>
-    bookingCreate(
-        bookingDraftUrlQuery(props.boatSlug, {
-            date: props.date ?? null,
-            adults: 1,
-            children: 0,
-        }),
-    ),
-);
+const emit = defineEmits<{
+    book: [];
+}>();
 
 const isVisible = ref(false);
 let observer: IntersectionObserver | null = null;
@@ -56,9 +48,11 @@ onBeforeUnmount(() => {
     <div class="mobile-book-bar" :class="{ 'is-visible': isVisible }">
         <p>
             <strong>{{ price }}</strong>
-            <span>/ person</span>
+            <span>{{ t('/ Person') }}</span>
         </p>
-        <Link :href="bookHref" class="btn-gold">Book this boat</Link>
+        <button type="button" class="btn-gold" @click="emit('book')">
+            {{ t('Book This Boat') }}
+        </button>
     </div>
 </template>
 
