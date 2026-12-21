@@ -49,7 +49,7 @@ export type DeparturePaginator<T> = {
 export type DepartureIndexPageProps = {
     boats: DepartureBoat[];
     experiences: DepartureExperience[];
-    departures: DepartureListItem[];
+    departures: DepartureDetail[];
     list: DeparturePaginator<DepartureListItem> | null;
     filters: DepartureFilters;
 };
@@ -74,9 +74,8 @@ export type DepartureToolbarEmits = {
     'update:experience': [experienceId: number | null];
 };
 
-export type DepartureDayListProps = {
-    readonly date: string;
-    readonly departures: readonly DepartureListItem[];
+export type DepartureDayModalProps = {
+    readonly departure: DepartureDetail | null;
 };
 
 export type DepartureListTableProps = {

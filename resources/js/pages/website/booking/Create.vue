@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { computed, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
@@ -15,8 +16,15 @@ import {
     formatMoney,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
-import { draftFromProps } from '@/website/utils/bookingDraftQuery';
-import { getAvailability } from '@/website/utils/availability';
+import {
+    consumeHistoryRestore,
+    useBookingDraft,
+} from '@/website/stores/bookingDraft';
+import {
+    firstAvailableDate,
+    getAvailability,
+    toISODate,
+} from '@/website/utils/availability';
 
 const { t } = useTranslations();
 
@@ -32,11 +40,12 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
 
 const boat = computed(() => props.experience ?? undefined);
 
-const initialDraft = draftFromProps(props);
+const bookingDraft = useBookingDraft();
+const { date: selectedDate, adults, children } = storeToRefs(bookingDraft);
 
-const selectedDate = ref<string | null>(initialDraft.date);
-const adults = ref(initialDraft.adults);
-const children = ref(initialDraft.children);
+const currentBoatSlug = computed(
+    () => props.boat ?? props.experience?.slug ?? null,
+);
 
 const draft = computed<BookingDraft>(() => ({
     date: selectedDate.value,
@@ -44,11 +53,19 @@ const draft = computed<BookingDraft>(() => ({
     children: children.value,
 }));
 
+bookingDraft.syncSelection({
+    boatSlug: currentBoatSlug.value,
+    date: props.date,
+    adults: props.adults,
+    children: props.children,
+    preserveStored: consumeHistoryRestore(),
+});
+
 const form = useForm({
     boat: props.boat ?? '',
-    date: initialDraft.date ?? '',
-    adults: initialDraft.adults,
-    children: initialDraft.children,
+    date: selectedDate.value ?? '',
+    adults: adults.value,
+    children: children.value,
 });
 
 const price = computed(() => {
@@ -96,6 +113,66 @@ const maxGuests = computed(() => {
 });
 
 const totalGuests = computed(() => adults.value + children.value);
+
+/**
+ * Drop a restored date that is no longer bookable and clamp guests to the
+ * spots free on the selected date.
+ */
+const validateRestoredDraft = (): void => {
+    if (!boat.value) {
+        return;
+    }
+
+    if (
+        selectedDate.value &&
+        getAvailability(
+            selectedDate.value,
+            props.availability,
+            boat.value.capacity,
+        ).free === 0
+    ) {
+        bookingDraft.clearDate();
+    }
+
+    const limit = maxGuests.value;
+
+    if (limit > 0 && totalGuests.value > limit) {
+        if (adults.value > limit) {
+            adults.value = limit;
+        }
+
+        if (adults.value + children.value > limit) {
+            children.value = Math.max(0, limit - adults.value);
+        }
+    }
+};
+
+/**
+ * Prefill the first bookable date when none is selected yet.
+ */
+const ensureDefaultDate = (): void => {
+    if (!boat.value || selectedDate.value) {
+        return;
+    }
+
+    selectedDate.value = toISODate(
+        firstAvailableDate(props.availability ?? {}, boat.value.capacity),
+    );
+};
+
+validateRestoredDraft();
+ensureDefaultDate();
+
+watch(currentBoatSlug, () => {
+    bookingDraft.syncSelection({
+        boatSlug: currentBoatSlug.value,
+        date: props.date,
+        adults: props.adults,
+        children: props.children,
+    });
+    validateRestoredDraft();
+    ensureDefaultDate();
+});
 
 const canContinue = computed(
     () =>
@@ -157,6 +234,13 @@ const continueBooking = (): void => {
     if (!canContinue.value || !boat.value) {
         return;
     }
+
+    bookingDraft.setSelection({
+        boatSlug: boat.value.slug,
+        date: selectedDate.value,
+        adults: adults.value,
+        children: children.value,
+    });
 
     form.boat = boat.value.slug;
     form.date = selectedDate.value ?? '';

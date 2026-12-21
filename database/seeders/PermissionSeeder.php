@@ -24,6 +24,9 @@ class PermissionSeeder extends Seeder
         'Bookings Cancel',
         'Settings View',
         'Settings Edit',
+        'Departures View',
+        'Departures Edit',
+        'Bookings Cancel',
     ];
 
     /**

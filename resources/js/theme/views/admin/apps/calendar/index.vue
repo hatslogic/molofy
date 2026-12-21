@@ -31,7 +31,7 @@ type CalendarProps = {
 
 type CalendarEmits = {
   'date-click': [date: string]
-  'event-click': [date: string]
+  'event-click': [departureId: number]
   'dates-set': [month: string]
 }
 
@@ -52,10 +52,18 @@ const dateEvent = (info: DateClickArg) => {
 }
 
 /**
- * Select the day of a clicked event.
+ * Open the departure of a clicked calendar bar (free or allocated).
  */
 const eventClick = (info: EventClickArg) => {
-  emit('event-click', info.event.startStr.slice(0, 10))
+  const fromProps = Number(info.event.extendedProps.departureId)
+  const departureId =
+    Number.isFinite(fromProps) && fromProps > 0
+      ? fromProps
+      : Number(info.event.id)
+
+  if (Number.isFinite(departureId) && departureId > 0) {
+    emit('event-click', departureId)
+  }
 }
 
 /**
@@ -77,7 +85,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
   handleWindowResize: true,
   eventOrder: 'sortOrder,title',
   fixedWeekCount: false,
-  dayMaxEvents: 3,
+  dayMaxEvents: 4,
   headerToolbar: {
     left: 'prev,next',
     center: 'title',

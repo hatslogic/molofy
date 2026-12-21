@@ -87,7 +87,7 @@ class DepartureAvailabilityService
      * @param  Boat  $boat  The selected boat.
      * @param  int|null  $experienceId  Optional experience filter.
      * @param  string  $month  Month in Y-m format.
-     * @return list<DepartureRow>
+     * @return list<DepartureDetail>
      */
     public function monthDepartures(Boat $boat, ?int $experienceId, string $month): array
     {
@@ -97,7 +97,11 @@ class DepartureAvailabilityService
             ->departingBetween($from, $from->copy()->addMonth())
             ->get();
 
-        return $this->rows($departures, $boat);
+        return array_map(
+            fn (BoatDeparture $departure, array $row): array => $this->withManagementFlags($departure, $row),
+            $departures->all(),
+            $this->rows($departures, $boat),
+        );
     }
 
     /**
@@ -133,6 +137,19 @@ class DepartureAvailabilityService
         $departure->loadMissing(['experience.experienceType', 'boat.provider:id,company_name']);
 
         $row = $this->rows($departure->newCollection([$departure]), $departure->boat)[0];
+
+        return $this->withManagementFlags($departure, $row);
+    }
+
+    /**
+     * Attach capacity and action flags used by the departure management UI.
+     *
+     * @param  BoatDeparture  $departure  The departure behind the row.
+     * @param  DepartureRow  $row  Seat counts and schedule already built for this departure.
+     * @return DepartureDetail
+     */
+    private function withManagementFlags(BoatDeparture $departure, array $row): array
+    {
         $dateReached = $departure->dateReached();
 
         return [
@@ -305,6 +322,8 @@ class DepartureAvailabilityService
      */
     private function rows(EloquentCollection $departures, Boat $boat): array
     {
+        $boat->loadMissing('provider:id,company_name');
+
         $ids = array_values($departures->map(fn (BoatDeparture $departure): int => $departure->id)->all());
         $booked = $this->bookedSeats($ids);
         $held = $this->heldSeats($ids);
