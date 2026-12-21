@@ -38,15 +38,37 @@ function submitSearch(): void {
 
 <template>
     <section class="hero" id="top" aria-labelledby="heroTitle">
-        <div class="hero__media">
+        <picture class="hero__media">
+            <source
+                media="(max-width: 760px)"
+                srcset="/images/website/hero-mobile.webp"
+                type="image/webp"
+            />
+            <source
+                media="(max-width: 760px)"
+                srcset="/images/website/hero-mobile.jpg"
+                type="image/jpeg"
+            />
+            <source
+                media="(max-width: 1100px)"
+                srcset="/images/website/hero-tablet.webp"
+                type="image/webp"
+            />
+            <source
+                media="(max-width: 1100px)"
+                srcset="/images/website/hero-tablet.jpg"
+                type="image/jpeg"
+            />
+            <source srcset="/images/website/hero.webp" type="image/webp" />
             <img
                 src="/images/website/hero.jpg"
                 :alt="t('Aerial view of boats anchored in clear emerald water')"
-                width="2200"
-                height="1238"
+                width="2048"
+                height="1152"
                 fetchpriority="high"
+                decoding="async"
             />
-        </div>
+        </picture>
         <div class="hero__overlay" aria-hidden="true"></div>
 
         <div class="container hero__inner">
@@ -151,6 +173,7 @@ function submitSearch(): void {
 }
 
 .hero__media {
+    display: block;
     position: absolute;
     inset: 0;
     z-index: -2;
