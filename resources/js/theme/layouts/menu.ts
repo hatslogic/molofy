@@ -21,6 +21,12 @@ export const menuItems: MenuItemType[] = [
         url: dashboard.url(),
     },
     {
+        slug: 'operator-experiences',
+        label: 'Experiences List',
+        icon: 'ship-line',
+        permission: 'Operator Portal Access',
+    },
+    {
         slug: 'departures',
         label: 'Departures & Availability',
         icon: 'calendar-event-line',

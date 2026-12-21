@@ -1,8 +1,25 @@
 <?php
 
+use App\Modules\Provider\Http\Controllers\OperatorAuthController;
+use App\Modules\Provider\Http\Controllers\OperatorPortalController;
 use App\Modules\Provider\Http\Controllers\ProviderBoatController;
 use App\Modules\Provider\Http\Controllers\ProviderController;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('scan/providers/{scanKey}')->where(['scanKey' => '[A-Za-z0-9_-]+'])->group(function (): void {
+    Route::get('/', [OperatorAuthController::class, 'showLogin'])->name('operator.login');
+    Route::post('/login', [OperatorAuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('operator.login.submit');
+
+    Route::middleware('operator')->group(function (): void {
+        Route::post('/logout', [OperatorAuthController::class, 'logout'])->name('operator.logout');
+        Route::get('/qr', [OperatorPortalController::class, 'scanner'])->name('operator.qr');
+        Route::post('/qr/lookup', [OperatorPortalController::class, 'find'])->name('operator.qr.lookup');
+        Route::post('/check-in', [OperatorPortalController::class, 'allowIn'])->name('operator.check-in');
+        Route::get('/experiences', [OperatorPortalController::class, 'list'])->name('operator.experiences');
+    });
+});
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::middleware('permission:Providers View')->group(function (): void {

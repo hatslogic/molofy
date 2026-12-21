@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCancellation;
@@ -24,6 +25,7 @@ const DEPARTURE_PERMISSIONS = ['Departures View', 'Departures Edit', 'Bookings C
  */
 beforeEach(function () {
     app()->setLocale('en');
+    $this->seed(RoleSeeder::class);
     $this->seed(PermissionSeeder::class);
     $this->user = User::factory()->create();
     $this->user->givePermissionTo(DEPARTURE_PERMISSIONS);
