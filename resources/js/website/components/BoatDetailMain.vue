@@ -28,7 +28,7 @@ function toggleDescription(): void {
     <article class="detail-main">
         <header class="detail-head">
             <span class="badge-navy">{{ boat.typeLabel }}</span>
-            <h1 class="detail-title">{{ boat.headline }}</h1>
+            <h1 class="detail-title">{{ boat.name }}</h1>
             <p class="detail-loc">
                 <i class="icon-map-pin" aria-hidden="true"></i>
                 {{ boat.departure }}
@@ -75,7 +75,6 @@ function toggleDescription(): void {
         </ul>
 
         <section class="detail-section">
-            <h2>{{ boat.name }}</h2>
             <p class="lead">{{ boat.intro }}</p>
             <div
                 class="readmore"

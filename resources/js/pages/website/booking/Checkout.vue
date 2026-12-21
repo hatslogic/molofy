@@ -50,7 +50,7 @@ const confirmationHref = computed(() => {
             <Link :href="summary.url()" class="btn-outline btn-sm">
                 {{ t('Back') }}
             </Link>
-            <Link :href="confirmationHref" class="btn-gold btn-sm" >
+            <Link :href="confirmationHref" class="btn-gold btn-sm">
                 {{ t('Complete Booking') }}
                 <i class="icon-arrow-right" aria-hidden="true"></i>
             </Link>

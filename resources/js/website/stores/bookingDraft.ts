@@ -78,15 +78,15 @@ const sanitizeDate = (value?: string | null): string | null =>
 const visitorHasValues = (visitor: BookingVisitorDraft): boolean =>
     Boolean(
         visitor.firstName ||
-            visitor.lastName ||
-            visitor.email ||
-            visitor.phone ||
-            visitor.street ||
-            visitor.postalCity ||
-            visitor.country ||
-            visitor.referral ||
-            visitor.requests ||
-            visitor.newsletter,
+        visitor.lastName ||
+        visitor.email ||
+        visitor.phone ||
+        visitor.street ||
+        visitor.postalCity ||
+        visitor.country ||
+        visitor.referral ||
+        visitor.requests ||
+        visitor.newsletter,
     );
 
 const normalizeVisitor = (
