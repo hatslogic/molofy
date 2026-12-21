@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatAmenityCatalog;
 use App\Modules\Boat\Models\BoatImage;
@@ -19,11 +20,14 @@ use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Models\ProviderAddress;
 use App\Modules\Provider\Models\ProviderType;
+use App\Modules\Provider\Services\OperatorAuthService;
 use App\Modules\Provider\Services\ProviderScanAccessService;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use Database\Seeders\Concerns\SeedsTranslations;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DemoProviderBoatSeeder extends Seeder
 {
@@ -264,6 +268,8 @@ class DemoProviderBoatSeeder extends Seeder
             ],
         );
 
+        $this->seedOperatorUser($provider, $operator);
+
         [$line, $city, $postalCode] = $operator['address'];
 
         ProviderAddress::query()->updateOrCreate(
@@ -283,6 +289,40 @@ class DemoProviderBoatSeeder extends Seeder
         );
 
         return $provider;
+    }
+
+    /**
+     * Create or update the boat-operator user linked to the provider.
+     *
+     * @param  array<string, mixed>  $operator
+     */
+    private function seedOperatorUser(Provider $provider, array $operator): void
+    {
+        $parts = preg_split('/\s+/', trim((string) $operator['contact']), 2) ?: [];
+        $firstName = trim((string) ($parts[0] ?? 'Operator')) ?: 'Operator';
+        $lastName = trim((string) ($parts[1] ?? 'Portal')) ?: 'Portal';
+
+        $user = User::query()->updateOrCreate(
+            ['email' => $operator['email']],
+            [
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'password' => Hash::make(Str::password(32)),
+                'is_platform_admin' => false,
+                'is_active' => true,
+                'preferred_language' => $operator['language'],
+            ],
+        );
+
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        $user->syncRoles([OperatorAuthService::ROLE_BOAT_OPERATOR]);
+
+        $provider->users()->syncWithoutDetaching([
+            $user->id => ['role' => 'owner', 'is_active' => true],
+        ]);
     }
 
     /**

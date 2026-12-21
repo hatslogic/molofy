@@ -9,56 +9,51 @@ use Spatie\Permission\PermissionRegistrar;
 
 class PermissionSeeder extends Seeder
 {
+    private const GUARD = 'web';
+
     /**
-     * @var list<string>
+     * Role name => permissions granted to that role.
+     *
+     * @var array<string, list<string>>
      */
-    private array $permissions = [
-        'Users View',
-        'Users Create',
-        'Users Edit',
-        'Providers View',
-        'Providers Edit',
-        'Boats Edit',
-        'Bookings View',
-        'Bookings Edit',
-        'Bookings Cancel',
-        'Settings View',
-        'Settings Edit',
-        'Departures View',
-        'Departures Edit',
-        'Bookings Cancel',
+    private const ROLE_PERMISSIONS = [
+        'platform_admin' => [
+            'Users View',
+            'Users Create',
+            'Users Edit',
+            'Providers View',
+            'Providers Edit',
+            'Boats Edit',
+            'Bookings View',
+            'Bookings Edit',
+            'Bookings Cancel',
+            'Departures View',
+            'Departures Edit',
+            'Settings View',
+            'Settings Edit',
+        ],
+        'boat_operator' => [
+            'Operator Portal Access',
+        ],
     ];
 
-    /**
-     * Seed permissions and assign them all to platform_admin.
-     */
     public function run(): void
     {
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->forgetCachedPermissions();
 
-        foreach ($this->permissions as $permission) {
-            Permission::query()->updateOrCreate(
-                [
-                    'name' => $permission,
-                    'guard_name' => 'web',
-                ],
-            );
+        foreach (array_merge(...array_values(self::ROLE_PERMISSIONS)) as $name) {
+            Permission::findOrCreate($name, self::GUARD);
         }
 
-        $role = Role::query()
-            ->where('name', 'platform_admin')
-            ->where('guard_name', 'web')
-            ->first();
-
-        if ($role === null) {
-            return;
+        foreach (self::ROLE_PERMISSIONS as $roleName => $permissions) {
+            Role::query()
+                ->where('name', $roleName)
+                ->where('guard_name', self::GUARD)
+                ->first()
+                ?->syncPermissions($permissions);
         }
 
-        $role->syncPermissions(
-            Permission::query()
-                ->where('guard_name', 'web')
-                ->pluck('name')
-                ->all(),
-        );
+        $registrar->forgetCachedPermissions();
     }
 }

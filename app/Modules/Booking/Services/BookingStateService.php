@@ -11,13 +11,6 @@ use App\Modules\Booking\Models\BoatBookingItem;
  */
 class BookingStateService
 {
-    /**
-     * Whether the booking's status belongs to the given config group.
-     */
-    public function hasStatus(BoatBooking $booking, string $group): bool
-    {
-        return in_array($booking->booking_status, config("booking.groups.{$group}"), true);
-    }
 
     /**
      * Derived fields for an admin list or export row.
@@ -48,12 +41,20 @@ class BookingStateService
     }
 
     /**
+     * Whether the booking's status belongs to the given config group.
+     */
+    public function hasStatus(BoatBooking $booking, string $group): bool
+    {
+        return in_array($booking->booking_status, config("booking.groups.{$group}"), true);
+    }
+
+    /**
      * Current check-in that has not been undone.
      */
     public function activeCheckIn(BoatBooking $booking): ?BoatBookingCheckIn
     {
         return $booking->checkIns->first(
-            fn (BoatBookingCheckIn $checkIn): bool => $checkIn->undone_at === null,
+            fn(BoatBookingCheckIn $checkIn): bool => $checkIn->undone_at === null,
         );
     }
 
