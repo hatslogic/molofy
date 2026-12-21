@@ -46,6 +46,10 @@ class PermissionSeeder extends Seeder
             Permission::findOrCreate($name, self::GUARD);
         }
 
+        // DatabaseSeeder uses WithoutModelEvents, so Spatie's model listener won't clear
+        // the empty cache populated by findOrCreate() before syncPermissions() runs.
+        $registrar->forgetCachedPermissions();
+
         foreach (self::ROLE_PERMISSIONS as $roleName => $permissions) {
             Role::query()
                 ->where('name', $roleName)
