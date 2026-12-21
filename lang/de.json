@@ -1045,6 +1045,7 @@
     "This departure cannot be closed once the departure date is reached.": "Diese Abfahrt kann nicht mehr geschlossen werden, sobald das Abfahrtsdatum erreicht ist.",
     "This departure cannot be reopened once the departure date is reached.": "Diese Abfahrt kann nicht wieder geöffnet werden, sobald das Abfahrtsdatum erreicht ist.",
     "This departure has {count} confirmed booking places.": "Diese Abfahrt hat {count} bestätigte Buchungsplätze.",
+    "This departure is fully booked. Please choose another date.": "Diese Abfahrt ist ausgebucht. Bitte wählen Sie ein anderes Datum.",
     "This is a secure area. Please confirm your password to continue.": "Dies ist ein geschützter Bereich. Bitte bestätigen Sie Ihr Passwort, um fortzufahren.",
     "Ticket Prices": "Ticketpreise",
     "Ticket Status": "Ticketstatus",

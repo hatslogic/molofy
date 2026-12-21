@@ -1045,6 +1045,7 @@
     "This departure cannot be closed once the departure date is reached.": "This departure cannot be closed once the departure date is reached.",
     "This departure cannot be reopened once the departure date is reached.": "This departure cannot be reopened once the departure date is reached.",
     "This departure has {count} confirmed booking places.": "This departure has {count} confirmed booking places.",
+    "This departure is fully booked. Please choose another date.": "This departure is fully booked. Please choose another date.",
     "This is a secure area. Please confirm your password to continue.": "This is a secure area. Please confirm your password to continue.",
     "Ticket Prices": "Ticket Prices",
     "Ticket Status": "Ticket Status",
