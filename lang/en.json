@@ -1097,6 +1097,7 @@
     "This departure has {count} confirmed booking places.": "This departure has {count} confirmed booking places.",
     "This departure is already in the past.": "This departure is already in the past.",
     "This departure is not scheduled for today.": "This departure is not scheduled for today.",
+    "This departure is fully booked. Please choose another date.": "This departure is fully booked. Please choose another date.",
     "This is a secure area. Please confirm your password to continue.": "This is a secure area. Please confirm your password to continue.",
     "Ticket prices": "Ticket prices",
     "Ticket Prices": "Ticket Prices",

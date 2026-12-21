@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import AvailabilityCalendar from './AvailabilityCalendar.vue';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
@@ -22,8 +22,8 @@ const { t, locale } = useTranslations();
 
 const selectedDate = defineModel<string | null>('date', { default: null });
 const rootEl = ref<HTMLElement | null>(null);
-
-defineExpose({ rootEl });
+const bookingError = ref('');
+const booking = ref(false);
 
 const startData = computed(() => ({
     boat: props.boat.slug,
@@ -63,6 +63,57 @@ const selectedSummary = computed(() => {
                 : t('{count} Spots', { count: availability.free }),
     };
 });
+
+watch(selectedDate, () => {
+    bookingError.value = '';
+});
+
+/**
+ * Scroll the booking card into view (e.g. after a mobile-bar validation error).
+ */
+function focusCard(): void {
+    rootEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/**
+ * Start the booking wizard when the selected date has free seats.
+ */
+function book(): void {
+    if (booking.value) {
+        return;
+    }
+
+    bookingError.value = '';
+
+    if (!selectedSummary.value) {
+        bookingError.value = selectedDate.value
+            ? t('This departure is fully booked. Please choose another date.')
+            : t('Choose a green date to prefill your booking.');
+        focusCard();
+
+        return;
+    }
+
+    booking.value = true;
+
+    router.post(BookingController.start.url(), startData.value, {
+        onFinish: () => {
+            booking.value = false;
+        },
+        onError: (errors) => {
+            bookingError.value =
+                errors.date ||
+                errors.adults ||
+                errors.boat ||
+                t(
+                    'This departure is fully booked. Please choose another date.',
+                );
+            focusCard();
+        },
+    });
+}
+
+defineExpose({ rootEl, book });
 </script>
 
 <template>
@@ -123,13 +174,21 @@ const selectedSummary = computed(() => {
                     t('Choose a green date to prefill your booking.')
                 }}</span>
             </p>
+            <p v-if="bookingError" class="book-card__error" role="alert">
+                {{ bookingError }}
+            </p>
         </div>
 
-        <Link :href="BookingController.start.url()" method="post" :data="startData" class="btn-gold btn-block btn-lg"
-            id="bookBtn">
+        <button
+            type="button"
+            class="btn-gold btn-block btn-lg"
+            id="bookBtn"
+            :disabled="booking"
+            @click="book"
+        >
             {{ t('Book This Boat') }}
             <i class="icon-arrow-right" aria-hidden="true"></i>
-        </Link>
+        </button>
 
         <ul class="trust-list">
             <li>
@@ -283,6 +342,12 @@ const selectedSummary = computed(() => {
     [class^='icon-'] {
         color: $gold-600;
     }
+}
+
+.book-card__error {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #b42318;
 }
 
 .btn-block {
