@@ -1,29 +1,33 @@
 # 02 — Business Logic, Concurrency & Data Integrity
 
+> **Re-review 2026-12-21** at `908383d`. A **Status** column was added to every finding. ✅ resolved · 🟡 partly fixed · 🔴 still open · ⬆️ got worse · 🆕 new in this run. Text of unchanged findings is kept from the 2026-12-18 review; changes are marked _Update 12-21_.
+
 This is the area with the most correctness risk: seat inventory, holds, money and timezones.
 
 ## Summary table
 
-| ID     | Severity | Finding                                                                                                      |
-| ------ | -------- | ------------------------------------------------------------------------------------------------------------ |
-| BIZ-01 | **High** | Two seat-counting implementations disagree on which statuses take seats → overbooking                        |
-| BIZ-02 | **High** | Closing a departure does not lock its bookings → concurrent admin cancel can double-cancel and double-refund |
-| BIZ-03 | **High** | Public calendar and booking pick different departures on the same day                                        |
-| BIZ-04 | Medium   | Inconsistent lock order (departure↔booking) → deadlocks under load                                           |
-| BIZ-05 | Medium   | Money handled as `float` in some services and integer cents in others                                        |
-| BIZ-06 | Medium   | Times shown/compared in UTC instead of the boat timezone (move dialog, e-mails, list filters)                |
-| BIZ-07 | Medium   | Pending bookings and holds never expire in the database; no scheduler                                        |
-| BIZ-08 | Medium   | `online_seat_limit` is editable but never used anywhere                                                      |
-| BIZ-09 | Medium   | Website-confirmed bookings send no e-mail to guest or operator                                               |
-| BIZ-10 | Medium   | Departure closure: no guest notification, active holds not released                                          |
-| BIZ-11 | Medium   | User deletion fails for any user with history (FK `restrictOnDelete`) — open since 2026-12-10                |
-| BIZ-12 | Medium   | Deposit settings are updated in place — history lost (open since 2026-12-10)                                 |
-| BIZ-13 | Low      | E-mail log marked `sent` inside `toMail()`, before the transport actually sends                              |
-| BIZ-14 | Low      | `ticketCategories()` falls back to the _first_ category as "adult"                                           |
-| BIZ-15 | Low      | `cancelCheckIn()` runs without a transaction/lock                                                            |
-| BIZ-16 | Low      | Booking reference generation is check-then-insert (rare 500 on collision)                                    |
-| BIZ-17 | Low      | Partial-cancellation deposit rounding can strand cents                                                       |
-| BIZ-18 | Info     | Booking statuses/state transitions are strings spread over config, services and Vue                          |
+| ID     | Status  | Severity | Finding                                                                                                      |
+| ------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| BIZ-01 | 🔴 Open | **High** | Two seat-counting implementations disagree on which statuses take seats → overbooking                        |
+| BIZ-02 | 🔴 Open | **High** | Closing a departure does not lock its bookings → concurrent admin cancel can double-cancel and double-refund |
+| BIZ-03 | 🔴 Open | **High** | Public calendar and booking pick different departures on the same day                                        |
+| BIZ-04 | 🔴 Open | Medium   | Inconsistent lock order (departure↔booking) → deadlocks under load                                           |
+| BIZ-05 | 🔴 Open | Medium   | Money handled as `float` in some services and integer cents in others                                        |
+| BIZ-06 | 🔴 Open | Medium   | Times shown/compared in UTC instead of the boat timezone (move dialog, e-mails, list filters)                |
+| BIZ-07 | 🔴 Open | Medium   | Pending bookings and holds never expire in the database; no scheduler                                        |
+| BIZ-08 | 🔴 Open | Medium   | `online_seat_limit` is editable but never used anywhere                                                      |
+| BIZ-09 | 🔴 Open | Medium   | Website-confirmed bookings send no e-mail to guest or operator                                               |
+| BIZ-10 | 🔴 Open | Medium   | Departure closure: no guest notification, active holds not released                                          |
+| BIZ-11 | 🔴 Open | Medium   | User deletion fails for any user with history (FK `restrictOnDelete`) — open since 2026-12-10                |
+| BIZ-12 | 🔴 Open | Medium   | Deposit settings are updated in place — history lost (open since 2026-12-10)                                 |
+| BIZ-13 | 🔴 Open | Low      | E-mail log marked `sent` inside `toMail()`, before the transport actually sends                              |
+| BIZ-14 | 🔴 Open | Low      | `ticketCategories()` falls back to the _first_ category as "adult"                                           |
+| BIZ-15 | 🔴 Open | Low      | `cancelCheckIn()` runs without a transaction/lock                                                            |
+| BIZ-16 | 🔴 Open | Low      | Booking reference generation is check-then-insert (rare 500 on collision)                                    |
+| BIZ-17 | 🔴 Open | Low      | Partial-cancellation deposit rounding can strand cents                                                       |
+| BIZ-18 | 🔴 Open | Info     | Booking statuses/state transitions are strings spread over config, services and Vue                          |
+| BIZ-19 | 🆕 New  | Medium   | Operator portal shows departure times in UTC and picks "today" by app timezone                               |
+| BIZ-20 | 🆕 New  | Low      | Check-in is refused from the scheduled departure minute — no grace window for late boarding                  |
 
 ---
 
@@ -58,6 +62,8 @@ Result: two cancellation rows and potentially two refunds for the same seats.
 With two departures on one day (morning sold out, afternoon free) the calendar shows "available", the guest picks the date, and booking fails with "fully booked" (or books the wrong time). The wizard also never shows which time is being booked.
 
 **Fix:** Expose departures (id + time) per date in the availability payload, let the guest choose, and post `departure_id` (validated: belongs to experience, open, future). If the product truly is one departure per day, enforce it with a unique index on `(experience_id, local_date)` and use the same selection in both places.
+
+**Update 12-21:** Still open. `BookingController::start()` now pre-checks seats using `availabilityBySlug()` — the calendar's "most free seats" rule — while the booking still takes the earliest departure. With a sold-out morning and a free afternoon, `start` passes and the visitor step fails later, so the mismatch moved one step further into the wizard.
 
 ## BIZ-04 — Lock order inversion (Medium)
 
@@ -95,6 +101,8 @@ Two transactions taking the same two rows in opposite order deadlock in PostgreS
 
 **Fix:** Add `BoatDeparture::localDepartureAt(): CarbonImmutable` (and `localReturnAt`) and use it everywhere for display. For date-range filters, convert the local day boundaries to UTC per boat, or store a generated `departure_local_date` column. Add tests with a departure at 23:30 local.
 
+**Update 12-21:** Still open in the three places listed. The same pattern was copied into the new operator portal — see BIZ-19.
+
 ## BIZ-07 — Nothing expires (Medium)
 
 - Holds are ignored after `expires_at` (good), but their `status` stays `active` forever and the parent booking stays `pending_payment` forever. The `expired` status in `config/booking.php` is never written.
@@ -128,6 +136,8 @@ Reuse the same canceller (BIZ-02) so all side effects are identical.
 
 **Fix:** Never hard-delete staff users: deactivate (`is_active=false`, SEC-02) or use `SoftDeletes`. Remove the "delete account" option for admins or turn it into deactivation. Add a regression test with a user who has a note/cancellation.
 
+**Update 12-21:** Still open (`UserRepository::delete()` hard-deletes). Operator check-ins now add rows to `boat_booking_check_ins.checked_in_by_user_id`, and operator users are real `users` rows linked through `provider_users`.
+
 ## BIZ-12 — Deposit settings overwritten (Medium, still open)
 
 `BoatDepositSettingService::save()` updates the active row in place although the table has `effective_from/effective_to` and an exclusion constraint. Bookings do snapshot deposit values (good), so the impact is on reporting/audit ("what rule was active on 3 May?"). Close the current row (`effective_to = now()`) and insert a new one under a lock.
@@ -155,3 +165,17 @@ Reads the active check-in and updates it outside a transaction; two clicks creat
 ## BIZ-18 — Implicit state machine (Info)
 
 Statuses (`pending_payment`, `confirmed`, `partially_cancelled`, `cancelled`, `expired`, `payment_unresolved`) and departure statuses (`open`, `closed`) are free strings checked with `===` in services, config groups, resources and Vue. Introduce backed enums and a single transition table (see STD-02, REF-05) so illegal transitions are impossible and the front end imports the same values (Wayfinder/TS enum generation).
+
+## BIZ-19 — Operator portal uses UTC / app timezone (Medium) 🆕
+
+**Where:** `OperatorCheckInService::format()`; `OperatorDepartureService::list()`.
+
+- `format()` returns `departure_at->format('Y-m-d')` / `format('H:i')` and `return_at->format('H:i')` — UTC. For Europe/Rome the operator sees 08:00 for a 09:00 (winter) or 10:00 (summer) departure.
+- `list()` builds the day window with `config('app.timezone')` (`UTC`), not the boat's timezone, and formats times in UTC. A 00:30 local departure is listed under the previous day; the default date is "today" in UTC.
+- `getBooking()` itself compares dates in the boat timezone correctly, so the scanner can accept a booking that the experiences list shows on another day.
+
+**Fix:** Use the boat-local accessors from REF-12 (`localDepartureAt()`) in both services; build `list()` bounds per boat timezone (or per provider default). Add tests with a 00:30 Europe/Rome departure (QA-05).
+
+## BIZ-20 — No late-boarding window (Low, product decision) 🆕
+
+`getBooking()` rejects check-in once `departure_at < now()`. Guests who reach the gangway a minute after the scheduled time — or a departure that leaves late — cannot be checked in from the portal, and the portal has no undo (admin only). Agree a grace window with the product owner (for example until `departure_at + 30 min`, or until `return_at`) and put it in config.

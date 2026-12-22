@@ -6,6 +6,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\User\Http\Resources\UserResource;
 use App\Modules\User\Repositories\UserRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -76,16 +77,34 @@ class UserService
     {
         return DB::transaction(function () use ($user, $data): User {
             $emailChanged = strcasecmp((string) $data['email'], $user->email) !== 0;
+            $isActive = (bool) ($data['is_active'] ?? $user->is_active);
+            $wasActive = (bool) $user->is_active;
+
+            if (! $isActive && Auth::id() === $user->id) {
+                throw ValidationException::withMessages([
+                    'is_active' => __('You cannot deactivate your own account.'),
+                ]);
+            }
 
             $this->users->update($user, [
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
-                'is_active' => $data['is_active'] ?? $user->is_active,
+                'is_active' => $isActive,
                 'is_platform_admin' => true,
                 'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
             ]);
+
+            if ($wasActive && ! $isActive) {
+                $user->forceFill(['remember_token' => null])->save();
+
+                if (config('session.driver') === 'database') {
+                    DB::table(config('session.table', 'sessions'))
+                        ->where('user_id', $user->id)
+                        ->delete();
+                }
+            }
 
             $user->syncRoles([self::ADMIN_ROLE]);
 

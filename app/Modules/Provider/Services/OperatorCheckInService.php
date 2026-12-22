@@ -111,7 +111,7 @@ class OperatorCheckInService
 
         $booking = $this->bookings->findByReference($reference, $lock);
 
-        if ($booking === null) {
+        if ($booking === null || (int) $booking->provider_id !== (int) $provider->id) {
             throw ValidationException::withMessages([
                 'booking_reference' => __('No booking was found for this reference.'),
             ]);
@@ -120,12 +120,6 @@ class OperatorCheckInService
         if (! $this->state->hasStatus($booking, 'confirmed')) {
             throw ValidationException::withMessages([
                 'booking_reference' => __('This booking is not confirmed.'),
-            ]);
-        }
-
-        if ((int) $booking->provider_id !== (int) $provider->id) {
-            throw ValidationException::withMessages([
-                'booking_reference' => __('This booking is not assigned to your operation.'),
             ]);
         }
 
@@ -173,6 +167,9 @@ class OperatorCheckInService
         $departure = $booking->departure;
         $contact = $booking->contactDetail;
         $checkIn = $this->state->activeCheckIn($booking);
+        $timezone = (string) ($departure->boat->timezone ?: config('app.timezone'));
+        $localStart = $departure->departure_at->copy()->setTimezone($timezone);
+        $localReturn = $departure->return_at->copy()->setTimezone($timezone);
 
         return [
             'booking_reference' => $booking->booking_reference,
@@ -186,9 +183,9 @@ class OperatorCheckInService
             'experience' => [
                 'title' => (string) $departure->experience->title,
                 'boat_name' => (string) $departure->boat->name,
-                'departure_date' => $departure->departure_at->format('Y-m-d'),
-                'departure_time' => $departure->departure_at->format('H:i'),
-                'return_time' => $departure->return_at->format('H:i'),
+                'departure_date' => $localStart->format('Y-m-d'),
+                'departure_time' => $localStart->format('H:i'),
+                'return_time' => $localReturn->format('H:i'),
             ],
             'items' => array_values($booking->items
                 ->map(fn (BoatBookingItem $item): array => [

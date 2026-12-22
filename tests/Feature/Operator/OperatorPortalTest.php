@@ -424,4 +424,48 @@ describe('operator portal qr lookup and check-in', function () {
             ->whereNull('undone_at')
             ->exists())->toBeTrue();
     });
+
+    test('operator session cannot access account settings routes', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        actingAsOperator($this, $provider, $key);
+
+        $this->get(route('profile.edit'))
+            ->assertForbidden();
+    });
+
+    test('lookup returns not found message for another providers booking', function () {
+        [$providerA, $keyA] = makeOperatorScanAccess();
+        $providerB = Provider::factory()->create();
+        $foreignBooking = makeOperatorBooking($providerB, ['booking_status' => 'pending_payment']);
+        actingAsOperator($this, $providerA, $keyA);
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $keyA]), [
+            'booking_reference' => $foreignBooking->booking_reference,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'booking_reference' => __('No booking was found for this reference.'),
+            ]);
+    });
+
+    test('lookup formats departure time in the boat timezone', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $departureAtUtc = now('UTC')->addHour()->startOfHour();
+        $returnAtUtc = $departureAtUtc->copy()->addHours(2);
+        $booking = makeOperatorBooking($provider, [], [
+            'departure_at' => $departureAtUtc,
+            'return_at' => $returnAtUtc,
+        ]);
+        $booking->departure->boat->update(['timezone' => 'Europe/Rome']);
+        actingAsOperator($this, $provider, $key);
+
+        $expectedLocalStart = $departureAtUtc->copy()->setTimezone('Europe/Rome');
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
+            'booking_reference' => $booking->booking_reference,
+        ])
+            ->assertOk()
+            ->assertJsonPath('booking.experience.departure_date', $expectedLocalStart->format('Y-m-d'))
+            ->assertJsonPath('booking.experience.departure_time', $expectedLocalStart->format('H:i'));
+    });
 });

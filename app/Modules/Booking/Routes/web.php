@@ -17,8 +17,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::middleware('permission:Bookings Edit')->prefix('bookings/{booking}')->whereNumber('booking')->group(function (): void {
         Route::put('contact', [BookingActionController::class, 'updateContact'])->name('bookings.contact.update');
         Route::post('move', [BookingActionController::class, 'move'])->name('bookings.move');
-        Route::post('resend-confirmation', [BookingActionController::class, 'resendConfirmation'])->name('bookings.resend-confirmation');
-        Route::post('resend-operator', [BookingActionController::class, 'resendOperatorEmail'])->name('bookings.resend-operator');
+        Route::post('resend-confirmation', [BookingActionController::class, 'resendConfirmation'])
+            ->middleware('throttle:5,1')
+            ->name('bookings.resend-confirmation');
+        Route::post('resend-operator', [BookingActionController::class, 'resendOperatorEmail'])
+            ->middleware('throttle:5,1')
+            ->name('bookings.resend-operator');
         Route::post('notes', [BookingActionController::class, 'storeNote'])->name('bookings.notes.store');
         Route::post('check-in/cancel', [BookingActionController::class, 'cancelCheckIn'])->name('bookings.check-in.cancel');
     });

@@ -34,7 +34,7 @@ class OperatorDepartureService
      */
     public function list(Provider $provider, ?string $date = null): array
     {
-        $timezone = (string) config('app.timezone');
+        $timezone = (string) ($provider->boats()->value('timezone') ?: config('app.timezone'));
         $day = filled($date)
             ? Carbon::createFromFormat('Y-m-d', (string) $date, $timezone)->startOfDay()
             : now($timezone)->startOfDay();
@@ -54,17 +54,23 @@ class OperatorDepartureService
 
         return array_values(
             $departures
-                ->map(fn (BoatDeparture $departure): array => [
-                    'id' => $departure->id,
-                    'experience_title' => (string) $departure->experience->title,
-                    'boat_name' => (string) $departure->boat->name,
-                    'departure_date' => $departure->departure_at->format('Y-m-d'),
-                    'departure_time' => $departure->departure_at->format('H:i'),
-                    'return_time' => $departure->return_at->format('H:i'),
-                    'status' => (string) $departure->status,
-                    'bookings_count' => (int) $departure->bookings_count,
-                    'checked_in_count' => (int) ($checkedInCounts[$departure->id] ?? 0),
-                ])
+                ->map(function (BoatDeparture $departure) use ($checkedInCounts): array {
+                    $localTimezone = (string) ($departure->boat->timezone ?: config('app.timezone'));
+                    $localStart = $departure->departure_at->copy()->setTimezone($localTimezone);
+                    $localReturn = $departure->return_at->copy()->setTimezone($localTimezone);
+
+                    return [
+                        'id' => $departure->id,
+                        'experience_title' => (string) $departure->experience->title,
+                        'boat_name' => (string) $departure->boat->name,
+                        'departure_date' => $localStart->format('Y-m-d'),
+                        'departure_time' => $localStart->format('H:i'),
+                        'return_time' => $localReturn->format('H:i'),
+                        'status' => (string) $departure->status,
+                        'bookings_count' => (int) $departure->bookings_count,
+                        'checked_in_count' => (int) ($checkedInCounts[$departure->id] ?? 0),
+                    ];
+                })
                 ->all(),
         );
     }

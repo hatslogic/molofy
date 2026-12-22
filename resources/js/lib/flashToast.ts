@@ -26,12 +26,22 @@ export async function showToast(data: FlashToast): Promise<void> {
     const el = document.createElement('div');
     el.className = `toast align-items-center text-bg-${data.type === 'error' ? 'danger' : data.type} border-0`;
     el.setAttribute('role', 'alert');
-    el.innerHTML = `
-        <div class="d-flex">
-            <div class="toast-body">${data.message}</div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-        </div>
-    `;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'd-flex';
+
+    const body = document.createElement('div');
+    body.className = 'toast-body';
+    body.textContent = data.message;
+
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'btn-close btn-close-white me-2 m-auto';
+    closeButton.setAttribute('data-bs-dismiss', 'toast');
+    closeButton.setAttribute('aria-label', 'Close');
+
+    wrapper.append(body, closeButton);
+    el.appendChild(wrapper);
 
     getContainer().appendChild(el);
     const toast = new Toast(el, { delay: 5000 });

@@ -2,6 +2,9 @@
 
 namespace App\Modules\Core\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -16,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Core boot logic if needed.
+        RateLimiter::for('booking', fn (Request $request): array => [
+            Limit::perMinute(10)->by($request->ip()),
+            Limit::perHour(30)->by($request->ip()),
+        ]);
     }
 }

@@ -48,12 +48,20 @@ class DepartureClosureService
             if ($cancelBookings) {
                 $this->ensureBookingsCanBeCancelled($locked);
 
-                BoatBooking::query()
+                $bookings = BoatBooking::query()
                     ->with(['items', 'payments'])
                     ->where('departure_id', $locked->id)
-                    ->whereIn('booking_status', self::ACTIVE_BOOKING_STATUSES)
-                    ->get()
-                    ->each(fn (BoatBooking $booking) => $this->cancelBooking($booking, $reason, $user));
+                    ->whereIn('booking_status', config('booking.groups.seat_taking'))
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($bookings as $booking) {
+                    if (! in_array($booking->booking_status, self::ACTIVE_BOOKING_STATUSES, true)) {
+                        continue;
+                    }
+
+                    $this->cancelBooking($booking, $reason, $user);
+                }
             }
 
             $locked->update([

@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Auth\Http\Middleware\EnsureNotOperatorSession;
+use App\Modules\Auth\Http\Middleware\EnsureUserIsActive;
 use App\Modules\Core\Http\Middleware\HandleAppearance;
 use App\Modules\Core\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Core\Http\Middleware\SetLocale;
@@ -24,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SetLocale::class,
+            EnsureUserIsActive::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -34,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'operator' => EnsureOperatorAuthenticated::class,
+            'not_operator' => EnsureNotOperatorSession::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

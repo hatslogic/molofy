@@ -1,25 +1,27 @@
 # 04 — Code Refactoring Opportunities
 
+> **Re-review 2026-12-21** at `908383d`. A **Status** column was added to every finding. ✅ resolved · 🟡 partly fixed · 🔴 still open · ⬆️ got worse · 🆕 new in this run. Text of unchanged findings is kept from the 2026-12-18 review; changes are marked _Update 12-21_.
+
 Ordered by value. Each item says **why**, **what**, and a sketch of the target shape. None of these change behaviour on their own unless noted; do them behind the regression tests in [08-qa-and-testing.md](08-qa-and-testing.md).
 
 ## Summary table
 
-| ID     | Priority | Refactor                                                                                            |
-| ------ | -------- | --------------------------------------------------------------------------------------------------- |
-| REF-01 | High     | Consolidate seat availability into one service (fixes BIZ-01)                                       |
-| REF-02 | High     | One cancellation/refund engine used by admin cancel _and_ departure close (fixes BIZ-02, BIZ-10)    |
-| REF-03 | High     | `Money` value object / cast; remove float arithmetic and ad-hoc `cents()`/`money()` helpers         |
-| REF-04 | High     | Backed enums for booking/departure/payment/hold statuses + transition guard                         |
-| REF-05 | Medium   | Clean up `CommonFilterRepository` (≈60% unused copy-paste, undefined helper, excluded from PHPStan) |
-| REF-06 | Medium   | Split `WebsiteBookingService` (756 lines) into pricing, holds, reference, persistence               |
-| REF-07 | Medium   | Move presentation mapping out of `Website\BookingController` into Resources                         |
-| REF-08 | Medium   | Share draft rules/DTO across the three website booking FormRequests                                 |
-| REF-09 | Medium   | Use GET + query string for list pages instead of `POST …/filter`                                    |
-| REF-10 | Medium   | Domain events for booking lifecycle (confirmed, cancelled, moved) + queued listeners                |
-| REF-11 | Medium   | Single source for defaults (deposit %, free-cancel hours, hold minutes, countries, referrals)       |
-| REF-12 | Low      | Boat-local time accessors on `BoatDeparture`                                                        |
-| REF-13 | Low      | Remove dead/starter-kit code                                                                        |
-| REF-14 | Low      | Replace filesystem-scanning module loader with explicit module providers                            |
+| ID     | Status   | Priority | Refactor                                                                                            |
+| ------ | -------- | -------- | --------------------------------------------------------------------------------------------------- |
+| REF-01 | 🔴 Open  | High     | Consolidate seat availability into one service (fixes BIZ-01)                                       |
+| REF-02 | 🔴 Open  | High     | One cancellation/refund engine used by admin cancel _and_ departure close (fixes BIZ-02, BIZ-10)    |
+| REF-03 | 🔴 Open  | High     | `Money` value object / cast; remove float arithmetic and ad-hoc `cents()`/`money()` helpers         |
+| REF-04 | 🔴 Open  | High     | Backed enums for booking/departure/payment/hold statuses + transition guard                         |
+| REF-05 | 🔴 Open  | Medium   | Clean up `CommonFilterRepository` (≈60% unused copy-paste, undefined helper, excluded from PHPStan) |
+| REF-06 | 🔴 Open  | Medium   | Split `WebsiteBookingService` (756 lines) into pricing, holds, reference, persistence               |
+| REF-07 | 🔴 Open  | Medium   | Move presentation mapping out of `Website\BookingController` into Resources                         |
+| REF-08 | 🔴 Open  | Medium   | Share draft rules/DTO across the three website booking FormRequests                                 |
+| REF-09 | ⬆️ Worse | Medium   | Use GET + query string for list pages instead of `POST …/filter`                                    |
+| REF-10 | 🔴 Open  | Medium   | Domain events for booking lifecycle (confirmed, cancelled, moved) + queued listeners                |
+| REF-11 | 🔴 Open  | Medium   | Single source for defaults (deposit %, free-cancel hours, hold minutes, countries, referrals)       |
+| REF-12 | 🔴 Open  | Low      | Boat-local time accessors on `BoatDeparture`                                                        |
+| REF-13 | 🔴 Open  | Low      | Remove dead/starter-kit code                                                                        |
+| REF-14 | 🔴 Open  | Low      | Replace filesystem-scanning module loader with explicit module providers                            |
 
 ---
 
@@ -124,6 +126,8 @@ Store the DTO (as array) in session and rehydrate in one place (`resolveDraft()`
 
 Users, Providers and Bookings render an empty shell on `GET` and load data via `POST /…/filter` that returns a full Inertia page. Consequences: filters are not in the URL (no bookmarking/sharing, back button loses state), browser shows "resubmit form?" on refresh, and the CSRF token is needed for reads. Inertia's idiomatic pattern is `GET /bookings?search=…&page=2` with `router.get(..., { preserveState: true, only: ['bookings'] })`, or `Inertia::defer()` for the slow part.
 
+**Update 12-21:** **Worse.** The departures page moved in the same direction: `GET departures` now renders an empty shell and the data comes from `POST departures/filter`; the details page loads bookings via `POST departures/{id}/bookings/filter`. Refresh, back and shared links lose the selected boat, month, view and search.
+
 ## REF-10 — Domain events
 
 Introduce `BookingConfirmed`, `BookingCancelled`, `BookingMoved`, `DepartureClosed` events dispatched **after commit** (`ShouldDispatchAfterCommit`). Listeners: send guest/operator mail, write activity log, revoke ticket, recompute payment status. Removes cross-module calls from services (Experience currently imports Booking and Payments models directly) and makes BIZ-09/BIZ-10 one-line additions.
@@ -151,6 +155,8 @@ public function localDate(): string { return $this->localDepartureAt()->toDateSt
 
 Replace the ~10 hand-written `copy()->setTimezone($boat->timezone ?: config('app.timezone'))` calls and fix BIZ-06 in the places that forgot.
 
+**Update 12-21:** Still open; the operator portal (BIZ-19) is a third consumer that needs these accessors.
+
 ## REF-13 — Dead and starter-kit code
 
 - `app/Modules/Core/Http/Kernel.php` (unused).
@@ -161,6 +167,8 @@ Replace the ~10 hand-written `copy()->setTimezone($boat->timezone ?: config('app
 - `booking.checkout` route/page — verify whether it is reachable; today confirmation is reached from `summary` directly.
 - `resources/js/theme/components/FileUploader.vue`, `FilterBar.vue`, `theme/layouts/components/data.ts` (852 lines of menu data) — check which theme pieces are actually used; prune the template.
 - `docs/_tmp_all_migrations_dump.txt`, `docs/MOLOFY_DATABASE_MIGRATION_PLAN (1).md` (space and "(1)" in name) — move or delete.
+
+**Update 12-21:** Still open. `booking.checkout` is confirmed as a stub: `Checkout.vue` generates a **random** reference client-side (`generateBookingReference()` in `boardingQr.ts`) and links to `/booking/confirmation?ref=…`, which 404s. Remove the route, page and helper, or put them behind a flag until payments exist.
 
 ## REF-14 — Module loading
 

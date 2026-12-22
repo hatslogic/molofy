@@ -1,24 +1,27 @@
 # 05 — Coding Standards & Conventions
 
+> **Re-review 2026-12-21** at `908383d`. A **Status** column was added to every finding. ✅ resolved · 🟡 partly fixed · 🔴 still open · ⬆️ got worse · 🆕 new in this run. Text of unchanged findings is kept from the 2026-12-18 review; changes are marked _Update 12-21_.
+
 The project already enforces a lot: Pint (`laravel` preset), Larastan level 7, PHPDoc with array shapes, constructor promotion, explicit return types, translation helpers on every user-facing string, and an `AGENTS.md` describing conventions. The points below are about **consistency** and a few conventions worth adding.
 
 ## Summary table
 
-| ID     | Severity | Topic                                                                                                     |
-| ------ | -------- | --------------------------------------------------------------------------------------------------------- |
-| STD-01 | Medium   | PHPStan excludes two files; raise to level 8/9 gradually; add `larastan` strict rules                     |
-| STD-02 | Medium   | Statuses, sources and types are free strings — use backed enums                                           |
-| STD-03 | Medium   | `$guarded = []` on 40 of 41 models                                                                        |
-| STD-04 | Low      | No `declare(strict_types=1)` in any of 203 PHP files                                                      |
-| STD-05 | Low      | No `final` classes; `readonly` used inconsistently on promoted dependencies                               |
-| STD-06 | Low      | Inconsistent FormRequest naming                                                                           |
-| STD-07 | Low      | Inconsistent repository/service naming and responsibilities                                               |
-| STD-08 | Low      | Untyped legacy code (`CommonFilterRepository`: `mixed $query`, `$value == ''`)                            |
-| STD-09 | Low      | Magic strings for permissions in routes, controllers and Vue                                              |
-| STD-10 | Low      | Missing PHPDoc on some public website controller methods; doc comments describe "moved to module" history |
-| STD-11 | Low      | CI runs the suite twice and never runs the Browser suite                                                  |
-| STD-12 | Low      | Git hygiene: `.DS_Store` files in working tree, `coverage/` in repo root, docs with temporary names       |
-| STD-13 | Info     | Recommended project conventions to write down                                                             |
+| ID     | Status  | Severity | Topic                                                                                                                                    |
+| ------ | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| STD-01 | 🔴 Open | Medium   | PHPStan excludes two files; raise to level 8/9 gradually; add `larastan` strict rules                                                    |
+| STD-02 | 🔴 Open | Medium   | Statuses, sources and types are free strings — use backed enums                                                                          |
+| STD-03 | 🔴 Open | Medium   | `$guarded = []` on 40 of 41 models                                                                                                       |
+| STD-04 | 🔴 Open | Low      | No `declare(strict_types=1)` in any of 203 PHP files                                                                                     |
+| STD-05 | 🔴 Open | Low      | No `final` classes; `readonly` used inconsistently on promoted dependencies                                                              |
+| STD-06 | 🔴 Open | Low      | Inconsistent FormRequest naming                                                                                                          |
+| STD-07 | 🔴 Open | Low      | Inconsistent repository/service naming and responsibilities                                                                              |
+| STD-08 | 🔴 Open | Low      | Untyped legacy code (`CommonFilterRepository`: `mixed $query`, `$value == ''`)                                                           |
+| STD-09 | 🔴 Open | Low      | Magic strings for permissions in routes, controllers and Vue                                                                             |
+| STD-10 | 🔴 Open | Low      | Missing PHPDoc on some public website controller methods; doc comments describe "moved to module" history                                |
+| STD-11 | 🔴 Open | Low      | CI runs the suite twice and never runs the Browser suite                                                                                 |
+| STD-12 | 🔴 Open | Low      | Git hygiene: `.DS_Store` files in working tree, `coverage/` in repo root, docs with temporary names                                      |
+| STD-13 | 🔴 Open | Info     | Recommended project conventions to write down                                                                                            |
+| STD-14 | 🆕 New  | Low      | `Operator Portal Access` permission is checked only in Vue; server checks the role name; `DashboardRedirectController` does not redirect |
 
 ---
 
@@ -87,6 +90,8 @@ Pick the Laravel convention `{Verb}{Resource}Request` (`CancelBookingRequest`, `
 
 `'Bookings View'`, `'Bookings Edit'`, … appear in route files, `can()` calls, `PermissionSeeder` and Vue (`auth.permissions.includes('Bookings Edit')` _(inferred)_). A typo silently denies or (with `can()` on unknown permission) throws. Create `enum Permission: string { case BookingsView = 'Bookings View'; … }`, use `'permission:'.Permission::BookingsView->value` in routes, seed from `Permission::cases()`, and generate a TS union for the front end.
 
+**Update 12-21:** Still open, and a new permission follows the same pattern (STD-14).
+
 ## STD-10 — Documentation comments
 
 Most code has good PHPDoc. Gaps / noise:
@@ -120,3 +125,9 @@ Add to `CONTRIBUTING.md` / `AGENTS.md`:
 5. Every route group declares a `permission:` middleware; `authorize()` returns `true` only with a comment naming that permission.
 6. Side effects (mail, logs) are dispatched after commit.
 7. New public endpoints get a named rate limiter.
+
+## STD-14 — Operator portal permission and naming (Low) 🆕
+
+- `PermissionSeeder` creates `Operator Portal Access`, but no route uses it; `EnsureOperatorAuthenticated` checks the role name `boat_operator` and the Vue dashboard/menu check the permission. Pick one (the permission) and enforce it server-side as well.
+- `DashboardRedirectController` renders the dashboard instead of redirecting; the class doc says "operator vs admin UI is decided in Vue". Rename it (`DashboardController`) or make it redirect operators to the portal.
+- The `operator-experiences` menu item has no `url`.

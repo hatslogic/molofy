@@ -11,6 +11,7 @@ use App\Modules\Booking\Repositories\BookingRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -119,18 +120,23 @@ class BookingService
      */
     public function cancelCheckIn(BoatBooking $booking, User $user, string $reason, ?string $note = null): void
     {
-        $checkIn = $booking->checkIns()->whereNull('undone_at')->first()
-            ?? throw ValidationException::withMessages(['reason' => __('This booking is not checked in.')]);
+        DB::transaction(function () use ($booking, $user, $reason, $note): void {
+            $checkIn = $booking->checkIns()
+                ->whereNull('undone_at')
+                ->lockForUpdate()
+                ->first()
+                ?? throw ValidationException::withMessages(['reason' => __('This booking is not checked in.')]);
 
-        $checkIn->update([
-            'undone_at' => now(),
-            'undone_by' => $user->id,
-            'undo_reason' => $reason,
-        ]);
+            $checkIn->update([
+                'undone_at' => now(),
+                'undone_by' => $user->id,
+                'undo_reason' => $reason,
+            ]);
 
-        if (filled($note)) {
-            $this->addNote($booking, $user, $note);
-        }
+            if (filled($note)) {
+                $this->addNote($booking, $user, $note);
+            }
+        });
     }
 
     /**
@@ -156,12 +162,15 @@ class BookingService
     {
         return array_map(function (array $candidate): array {
             $departure = $candidate['departure'];
+            $timezone = (string) ($departure->boat?->timezone ?: config('app.timezone'));
+            $localStart = $departure->departure_at->copy()->setTimezone($timezone);
+            $localReturn = $departure->return_at->copy()->setTimezone($timezone);
 
             return [
                 'id' => $departure->id,
-                'departure_date' => $departure->departure_at->format('Y-m-d'),
-                'departure_time' => $departure->departure_at->format('H:i'),
-                'return_time' => $departure->return_at->format('H:i'),
+                'departure_date' => $localStart->format('Y-m-d'),
+                'departure_time' => $localStart->format('H:i'),
+                'return_time' => $localReturn->format('H:i'),
                 'free_seats' => $candidate['free_seats'],
             ];
         }, $this->bookingsRepository->moveCandidates($booking));

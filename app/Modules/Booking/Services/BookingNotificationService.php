@@ -129,15 +129,18 @@ class BookingNotificationService
      */
     private function render(string $text, BoatBooking $booking): string
     {
-        $booking->loadMissing(['contactDetail', 'departure.experience']);
+        $booking->loadMissing(['contactDetail', 'departure.experience', 'departure.boat']);
         $contact = $booking->contactDetail;
+        $departure = $booking->departure;
+        $timezone = (string) ($departure->boat?->timezone ?: config('app.timezone'));
+        $localStart = $departure->departure_at->copy()->setTimezone($timezone);
 
         $values = [
             'booking_reference' => $booking->booking_reference,
-            'guest_name' => trim("{$contact?->first_name} {$contact?->last_name}"),
-            'experience' => $booking->departure->experience->title,
-            'departure_date' => $booking->departure->departure_at->format('Y-m-d'),
-            'departure_time' => $booking->departure->departure_at->format('H:i'),
+            'guest_name' => $this->escapeMarkdown(trim("{$contact?->first_name} {$contact?->last_name}")),
+            'experience' => $this->escapeMarkdown((string) $departure->experience->title),
+            'departure_date' => $localStart->format('Y-m-d'),
+            'departure_time' => $localStart->format('H:i'),
         ];
 
         return (string) preg_replace_callback(
@@ -145,5 +148,13 @@ class BookingNotificationService
             fn (array $match): string => $values[$match[1]] ?? $match[0],
             $text,
         );
+    }
+
+    /**
+     * Escape Markdown control characters in interpolated mail template values.
+     */
+    private function escapeMarkdown(string $value): string
+    {
+        return addcslashes($value, '\\[]()*_`#>!|');
     }
 }

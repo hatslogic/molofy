@@ -247,6 +247,7 @@ export const useBookingDraft = defineStore(
                 ? {
                       key: 'website-booking-draft',
                       storage: window.localStorage,
+                      pick: ['boatSlug', 'date', 'adults', 'children'],
                   }
                 : false,
     },

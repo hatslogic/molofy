@@ -1,20 +1,23 @@
 # 07 — Performance & Scalability
 
+> **Re-review 2026-12-21** at `908383d`. A **Status** column was added to every finding. ✅ resolved · 🟡 partly fixed · 🔴 still open · ⬆️ got worse · 🆕 new in this run. Text of unchanged findings is kept from the 2026-12-18 review; changes are marked _Update 12-21_.
+
 For the current data volume (a handful of boats, thousands of bookings) performance is not a problem. Indexes on the hot paths are already good (`boat_booking_holds_inventory_index (departure_id, status, expires_at)`, `boat_bookings (departure_id, booking_status)`, `boat_booking_check_ins (departure_id, undone_at)`, unique `(experience_id, departure_at)` on departures), lists are eager-loaded, and the CSV export is chunked (`FromQuery` + `WithCustomChunkSize`). The items below matter at season peak or as data grows.
 
 ## Summary table
 
-| ID      | Impact | Finding                                                                                 |
-| ------- | ------ | --------------------------------------------------------------------------------------- |
-| PERF-01 | Medium | Public availability recomputed on every page view for a 12-month window, uncached       |
-| PERF-02 | Medium | `LOWER(col) LIKE '%term%'` searches cannot use B-tree indexes                           |
-| PERF-03 | Medium | Infrastructure defaults: sessions, cache and queue all on the database                  |
-| PERF-04 | Low    | Stats run three aggregate queries over the whole bookings table on every filter request |
-| PERF-05 | Low    | Small N+1s in refund calculation and booking list mapping                               |
-| PERF-06 | Low    | Seat queries per request duplicated (catalog + booking + Inertia props)                 |
-| PERF-07 | Low    | Front-end bundle: several heavy UI libraries; hand-rolled QR encoder                    |
-| PERF-08 | Low    | Module loader scans the filesystem on each boot                                         |
-| PERF-09 | Info   | No query/perf monitoring in place                                                       |
+| ID      | Status  | Impact | Finding                                                                                 |
+| ------- | ------- | ------ | --------------------------------------------------------------------------------------- |
+| PERF-01 | 🔴 Open | Medium | Public availability recomputed on every page view for a 12-month window, uncached       |
+| PERF-02 | 🔴 Open | Medium | `LOWER(col) LIKE '%term%'` searches cannot use B-tree indexes                           |
+| PERF-03 | 🔴 Open | Medium | Infrastructure defaults: sessions, cache and queue all on the database                  |
+| PERF-04 | 🔴 Open | Low    | Stats run three aggregate queries over the whole bookings table on every filter request |
+| PERF-05 | 🔴 Open | Low    | Small N+1s in refund calculation and booking list mapping                               |
+| PERF-06 | 🔴 Open | Low    | Seat queries per request duplicated (catalog + booking + Inertia props)                 |
+| PERF-07 | 🔴 Open | Low    | Front-end bundle: several heavy UI libraries; hand-rolled QR encoder                    |
+| PERF-08 | 🔴 Open | Low    | Module loader scans the filesystem on each boot                                         |
+| PERF-09 | 🔴 Open | Info   | No query/perf monitoring in place                                                       |
+| PERF-10 | 🆕 New  | Low    | N+1: `dateReached()` lazy-loads `boat` for every departure in the admin month view      |
 
 ---
 
@@ -23,6 +26,8 @@ For the current data volume (a handful of boats, thousands of bookings) performa
 `WebsiteCatalogService::availabilityBySlug()` loads all open departures for 12 months and runs `remainingSeats()` (3 queries: departures, booked sum with join, held sum). It is called on every booking wizard page (`bookingProps()` is shared by create, visitor, summary, checkout, confirmation) and on boat detail pages _(inferred)_.
 
 **Fix:** cache per experience for 30–60 s (`Cache::flexible()` in Laravel 11+ for stale-while-revalidate) keyed by `experience_id`, bust on hold/booking/departure change via model events. Only pass `availability` to the pages that render the calendar (`create`), not to visitor/summary/confirmation.
+
+**Update 12-21:** Still open; `POST booking/start` now computes the same 12-month availability (SEC-04).
 
 ## PERF-02 — Search
 
@@ -69,3 +74,7 @@ A single wizard request computes seats in `availabilityBySlug()` and again in `a
 ## PERF-09 — Monitoring
 
 No Telescope/Pulse/Nightwatch configured (env flags exist in `phpunit.xml`). Add **Laravel Pulse** (slow queries, slow requests, queue throughput) or Nightwatch in staging/production and log slow queries (`DB::whenQueryingForLongerThan(500, ...)`).
+
+## PERF-10 — Lazy boat load per departure (Low) 🆕
+
+`DepartureAvailabilityService::monthDepartures()` loads departures through `boatDepartures()` (eager-loads `experience.experienceType` only) and then calls `withManagementFlags()` → `BoatDeparture::dateReached()` → `loadMissing('boat')` for **each** departure: one extra query per departure in the month view. Pass the already-loaded boat (`$departure->setRelation('boat', $boat)`) or add `boat` to the eager load.

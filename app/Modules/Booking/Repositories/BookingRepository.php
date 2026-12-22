@@ -6,11 +6,10 @@ use App\Modules\Boat\Models\Boat;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingContactDetail;
-use App\Modules\Booking\Models\BoatBookingHold;
-use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
+use App\Modules\Experience\Services\DepartureAvailabilityService;
 use App\Modules\Provider\Models\Provider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -168,6 +167,7 @@ class BookingRepository
     public function moveCandidates(BoatBooking $booking): array
     {
         return BoatDeparture::query()
+            ->with('boat')
             ->where('experience_id', $booking->departure->experience_id)
             ->where('status', 'open')
             ->where('departure_at', '>', now())
@@ -187,24 +187,7 @@ class BookingRepository
      */
     public function freeSeats(BoatDeparture $departure): int
     {
-        $booked = (int) BoatBookingItem::query()
-            ->where('consumes_seat_snapshot', true)
-            ->whereHas(
-                'booking',
-                fn (Builder $booking): Builder => $booking
-                    ->where('departure_id', $departure->id)
-                    ->whereIn('booking_status', config('booking.groups.seat_taking')),
-            )
-            ->selectRaw('COALESCE(SUM(quantity - cancelled_quantity), 0) AS seats')
-            ->value('seats');
-
-        $held = (int) BoatBookingHold::query()
-            ->where('departure_id', $departure->id)
-            ->where('status', 'active')
-            ->where('expires_at', '>', now())
-            ->sum('seat_count');
-
-        return max(0, $departure->seat_limit - $booked - $held);
+        return app(DepartureAvailabilityService::class)->remainingSeats([$departure->id])[$departure->id] ?? 0;
     }
 
     /**

@@ -74,3 +74,7 @@ Rule of thumb for the team: a page component > 300 lines of **script+template** 
 
 - Add `phpmetrics/phpmetrics` or `nunomaduro/phpinsights` in CI (report-only first) with thresholds: cyclomatic complexity per method ≤ 10, class length ≤ 400.
 - `eslint-plugin-vue` rules `vue/max-lines-per-block` (script ≤ 250) and `max-lines-per-function` (≤ 60) as warnings.
+
+## 6. Update 12-21
+
+Sizes now (lines): `WebsiteCatalogService` 770, `WebsiteBookingService` 756, `Website\BookingController` 450, `DepartureAvailabilityService` 441, `DepartureController` 208, new `OperatorCheckInService` 203. Front end: `Confirmation.vue` 950, `VisitorInformation.vue` 810, `Create.vue` 628, new `website/stores/bookingDraft.ts` 253, new `operator/QrScan.vue` 343. Nothing from sections 1–4 has been split yet; the new operator classes are well sized.

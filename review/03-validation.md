@@ -1,24 +1,26 @@
 # 03 — Validation Review
 
+> **Re-review 2026-12-21** at `908383d`. A **Status** column was added to every finding. ✅ resolved · 🟡 partly fixed · 🔴 still open · ⬆️ got worse · 🆕 new in this run. Text of unchanged findings is kept from the 2026-12-18 review; changes are marked _Update 12-21_.
+
 Overall: every write endpoint uses a FormRequest, rules are explicit, and services re-check business invariants under locks (good defence in depth). The gaps are in **read/filter endpoints**, **free-text fields on the public site**, and **consistency** between layers.
 
 ## Summary table
 
-| ID     | Severity | Finding                                                                                                          |
-| ------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| VAL-01 | Medium   | User and Provider `filter()` endpoints use a raw `Request` — `status` goes straight into `where('is_active', …)` |
-| VAL-02 | Medium   | `BookingListValidationRequest` does not validate `search`, `sort_by`, `sort_order`, `per_page`                   |
-| VAL-03 | Medium   | `LIKE` search does not escape `%` and `_`; no max length on user/provider search                                 |
-| VAL-04 | Medium   | Public visitor form: names, phone and address accept any characters including newlines and Markdown              |
-| VAL-05 | Medium   | No server-side record/validation of Terms & Privacy acceptance on booking                                        |
-| VAL-06 | Low      | `DepartureIndexRequest`: `experience` rule depends on `boat`; without `boat` every experience id fails           |
-| VAL-07 | Low      | Inconsistent max lengths for the same concept (phone 30 / 40 / 50) and no normalisation of guest e-mail          |
-| VAL-08 | Low      | Enumerations duplicated as literals in rules (`cancellation_source`, referral list, countries)                   |
-| VAL-09 | Low      | Inline `$request->validate()` in controllers (`resendConfirmation`, `LocaleController`)                          |
-| VAL-10 | Low      | Date rules do not express business limits (past dates, booking window) at request level                          |
-| VAL-11 | Low      | Provider boat schedule cannot express overnight trips (`return_time` must be `after` departure)                  |
-| VAL-12 | Low      | `move`/`cancel` item ids validated only by existence, not ownership, at request level                            |
-| VAL-13 | Info     | `authorize()` returns `true` everywhere — fine with route middleware, but see SEC-01                             |
+| ID     | Status  | Severity | Finding                                                                                                          |
+| ------ | ------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| VAL-01 | 🔴 Open | Medium   | User and Provider `filter()` endpoints use a raw `Request` — `status` goes straight into `where('is_active', …)` |
+| VAL-02 | 🔴 Open | Medium   | `BookingListValidationRequest` does not validate `search`, `sort_by`, `sort_order`, `per_page`                   |
+| VAL-03 | 🔴 Open | Medium   | `LIKE` search does not escape `%` and `_`; no max length on user/provider search                                 |
+| VAL-04 | 🔴 Open | Medium   | Public visitor form: names, phone and address accept any characters including newlines and Markdown              |
+| VAL-05 | 🔴 Open | Medium   | No server-side record/validation of Terms & Privacy acceptance on booking                                        |
+| VAL-06 | 🔴 Open | Low      | `DepartureIndexRequest`: `experience` rule depends on `boat`; without `boat` every experience id fails           |
+| VAL-07 | 🔴 Open | Low      | Inconsistent max lengths for the same concept (phone 30 / 40 / 50) and no normalisation of guest e-mail          |
+| VAL-08 | 🔴 Open | Low      | Enumerations duplicated as literals in rules (`cancellation_source`, referral list, countries)                   |
+| VAL-09 | 🔴 Open | Low      | Inline `$request->validate()` in controllers (`resendConfirmation`, `LocaleController`)                          |
+| VAL-10 | 🔴 Open | Low      | Date rules do not express business limits (past dates, booking window) at request level                          |
+| VAL-11 | 🔴 Open | Low      | Provider boat schedule cannot express overnight trips (`return_time` must be `after` departure)                  |
+| VAL-12 | 🔴 Open | Low      | `move`/`cancel` item ids validated only by existence, not ownership, at request level                            |
+| VAL-13 | 🔴 Open | Info     | `authorize()` returns `true` everywhere — fine with route middleware, but see SEC-01                             |
 
 ---
 
@@ -89,6 +91,8 @@ Rule::exists('boat_experiences', 'id')->where('boat_id', $this->integer('boat'))
 
 If `boat` is omitted, `integer('boat')` is `0` and any `experience` fails with "selected experience is invalid", while the controller would otherwise default to the first boat. Use `->when($this->filled('boat'), …)` or add `required_with:experience` to `boat`.
 
+**Update 12-21:** Still open; the rule now applies to `POST departures/filter` (the index page no longer validates input). The front end normally sends `boat`, so the impact is lower.
+
 ## VAL-07 — Inconsistent lengths and normalisation (Low)
 
 | Concept                                  | Rule                                  | DB column     |
@@ -111,6 +115,8 @@ Use backed enums (`CancellationSource`, `ReferralSource`) with `Rule::enum()`, a
 ## VAL-09 — Inline validation (Low)
 
 `BookingActionController::resendConfirmation()` and `LocaleController::update()` validate inline. For consistency with the rest of the codebase (and to keep controllers thin), use FormRequests (`ResendConfirmationRequest`).
+
+**Update 12-21:** Still open, plus a new instance: `OperatorPortalController::list()` validates `date` inline.
 
 ## VAL-10 — Date rules (Low)
 

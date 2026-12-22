@@ -100,6 +100,7 @@ class ProviderRepository
     public function findOperatorUser(Provider $provider, string $roleName): ?User
     {
         return $provider->users()
+            ->where('users.is_active', true)
             ->wherePivot('is_active', true)
             ->whereHas('roles', fn ($query) => $query->where('name', $roleName))
             ->first();

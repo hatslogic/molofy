@@ -1,29 +1,33 @@
 # 01 — Security Review
 
+> **Re-review 2026-12-21** at `908383d`. A **Status** column was added to every finding. ✅ resolved · 🟡 partly fixed · 🔴 still open · ⬆️ got worse · 🆕 new in this run. Text of unchanged findings is kept from the 2026-12-18 review; changes are marked _Update 12-21_.
+
 Severity legend: Critical / High / Medium / Low. Each finding lists **Where**, **What**, **Impact**, **Fix**.
 
 ## Summary table
 
-| ID     | Severity            | Finding                                                                                                                         |
-| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| SEC-01 | **High**            | Departure routes have no permission middleware — any authenticated user can close departures, cancel bookings and queue refunds |
-| SEC-02 | **High**            | Deactivated users (`is_active = false`) can still log in and keep existing sessions                                             |
-| SEC-03 | **High** (business) | Public bookings are set to `confirmed` with no payment                                                                          |
-| SEC-04 | **High**            | No rate limiting on public booking endpoints — seat-hold / inventory exhaustion                                                 |
-| SEC-05 | **Medium-High**     | Confirmation page exposes full guest PII to anyone holding the booking reference                                                |
-| SEC-06 | Medium              | Boarding-pass QR encodes only the booking reference (forgeable), not a signed token                                             |
-| SEC-07 | Medium              | Flash toast renders `data.message` through `innerHTML` (still open from last review)                                            |
-| SEC-08 | Medium              | Markdown injection in booking e-mails via guest-supplied names                                                                  |
-| SEC-09 | Medium              | No security headers (CSP, HSTS, X-Frame-Options, Referrer-Policy) and no trusted-proxy config                                   |
-| SEC-10 | Medium              | Provider scan PIN stored reversibly and redisplayed in the admin UI                                                             |
-| SEC-11 | Medium              | Unbounded PII export (CSV) without audit trail                                                                                  |
-| SEC-12 | Low                 | `auth.user` shares the full User model to every Inertia page                                                                    |
-| SEC-13 | Low                 | Locale cookie hard-codes `secure = false`; `SESSION_SECURE_COOKIE` not set in `.env.example`                                    |
-| SEC-14 | Low                 | 40 models use `$guarded = []` (mass-assignment safety relies only on callers)                                                   |
-| SEC-15 | Low                 | Resend-email actions have no throttle (mail flooding of guests/operators)                                                       |
-| SEC-16 | Low                 | `v-html` used for translated headings (`SectionHead`, `AboutSection`, `Create.vue`)                                             |
-| SEC-17 | Low                 | `.env.example` defaults: `APP_DEBUG=true`, `LOG_LEVEL=debug`, `SESSION_ENCRYPT=false`                                           |
-| SEC-18 | Info                | Dead `app/Modules/Core/Http/Kernel.php` suggests a second middleware stack that is not used                                     |
+| ID     | Status      | Severity            | Finding                                                                                                                                            |
+| ------ | ----------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEC-01 | ✅ Resolved | **High**            | Departure routes have no permission middleware — any authenticated user can close departures, cancel bookings and queue refunds                    |
+| SEC-02 | 🔴 Open     | **High**            | Deactivated users (`is_active = false`) can still log in and keep existing sessions                                                                |
+| SEC-03 | 🔴 Open     | **High** (business) | Public bookings are set to `confirmed` with no payment                                                                                             |
+| SEC-04 | 🔴 Open     | **High**            | No rate limiting on public booking endpoints — seat-hold / inventory exhaustion                                                                    |
+| SEC-05 | 🔴 Open     | **Medium-High**     | Confirmation page exposes full guest PII to anyone holding the booking reference                                                                   |
+| SEC-06 | 🔴 Open     | Medium              | Boarding-pass QR encodes only the booking reference (forgeable), not a signed token                                                                |
+| SEC-07 | 🔴 Open     | Medium              | Flash toast renders `data.message` through `innerHTML` (still open from last review)                                                               |
+| SEC-08 | 🔴 Open     | Medium              | Markdown injection in booking e-mails via guest-supplied names                                                                                     |
+| SEC-09 | 🔴 Open     | Medium              | No security headers (CSP, HSTS, X-Frame-Options, Referrer-Policy) and no trusted-proxy config                                                      |
+| SEC-10 | 🟡 Partly   | Medium              | Provider scan PIN stored reversibly and redisplayed in the admin UI                                                                                |
+| SEC-11 | 🔴 Open     | Medium              | Unbounded PII export (CSV) without audit trail                                                                                                     |
+| SEC-12 | 🔴 Open     | Low                 | `auth.user` shares the full User model to every Inertia page                                                                                       |
+| SEC-13 | 🔴 Open     | Low                 | Locale cookie hard-codes `secure = false`; `SESSION_SECURE_COOKIE` not set in `.env.example`                                                       |
+| SEC-14 | 🔴 Open     | Low                 | 40 models use `$guarded = []` (mass-assignment safety relies only on callers)                                                                      |
+| SEC-15 | 🔴 Open     | Low                 | Resend-email actions have no throttle (mail flooding of guests/operators)                                                                          |
+| SEC-16 | 🔴 Open     | Low                 | `v-html` used for translated headings (`SectionHead`, `AboutSection`, `Create.vue`)                                                                |
+| SEC-17 | 🔴 Open     | Low                 | `.env.example` defaults: `APP_DEBUG=true`, `LOG_LEVEL=debug`, `SESSION_ENCRYPT=false`                                                              |
+| SEC-18 | 🔴 Open     | Info                | Dead `app/Modules/Core/Http/Kernel.php` suggests a second middleware stack that is not used                                                        |
+| SEC-19 | 🆕 New      | Medium              | Operator PIN login opens a full `web` session for a shared user account — reaches `auth`-only routes, ignores `users.is_active` and 2FA            |
+| SEC-20 | 🆕 New      | Low                 | Operator lookup checks booking status before provider ownership; distinct messages reveal other providers' bookings; lookup/check-in not throttled |
 
 ---
 
@@ -51,6 +55,8 @@ Every other module wraps its routes in `permission:` middleware (`Bookings Cance
 3. Hide the sidebar entry / buttons by permission on the front end.
 4. Add negative tests: a user without the permission gets 403 on each route.
 
+**Update 12-21:** **Resolved.** `Experience/Routes/web.php` now wraps read routes in `permission:Departures View` and mutations in `permission:Departures Edit`; `CloseDepartureRequest::authorize()` additionally requires `Bookings Cancel` when `cancel_bookings` is true; both permissions are seeded for `platform_admin`; the sidebar entry is permission-gated; `DepartureIndexTest` has 403 tests for users without permissions, view-only users and editors without `Bookings Cancel`. Deployment note: see OPS-12.
+
 ## SEC-02 — Inactive users can log in (High)
 
 **Where:** `FortifyServiceProvider` (no `Fortify::authenticateUsing`), `User::$is_active`, `UserService::update()`.
@@ -70,6 +76,8 @@ Fortify::authenticateUsing(function (Request $request) {
 ```
 
 Plus an `EnsureUserIsActive` middleware in the `web` group (logs out and redirects if `is_active` became false), and on deactivation delete the user's rows from `sessions` (`SESSION_DRIVER=database`) and their passkeys/remember token. Passkey login must go through the same check. Also prevent users from deactivating themselves.
+
+**Update 12-21:** Still open — `FortifyServiceProvider` has no `authenticateUsing`, and there is no active-user middleware. The new operator PIN login is a second way in that also ignores `users.is_active` (it checks only the provider pivot's `is_active`) — see SEC-19.
 
 ## SEC-03 — Booking confirmed without payment (High, business critical)
 
@@ -92,6 +100,8 @@ Each `POST booking/draft` from a new session creates a `pending_payment` booking
 - Consider Cloudflare Turnstile / hCaptcha on the visitor step.
 - Monitoring alert when held seats on a departure exceed X% (see OPS-04).
 
+**Update 12-21:** Still open. `BookingController::start()` now also calls `WebsiteCatalogService::availabilityBySlug()` (12-month window) on every POST, so an unthrottled `POST booking/start` is now also a cheap way to load the database (PERF-01).
+
 ## SEC-05 — Confirmation page leaks guest PII by reference (Medium-High)
 
 **Where:** `BookingController::confirmation()` → `findConfirmedByReference($ref)` → `confirmationBooking()` → `visitorFromBooking()`.
@@ -108,6 +118,8 @@ The scanner (to be built under the provider scan link) will receive only the ref
 
 **Fix:** Encode a server-issued signed value (e.g. `ticket_id.HMAC(ticket_id|booking_id|credential_version)`), generated server-side and stored in `boat_booking_tickets`; revoke on cancellation (the cancellation service already sets `revoked_at`). Validate at scan time with `hash_equals`.
 
+**Update 12-21:** Still open, and now more relevant: the operator QR scanner exists (`operator/QrScan.vue` → `POST scan/providers/{key}/qr/lookup` → `check-in`). `OperatorCheckInService::parseReference()` accepts the bare reference (or a `Booking reference:` line), so a QR generated from any known reference boards that booking's guests; the real guest then gets "already allowed in". `boat_booking_tickets` is still unused.
+
 ## SEC-07 — `innerHTML` toast sink (Medium, open since 2026-12-10)
 
 **Where:** `resources/js/lib/flashToast.ts` line 29.
@@ -121,10 +133,12 @@ Messages are translation strings today, but the next toast that includes a boat 
 **Fix:** Build the DOM with `textContent`:
 
 ```ts
-const body = document.createElement('div');
-body.className = 'toast-body';
+const body = document.createElement("div");
+body.className = "toast-body";
 body.textContent = data.message;
 ```
+
+**Update 12-21:** Still open (`flashToast.ts` line 29). The operator scanner now also calls `showToast()` with a server-supplied `message`.
 
 ## SEC-08 — Markdown injection in booking e-mails (Medium)
 
@@ -147,6 +161,8 @@ No middleware sets `Content-Security-Policy`, `Strict-Transport-Security`, `X-Fr
 A PIN only needs to be verified, not read back. Anyone with `Providers Edit` (or DB + `APP_KEY`) can read every provider's PIN. The scan link suffix is 6 random lowercase alphanumerics after predictable company initials.
 
 **Fix:** Store `pin_hash` (`Hash::make`), show the PIN **once** after regeneration (flash), never again. When the scan endpoint is built: throttle per link and per IP (e.g. 5 attempts / 15 min), lock after N failures, log attempts, and bind to `credential_version`. Increase the link entropy to ≥ 128 bits (`Str::random(32)`).
+
+**Update 12-21:** **Partly addressed.** The PIN check endpoint now exists: `OperatorAuthService::login()` uses `hash_equals`, a per-(link, IP) limiter (5 per 60 s) plus route `throttle:5,1`, regenerates the session, and binds the session to `credential_version` so renewing credentials ends existing sessions (tested). Still open: the PIN is still stored with the `encrypted` cast and returned by `ProviderResource`; limits are per IP only — no lockout or alert per link, so a distributed guesser is not stopped (10⁶ PINs); the link suffix is still 6 lowercase characters after the company initials.
 
 ## SEC-11 — Unbounded PII export without audit (Medium)
 
@@ -188,6 +204,26 @@ All controller paths currently pass `$request->validated()` or explicit arrays, 
 
 ---
 
+## SEC-19 — Operator PIN login creates a full user session (Medium) 🆕
+
+**Where:** `OperatorAuthService::login()` → `Auth::login($user)` on the `web` guard; `ProviderRepository::findOperatorUser()`; `routes/settings.php`.
+
+A correct 6-digit PIN logs the browser in as the provider's `boat_operator` **User** (shared by everyone at the pier who knows the PIN). That session is a normal authenticated session, so:
+
+- every route guarded only by `auth`/`verified` is reachable — today `PATCH settings/profile` lets anyone with the PIN change the shared account's name and **e-mail** (which also clears `email_verified_at`); any future `auth`-only route is exposed too;
+- `findOperatorUser()` checks `provider_users.is_active` but not `users.is_active` (SEC-02), and `Auth::login()` skips the user's 2FA challenge;
+- check-ins are recorded as `checked_in_by_user_id` = the shared user, so there is no per-person accountability (OBS-02).
+
+**Fix:** Do not log in a `User` for the portal. Keep the portal on its own session keys (as `EnsureOperatorAuthenticated` already does) or a dedicated `operator` guard with no access to `web` routes; record the scan link / device and an optional staff name on each check-in. If a user login is kept, check `users.is_active`, block `settings/*` for the `boat_operator` role, and add tests for both.
+
+## SEC-20 — Operator lookup leaks other providers' bookings (Low) 🆕
+
+**Where:** `OperatorCheckInService::getBooking()`; `Provider/Routes/web.php` (`qr/lookup`, `check-in`).
+
+The checks run in this order: not found → **not confirmed** → **not your provider** → not today → past → already checked in. An operator of provider A therefore learns, for any reference, whether it exists, whether it is confirmed, and that it belongs to someone else. Neither endpoint is throttled.
+
+**Fix:** Scope the query by provider (`where('provider_id', $provider->id)`) so foreign and unknown references return the same "No booking was found" message; then check status. Add `throttle:30,1` to `qr/lookup` and `check-in`.
+
 ## Good security controls observed
 
 - Permission middleware on Booking, Provider, Setting and User routes; `scopeBindings()` on provider→boat.
@@ -199,3 +235,5 @@ All controller paths currently pass `$request->validated()` or explicit arrays, 
 - Self-deletion blocked; account deletion requires password.
 - Seeder default password only in `local`.
 - `persist-credentials: false` and pinned action SHAs in CI.
+
+- _New 12-21:_ operator portal — session regenerated on PIN login, session bound to scan key and `credential_version`, revoked links 404, provider scoping on check-in, partial unique index `boat_booking_check_ins_active_booking_unique` against double check-in, row lock in `allowIn()`, and a dedicated test file (`OperatorPortalTest`).

@@ -35,9 +35,6 @@ class DepartureAvailabilityService
     /** Bookings shown per page on the departure details page. */
     private const BOOKING_PAGE_SIZE = 10;
 
-    /** @var list<string> Booking statuses whose seats count against a departure. */
-    private const SEAT_CONSUMING_BOOKING_STATUSES = ['confirmed', 'partially_cancelled'];
-
     /**
      * List the active boats offered in the boat selector.
      *
@@ -391,7 +388,7 @@ class DepartureAvailabilityService
         return BoatBookingItem::query()
             ->join('boat_bookings', 'boat_bookings.id', '=', 'boat_booking_items.booking_id')
             ->whereIn('boat_bookings.departure_id', $departureIds)
-            ->whereIn('boat_bookings.booking_status', self::SEAT_CONSUMING_BOOKING_STATUSES)
+            ->whereIn('boat_bookings.booking_status', config('booking.groups.seat_taking'))
             ->where('boat_booking_items.consumes_seat_snapshot', true)
             ->groupBy('boat_bookings.departure_id')
             ->selectRaw('boat_bookings.departure_id as departure_id, SUM(boat_booking_items.quantity - boat_booking_items.cancelled_quantity) as seats')

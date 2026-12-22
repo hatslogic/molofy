@@ -493,13 +493,17 @@ describe('booking details', function () {
             'seat_limit' => 5,
         ]);
 
+        $expectedReturnTime = $other->return_at->copy()
+            ->setTimezone($other->boat->timezone ?: config('app.timezone'))
+            ->format('H:i');
+
         $this->actingAs(makeBookingAdmin())
             ->get(route('bookings.show', $booking))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('booking.move_options', 1)
                 ->where('booking.move_options.0.id', $other->id)
                 ->where('booking.move_options.0.free_seats', 5)
-                ->where('booking.move_options.0.return_time', '12:00'));
+                ->where('booking.move_options.0.return_time', $expectedReturnTime));
     });
 
     test('move options are hidden from users who cannot edit', function () {

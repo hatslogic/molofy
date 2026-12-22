@@ -35,7 +35,7 @@ class LocaleController
         }
 
         return back()->withCookie(
-            cookie('locale', $locale, 60 * 24 * 365, '/', null, null, false),
+            cookie('locale', $locale, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'lax'),
         );
     }
 }

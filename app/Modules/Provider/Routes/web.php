@@ -15,8 +15,12 @@ Route::prefix('scan/providers/{scanKey}')->where(['scanKey' => '[A-Za-z0-9_-]+']
     Route::middleware('operator')->group(function (): void {
         Route::post('/logout', [OperatorAuthController::class, 'logout'])->name('operator.logout');
         Route::get('/qr', [OperatorPortalController::class, 'scanner'])->name('operator.qr');
-        Route::post('/qr/lookup', [OperatorPortalController::class, 'find'])->name('operator.qr.lookup');
-        Route::post('/check-in', [OperatorPortalController::class, 'allowIn'])->name('operator.check-in');
+        Route::post('/qr/lookup', [OperatorPortalController::class, 'find'])
+            ->middleware('throttle:30,1')
+            ->name('operator.qr.lookup');
+        Route::post('/check-in', [OperatorPortalController::class, 'allowIn'])
+            ->middleware('throttle:30,1')
+            ->name('operator.check-in');
         Route::get('/experiences', [OperatorPortalController::class, 'list'])->name('operator.experiences');
     });
 });
