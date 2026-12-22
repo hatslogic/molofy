@@ -452,7 +452,7 @@ class DemoProviderBoatSeeder extends Seeder
         BoatImage::query()->where('boat_id', $boat->id)->delete();
 
         foreach ($paths as $index => $relativePath) {
-            $path = asset(ltrim($relativePath, '/'));
+            $path = '/'.ltrim($relativePath, '/');
             $alt = $this->tr([
                 'de' => $title,
                 'en' => $title,

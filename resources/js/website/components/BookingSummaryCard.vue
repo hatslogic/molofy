@@ -38,7 +38,13 @@ const coverImage = computed(() => props.boat.gallery[0] ?? '');
 <template>
     <div class="summary-card flow-card">
         <div v-if="showMedia && coverImage" class="summary-card__media">
-            <img :src="coverImage" :alt="boat.name" />
+            <img
+                :src="coverImage"
+                :alt="boat.name"
+                width="800"
+                height="425"
+                decoding="async"
+            />
             <span class="chip chip--glass">{{ boat.typeLabel }}</span>
         </div>
 

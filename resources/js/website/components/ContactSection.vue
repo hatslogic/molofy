@@ -11,6 +11,42 @@ const { t } = useTranslations();
         id="contact"
         aria-labelledby="contactTitle"
     >
+        <picture class="contact__media" aria-hidden="true">
+            <source
+                media="(max-width: 760px)"
+                srcset="/images/website/contact-bg-mobile.webp"
+                type="image/webp"
+            />
+            <source
+                media="(max-width: 760px)"
+                srcset="/images/website/contact-bg-mobile.jpg"
+                type="image/jpeg"
+            />
+            <source
+                media="(max-width: 1100px)"
+                srcset="/images/website/contact-bg-tablet.webp"
+                type="image/webp"
+            />
+            <source
+                media="(max-width: 1100px)"
+                srcset="/images/website/contact-bg-tablet.jpg"
+                type="image/jpeg"
+            />
+            <source
+                srcset="/images/website/contact-bg.webp"
+                type="image/webp"
+            />
+            <img
+                src="/images/website/gallery-anchorage.jpg"
+                alt=""
+                width="1600"
+                height="900"
+                loading="lazy"
+                decoding="async"
+            />
+        </picture>
+        <div class="contact__overlay" aria-hidden="true"></div>
+
         <div class="container contact__grid">
             <div class="contact__info">
                 <SectionHead
@@ -59,14 +95,9 @@ const { t } = useTranslations();
 
 .contact {
     position: relative;
-    background:
-        linear-gradient(
-            90deg,
-            rgba($navy-900, 0.95) 0%,
-            rgba($navy-900, 0.85) 50%,
-            rgba($navy-900, 0.55) 100%
-        ),
-        url('/images/website/gallery-anchorage.jpg') center / cover no-repeat;
+    overflow: hidden;
+    isolation: isolate;
+    background: $navy-900;
     color: rgba($white, 0.75);
 
     .section-title {
@@ -80,6 +111,32 @@ const { t } = useTranslations();
     .section-text {
         color: rgba($white, 0.75);
     }
+}
+
+.contact__media {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+    }
+}
+
+.contact__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        90deg,
+        rgba($navy-900, 0.95) 0%,
+        rgba($navy-900, 0.85) 50%,
+        rgba($navy-900, 0.55) 100%
+    );
 }
 
 .contact__grid {

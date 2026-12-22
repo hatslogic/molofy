@@ -140,6 +140,9 @@ onBeforeUnmount(() => {
                             :src="current.src"
                             :alt="t(current.alt)"
                             class="gallery-lightbox__image"
+                            width="1600"
+                            height="1067"
+                            decoding="async"
                         />
                         <figcaption class="gallery-lightbox__caption">
                             <span>{{ t(current.caption) }}</span>

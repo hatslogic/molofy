@@ -126,7 +126,13 @@ const confirmBooking = (): void => {
                         </p>
 
                         <div class="review-boat">
-                            <img :src="boat.gallery[0]" :alt="boat.name" />
+                            <img
+                                :src="boat.gallery[0]"
+                                :alt="boat.name"
+                                width="800"
+                                height="600"
+                                decoding="async"
+                            />
                             <div>
                                 <span class="badge-navy">{{
                                     boat.typeLabel
