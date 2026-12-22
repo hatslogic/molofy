@@ -2,11 +2,9 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
-import type { WebsiteExperienceDetail } from '@/types';
+import type { WebsiteBookingQuote, WebsiteExperienceDetail } from '@/types';
 import {
-    calcPrice,
     formatBookingDate,
-    formatMoney,
     guestText,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
@@ -17,24 +15,18 @@ const props = withDefaults(
     defineProps<{
         boat: WebsiteExperienceDetail;
         draft: BookingDraft;
+        quote?: WebsiteBookingQuote | null;
         editHref?: string;
         showMedia?: boolean;
     }>(),
     {
+        quote: null,
         // Vue boolean props default to false unless overridden.
         showMedia: true,
     },
 );
 
-const price = computed(() =>
-    calcPrice(
-        props.boat.priceAdult,
-        props.boat.priceChild,
-        props.draft,
-        props.boat.deposit,
-        props.boat,
-    ),
-);
+const price = computed(() => props.quote ?? null);
 
 const dateLabel = computed(
     () => formatBookingDate(props.draft.date) || t('Choose a Date'),
@@ -77,7 +69,7 @@ const coverImage = computed(() => props.boat.gallery[0] ?? '');
                 </div>
             </dl>
 
-            <dl class="sum-lines">
+            <dl v-if="price" class="sum-lines">
                 <div
                     v-for="line in price.lines"
                     :key="line.label"
@@ -87,14 +79,14 @@ const coverImage = computed(() => props.boat.gallery[0] ?? '');
                         {{ line.label }}
                         <small>{{ line.detail }}</small>
                     </dt>
-                    <dd>{{ formatMoney(line.amount) }}</dd>
+                    <dd>{{ line.lineTotal.formatted }}</dd>
                 </div>
             </dl>
 
-            <dl class="sum-totals">
+            <dl v-if="price" class="sum-totals">
                 <div class="sum-row sum-row--total">
                     <dt>{{ t('Total Price') }}</dt>
-                    <dd>{{ formatMoney(price.total) }}</dd>
+                    <dd>{{ price.total.formatted }}</dd>
                 </div>
                 <div class="sum-row">
                     <dt>
@@ -104,17 +96,17 @@ const coverImage = computed(() => props.boat.gallery[0] ?? '');
                             })
                         }}
                     </dt>
-                    <dd>{{ formatMoney(price.deposit) }}</dd>
+                    <dd>{{ price.deposit.formatted }}</dd>
                 </div>
                 <div class="sum-row">
                     <dt>{{ t('Pay on Board (Cash or Card)') }}</dt>
-                    <dd>{{ formatMoney(price.onBoard) }}</dd>
+                    <dd>{{ price.balance.formatted }}</dd>
                 </div>
             </dl>
 
-            <div class="sum-today">
+            <div v-if="price" class="sum-today">
                 <span>{{ t('Due Today') }}</span>
-                <strong>{{ formatMoney(price.deposit) }}</strong>
+                <strong>{{ price.deposit.formatted }}</strong>
             </div>
 
             <p class="sum-note">

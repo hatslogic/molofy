@@ -5,7 +5,7 @@ namespace App\Modules\Booking\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class BookingListValidationRequest extends FormRequest
+class ListBookingsRequest extends FormRequest
 {
     /**
      * Authorization is handled by the route permission middleware.

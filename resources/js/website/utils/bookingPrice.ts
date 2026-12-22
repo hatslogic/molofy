@@ -14,41 +14,11 @@ type CategoryLabels = Pick<
     'adultLabel' | 'childLabel'
 >;
 
-export type PriceLine = {
-    label: string;
-    detail: string;
-    amount: number;
-};
-
-export type BookingPrice = {
-    adultPrice: number;
-    childPrice: number;
-    guests: number;
-    lines: PriceLine[];
-    total: number;
-    deposit: number;
-    onBoard: number;
-    depositLabel: string;
-};
-
 /**
- * Parse display prices like "€150" into a number.
- */
-export function parseMoney(value: string | number): number {
-    if (typeof value === 'number') {
-        return value;
-    }
-
-    const parsed = Number(String(value).replace(/[^\d.]/g, ''));
-
-    return Number.isFinite(parsed) ? parsed : 0;
-}
-
-/**
- * Format a euro amount for display.
+ * Format a euro amount for display without rounding away cents.
  */
 export function formatMoney(amount: number): string {
-    return `€${Math.round(amount)}`;
+    return `€${amount.toFixed(2)}`;
 }
 
 /**
@@ -93,73 +63,6 @@ export function depositLabel(deposit?: WebsiteDeposit | null): string {
     }
 
     return `${trimPercent(depositPercent(deposit))}%`;
-}
-
-/**
- * Calculate booking totals and deposit from boat rates, guests, and deposit settings.
- */
-export function calcPrice(
-    adultPriceRaw: string | number,
-    childPriceRaw: string | number,
-    draft: BookingDraft,
-    depositSetting?: WebsiteDeposit | null,
-    labels?: Partial<CategoryLabels> | null,
-): BookingPrice {
-    const adultPrice = parseMoney(adultPriceRaw);
-    const childPrice = parseMoney(childPriceRaw);
-    const guests = draft.adults + draft.children;
-    const { adultLabel, childLabel } = categoryLabels(labels);
-    const lines: PriceLine[] = [];
-
-    if (draft.adults > 0) {
-        lines.push({
-            label: `${draft.adults} ${adultLabel}`,
-            detail: `${draft.adults} × ${formatMoney(adultPrice)}`,
-            amount: draft.adults * adultPrice,
-        });
-    }
-
-    if (draft.children > 0) {
-        lines.push({
-            label: `${draft.children} ${childLabel}`,
-            detail: `${draft.children} × ${formatMoney(childPrice)}`,
-            amount: draft.children * childPrice,
-        });
-    }
-
-    const total = lines.reduce((sum, line) => sum + line.amount, 0);
-    const deposit = Math.round(
-        resolveDepositAmount(total, guests, depositSetting),
-    );
-
-    return {
-        adultPrice,
-        childPrice,
-        guests,
-        lines,
-        total,
-        deposit,
-        onBoard: total - deposit,
-        depositLabel: depositLabel(depositSetting),
-    };
-}
-
-/**
- * Resolve the deposit amount from percentage or fixed-per-seat settings.
- */
-function resolveDepositAmount(
-    total: number,
-    guests: number,
-    deposit?: WebsiteDeposit | null,
-): number {
-    if (
-        deposit?.rule_type === 'fixed_per_seat' &&
-        deposit.fixed_amount != null
-    ) {
-        return Math.max(0, guests) * deposit.fixed_amount;
-    }
-
-    return total * (depositPercent(deposit) / 100);
 }
 
 /**

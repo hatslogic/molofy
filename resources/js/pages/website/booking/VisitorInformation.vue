@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     adults: null,
     children: null,
     visitor: null,
+    quote: null,
 });
 
 const boat = computed(() => props.experience ?? undefined);
@@ -593,6 +594,7 @@ const submit = (): void => {
                     <BookingSummaryCard
                         :boat="boat"
                         :draft="draft"
+                        :quote="props.quote"
                         :edit-href="createHref"
                     />
                 </aside>

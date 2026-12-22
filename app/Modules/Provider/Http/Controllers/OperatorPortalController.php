@@ -3,7 +3,7 @@
 namespace App\Modules\Provider\Http\Controllers;
 
 use App\Modules\Core\Http\Controllers\Controller;
-use App\Modules\Provider\Http\Requests\OperatorBookingReferenceRequest;
+use App\Modules\Provider\Http\Requests\LookupOperatorBookingRequest;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Services\OperatorCheckInService;
 use App\Modules\Provider\Services\OperatorDepartureService;
@@ -63,7 +63,7 @@ class OperatorPortalController extends Controller
     /**
      * Find a booking from a scanned or typed reference.
      */
-    public function find(OperatorBookingReferenceRequest $request): JsonResponse
+    public function find(LookupOperatorBookingRequest $request): JsonResponse
     {
         return response()->json([
             'booking' => $this->checkIn->find(
@@ -76,7 +76,7 @@ class OperatorPortalController extends Controller
     /**
      * Allow the booking's guests into the departure.
      */
-    public function allowIn(OperatorBookingReferenceRequest $request): JsonResponse
+    public function allowIn(LookupOperatorBookingRequest $request): JsonResponse
     {
         return response()->json([
             'message' => __('Guests allowed in successfully.'),

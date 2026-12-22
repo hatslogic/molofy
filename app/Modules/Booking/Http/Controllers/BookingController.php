@@ -3,7 +3,7 @@
 namespace App\Modules\Booking\Http\Controllers;
 
 use App\Modules\Booking\Exports\BookingsExport;
-use App\Modules\Booking\Http\Requests\BookingListValidationRequest;
+use App\Modules\Booking\Http\Requests\ListBookingsRequest;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Services\BookingService;
 use App\Modules\Core\Http\Controllers\Controller;
@@ -32,7 +32,7 @@ class BookingController extends Controller
     /**
      * Return the filtered, paginated bookings and their stats.
      */
-    public function filter(BookingListValidationRequest $request): Response
+    public function filter(ListBookingsRequest $request): Response
     {
         $filters = $this->filters($request);
 
@@ -45,7 +45,7 @@ class BookingController extends Controller
     /**
      * Download every booking matching the filters as a CSV file.
      */
-    public function export(BookingListValidationRequest $request): BinaryFileResponse
+    public function export(ListBookingsRequest $request): BinaryFileResponse
     {
         return (new BookingsExport($this->bookingService->exportQuery($this->filters($request))))
             ->downloadCsv('bookings');
@@ -81,7 +81,7 @@ class BookingController extends Controller
      *     per_page: int
      * }
      */
-    private function filters(BookingListValidationRequest $request): array
+    private function filters(ListBookingsRequest $request): array
     {
         return [
             'search' => $request->string('search')->trim()->toString(),

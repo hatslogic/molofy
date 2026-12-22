@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Validate the operator portal PIN login payload.
  */
-class OperatorPinLoginRequest extends FormRequest
+class LoginOperatorRequest extends FormRequest
 {
     /**
      * Authorize the request.

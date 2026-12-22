@@ -2,8 +2,8 @@
 
 namespace App\Modules\Auth\Http\Controllers\Settings;
 
-use App\Modules\Auth\Http\Requests\Settings\ProfileDeleteRequest;
-use App\Modules\Auth\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Modules\Auth\Http\Requests\Settings\DeleteProfileRequest;
+use App\Modules\Auth\Http\Requests\Settings\UpdateProfileRequest;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\User\Http\Resources\UserResource;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -30,7 +30,7 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(UpdateProfileRequest $request): RedirectResponse
     {
         $request->user()->fill($request->validated());
 
@@ -46,7 +46,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(DeleteProfileRequest $request): RedirectResponse
     {
         $user = $request->user();
 

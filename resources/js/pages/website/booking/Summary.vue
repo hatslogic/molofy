@@ -7,12 +7,7 @@ import { privacy, terms } from '@/routes/legal';
 import { create as bookingCreate, visitorInformation } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
-import {
-    calcPrice,
-    formatBookingDate,
-    formatMoney,
-    guestText,
-} from '@/website/utils/bookingPrice';
+import { formatBookingDate, guestText } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
 const { t } = useTranslations();
@@ -26,25 +21,13 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     adults: null,
     children: null,
     visitor: null,
+    quote: null,
 });
 
 const boat = computed(() => props.experience ?? undefined);
 const draft = computed(() => draftFromProps(props));
 const visitor = computed(() => props.visitor ?? null);
-
-const price = computed(() => {
-    if (!boat.value) {
-        return null;
-    }
-
-    return calcPrice(
-        boat.value.priceAdult,
-        boat.value.priceChild,
-        draft.value,
-        boat.value.deposit,
-        boat.value,
-    );
-});
+const price = computed(() => props.quote ?? null);
 
 const form = useForm({
     boat: props.boat ?? '',
@@ -359,13 +342,13 @@ const confirmBooking = (): void => {
                                         {{ line.label }}
                                         <small>{{ line.detail }}</small>
                                     </dt>
-                                    <dd>{{ formatMoney(line.amount) }}</dd>
+                                    <dd>{{ line.lineTotal.formatted }}</dd>
                                 </div>
                             </dl>
                             <dl v-if="price" class="sum-totals">
                                 <div class="sum-row sum-row--total">
                                     <dt>{{ t('Total Price') }}</dt>
-                                    <dd>{{ formatMoney(price.total) }}</dd>
+                                    <dd>{{ price.total.formatted }}</dd>
                                 </div>
                                 <div class="sum-row">
                                     <dt>
@@ -376,7 +359,7 @@ const confirmBooking = (): void => {
                                         }}
                                     </dt>
                                     <dd>
-                                        {{ formatMoney(price.deposit) }}
+                                        {{ price.deposit.formatted }}
                                     </dd>
                                 </div>
                                 <div class="sum-row">
@@ -384,15 +367,13 @@ const confirmBooking = (): void => {
                                         {{ t('Pay on Board (Cash or Card)') }}
                                     </dt>
                                     <dd>
-                                        {{ formatMoney(price.onBoard) }}
+                                        {{ price.balance.formatted }}
                                     </dd>
                                 </div>
                             </dl>
                             <div v-if="price" class="sum-today">
                                 <span>{{ t('Due Today') }}</span>
-                                <strong>{{
-                                    formatMoney(price.deposit)
-                                }}</strong>
+                                <strong>{{ price.deposit.formatted }}</strong>
                             </div>
                             <button
                                 type="button"

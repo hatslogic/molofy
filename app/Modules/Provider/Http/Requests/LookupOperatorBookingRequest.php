@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Validate a booking reference (or QR payload) submitted by the operator portal.
  */
-class OperatorBookingReferenceRequest extends FormRequest
+class LookupOperatorBookingRequest extends FormRequest
 {
     /**
      * Authorize the request.

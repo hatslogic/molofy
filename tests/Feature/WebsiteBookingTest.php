@@ -183,6 +183,11 @@ test('draft post reserves seats with an active hold and continues to visitor inf
     $experience = bookingWebsiteExperience();
     bookingOpenDeparture($experience);
 
+    $this->get(route('boats.show', $experience->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.free', 10));
+
     $this->withSession([
         BookingController::DRAFT_SESSION_KEY => [
             'boat' => $experience->slug,
@@ -203,6 +208,11 @@ test('draft post reserves seats with an active hold and continues to visitor inf
         ->and($booking->holds->first()?->status)->toBe('active')
         ->and($booking->holds->first()?->seat_count)->toBe(3)
         ->and(app(DepartureAvailabilityService::class)->remainingSeats([$booking->departure_id])[$booking->departure_id])->toBe(7);
+
+    $this->get(route('booking.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.free', 7));
 
     $this->get(route('booking.visitor-information'))
         ->assertOk()
@@ -383,4 +393,64 @@ test('confirm post rejects missing pending booking session', function () {
 test('confirmation page returns not found for an unknown booking reference', function () {
     $this->get(route('booking.confirmation', ['ref' => 'MLF-2027-MISSING']))
         ->assertNotFound();
+});
+
+test('quote returns cent-accurate prices without creating a booking or hold', function () {
+    $experience = bookingWebsiteExperience();
+    $experience->categories()->where('code', 'adult')->update(['base_price' => '49.50']);
+    bookingOpenDeparture($experience);
+
+    $this->getJson(route('booking.quote', [
+        'boat' => $experience->slug,
+        'adults' => 1,
+        'children' => 0,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('adult.cents', 4950)
+        ->assertJsonPath('adult.formatted', '€49.50')
+        ->assertJsonPath('lines.0.unit.cents', 4950)
+        ->assertJsonPath('lines.0.lineTotal.cents', 4950)
+        ->assertJsonPath('total.cents', 4950)
+        ->assertJsonPath('total.formatted', '€49.50');
+
+    expect(BoatBooking::query()->count())->toBe(0)
+        ->and(BoatBookingHold::query()->count())->toBe(0);
+});
+
+test('draft stores the same cent-accurate quote shown on the summary page', function () {
+    $experience = bookingWebsiteExperience();
+    $experience->categories()->where('code', 'adult')->update(['base_price' => '49.50']);
+    bookingOpenDeparture($experience);
+
+    $payload = bookingDraftPayload($experience, [
+        'adults' => 1,
+        'children' => 0,
+    ]);
+
+    $quote = $this->getJson(route('booking.quote', $payload))
+        ->assertOk()
+        ->json();
+
+    $this->post(route('booking.draft'), $payload)
+        ->assertRedirect(route('booking.visitor-information'));
+
+    $booking = BoatBooking::query()->with('items')->sole();
+
+    expect((float) $booking->total_amount)->toBe(49.5)
+        ->and((int) round(((float) $booking->total_amount) * 100))->toBe($quote['total']['cents'])
+        ->and((int) round(((float) $booking->deposit_amount) * 100))->toBe($quote['deposit']['cents']);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...$payload,
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+
+    $this->get(route('booking.summary'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/booking/Summary')
+            ->where('quote.total.cents', 4950)
+            ->where('quote.total.formatted', '€49.50')
+            ->where('quote.deposit.cents', $quote['deposit']['cents'])
+            ->where('quote.balance.cents', $quote['balance']['cents']));
 });
