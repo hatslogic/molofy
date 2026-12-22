@@ -165,11 +165,11 @@ class OperatorCheckInService
         $today = now($timezone)->toDateString();
         $departureDate = $departure->departure_at->copy()->setTimezone($timezone)->toDateString();
 
-        // if ($departureDate !== $today) {
-        //     throw ValidationException::withMessages([
-        //         'booking_reference' => __('This departure is not scheduled for today.'),
-        //     ]);
-        // }
+        if ($departureDate !== $today) {
+            throw ValidationException::withMessages([
+                'booking_reference' => __('This departure is not scheduled for today.'),
+            ]);
+        }
 
         if ($departure->departure_at->lt(now())) {
             throw ValidationException::withMessages([
