@@ -1,23 +1,29 @@
 <?php
 
-namespace App\Modules\Auth\Http\Requests\Settings;
+namespace App\Modules\User\Http\Requests;
 
 use App\Modules\Auth\Models\User;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class ProfileUpdateRequest extends FormRequest
+class StoreUserRequest extends FormRequest
 {
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true; // Enforced by route permission middleware.
+    }
+
     /**
      * Prepare the data for validation.
      */
     protected function prepareForValidation(): void
     {
-        if ($this->has('email')) {
+        if ($this->has('email') && is_string($this->input('email'))) {
             $this->merge([
-                'email' => Str::lower((string) $this->input('email')),
+                'email' => mb_strtolower(trim($this->input('email'))),
             ]);
         }
     }
@@ -25,22 +31,16 @@ class ProfileUpdateRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique(User::class)],
             'phone' => ['nullable', 'string', 'max:30'],
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class)->ignore($this->user()->id),
-            ],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

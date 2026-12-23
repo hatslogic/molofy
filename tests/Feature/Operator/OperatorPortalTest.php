@@ -6,6 +6,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
+use App\Modules\Booking\Models\BoatBookingCheckInItem;
 use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
@@ -241,6 +242,12 @@ describe('operator portal login', function () {
         $this->get(route('operator.qr', ['scanKey' => $key]))
             ->assertRedirect(route('operator.login', ['scanKey' => $key]));
 
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => 'MLF-2026-OP001',
+        ]))
+            ->assertRedirect(route('operator.login', ['scanKey' => $key]));
+
         $this->get(route('operator.experiences', ['scanKey' => $key]))
             ->assertRedirect(route('operator.login', ['scanKey' => $key]));
     });
@@ -314,6 +321,71 @@ describe('operator portal qr lookup and check-in', function () {
             ->assertJsonPath('booking.guests', 2);
     });
 
+    test('authenticated operators can open booking details after a successful lookup', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        actingAsOperator($this, $provider, $key);
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => $booking->booking_reference,
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('operator/Booking')
+                ->where('scanKey', $key)
+                ->where('booking.booking_reference', $booking->booking_reference)
+                ->where('booking.guests', 2)
+                ->where('booking.items.0.id', $booking->items()->value('id'))
+                ->where('booking.items.0.quantity', 2));
+    });
+
+    test('booking details still render after guests have been allowed in', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        BoatBookingCheckIn::query()->create([
+            'booking_id' => $booking->id,
+            'departure_id' => $booking->departure_id,
+            'provider_id' => $provider->id,
+            'scan_method' => 'qr',
+            'guest_count' => 2,
+            'seat_count' => 2,
+            'checked_in_at' => now(),
+        ]);
+        actingAsOperator($this, $provider, $key);
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => $booking->booking_reference,
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('operator/Booking')
+                ->where('booking.booking_reference', $booking->booking_reference)
+                ->where(
+                    'booking.checked_in_at',
+                    fn ($checkedInAt) => is_string($checkedInAt) && $checkedInAt !== '',
+                ));
+    });
+
+    test('invalid booking details redirect to the scanner with the specific message', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        actingAsOperator($this, $provider, $key);
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => 'MLF-2026-MISSING',
+        ]))
+            ->assertRedirect(route('operator.qr', ['scanKey' => $key]))
+            ->assertSessionHas('error', __('No booking was found for this reference.'));
+
+        $this->get(route('operator.qr', ['scanKey' => $key]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('operator/QrScan')
+                ->where('lookupError', __('No booking was found for this reference.')));
+    });
+
     test('lookup accepts a multiline demo qr payload', function () {
         [$provider, $key] = makeOperatorScanAccess();
         $booking = makeOperatorBooking($provider);
@@ -342,7 +414,10 @@ describe('operator portal qr lookup and check-in', function () {
             'booking_reference' => $booking->booking_reference,
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('booking_reference');
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('This booking is not assigned to your operation.'),
+            );
     });
 
     test('lookup rejects bookings that are not for today', function () {
@@ -357,7 +432,10 @@ describe('operator portal qr lookup and check-in', function () {
             'booking_reference' => $booking->booking_reference,
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('booking_reference');
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('This departure is not scheduled for today.'),
+            );
     });
 
     test('lookup rejects past departures', function () {
@@ -372,7 +450,10 @@ describe('operator portal qr lookup and check-in', function () {
             'booking_reference' => $booking->booking_reference,
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('booking_reference');
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('This departure is already in the past.'),
+            );
     });
 
     test('lookup rejects unconfirmed bookings', function () {
@@ -384,7 +465,10 @@ describe('operator portal qr lookup and check-in', function () {
             'booking_reference' => $booking->booking_reference,
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('booking_reference');
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('This booking is not confirmed.'),
+            );
     });
 
     test('lookup rejects bookings that are already checked in', function () {
@@ -405,23 +489,160 @@ describe('operator portal qr lookup and check-in', function () {
             'booking_reference' => $booking->booking_reference,
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('booking_reference');
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('These guests have already been allowed in.'),
+            );
+    });
+
+    test('lookup rejects an unknown booking reference with a specific message', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        actingAsOperator($this, $provider, $key);
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
+            'booking_reference' => 'MLF-2026-MISSING',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('No booking was found for this reference.'),
+            );
     });
 
     test('check-in creates an active boarding record', function () {
         [$provider, $key] = makeOperatorScanAccess();
         $booking = makeOperatorBooking($provider);
+        $item = $booking->items()->first();
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
             'booking_reference' => $booking->booking_reference,
         ])
             ->assertOk()
-            ->assertJsonPath('booking.booking_reference', $booking->booking_reference);
+            ->assertJsonPath('booking.booking_reference', $booking->booking_reference)
+            ->assertJsonPath('booking.items.0.id', $item?->id)
+            ->assertJsonPath('booking.items.0.checked_in_quantity', 2);
 
-        expect(BoatBookingCheckIn::query()
+        $checkIn = BoatBookingCheckIn::query()
             ->where('booking_id', $booking->id)
             ->whereNull('undone_at')
-            ->exists())->toBeTrue();
+            ->first();
+
+        expect($checkIn)->not->toBeNull()
+            ->and($checkIn?->guest_count)->toBe(2)
+            ->and($checkIn?->seat_count)->toBe(2);
+
+        $this->assertDatabaseHas('boat_booking_check_in_items', [
+            'check_in_id' => $checkIn?->id,
+            'booking_item_id' => $item?->id,
+            'quantity' => 2,
+        ]);
+        $this->assertDatabaseHas('boat_booking_items', [
+            'id' => $item?->id,
+            'quantity' => 2,
+        ]);
+    });
+
+    test('check-in stores reduced category quantities without changing booked quantities', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        $adult = $booking->items()->first();
+        $child = BoatBookingItem::factory()->for($booking, 'booking')->create([
+            'experience_category_id' => BoatExperienceCategory::factory()->create([
+                'experience_id' => $booking->departure->experience_id,
+            ])->id,
+            'category_name_snapshot' => [
+                'de' => 'Kind',
+                'en' => 'Child',
+                'it' => 'Bambino',
+            ],
+            'consumes_seat_snapshot' => true,
+            'quantity' => 2,
+            'cancelled_quantity' => 0,
+        ]);
+        actingAsOperator($this, $provider, $key);
+
+        $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
+            'booking_reference' => $booking->booking_reference,
+            'items' => [
+                ['id' => $adult?->id, 'quantity' => 1],
+                ['id' => $child->id, 'quantity' => 0],
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonPath('booking.guests', 4)
+            ->assertJsonPath('booking.items.0.checked_in_quantity', 1)
+            ->assertJsonPath('booking.items.1.checked_in_quantity', 0);
+
+        $checkIn = BoatBookingCheckIn::query()
+            ->where('booking_id', $booking->id)
+            ->whereNull('undone_at')
+            ->first();
+
+        expect($checkIn)->not->toBeNull()
+            ->and($checkIn?->guest_count)->toBe(1)
+            ->and($checkIn?->seat_count)->toBe(1);
+
+        expect(BoatBookingCheckInItem::query()
+            ->where('check_in_id', $checkIn?->id)
+            ->orderBy('booking_item_id')
+            ->pluck('quantity', 'booking_item_id')
+            ->all())->toBe([
+                $adult?->id => 1,
+                $child->id => 0,
+            ]);
+
+        $this->assertDatabaseHas('boat_booking_items', [
+            'id' => $adult?->id,
+            'quantity' => 2,
+            'cancelled_quantity' => 0,
+        ]);
+        $this->assertDatabaseHas('boat_booking_items', [
+            'id' => $child->id,
+            'quantity' => 2,
+            'cancelled_quantity' => 0,
+        ]);
+    });
+
+    test('check-in rejects a quantity above the remaining booked quantity', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        $item = $booking->items()->first();
+        actingAsOperator($this, $provider, $key);
+
+        $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
+            'booking_reference' => $booking->booking_reference,
+            'items' => [
+                ['id' => $item?->id, 'quantity' => 3],
+            ],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.items.0',
+                __('Checked-in quantity cannot exceed the booked quantity.'),
+            );
+
+        expect(BoatBookingCheckIn::query()->where('booking_id', $booking->id)->exists())->toBeFalse();
+    });
+
+    test('check-in rejects a total of zero guests', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        $item = $booking->items()->first();
+        actingAsOperator($this, $provider, $key);
+
+        $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
+            'booking_reference' => $booking->booking_reference,
+            'items' => [
+                ['id' => $item?->id, 'quantity' => 0],
+            ],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.items.0',
+                __('Allow at least one guest in.'),
+            );
+
+        expect(BoatBookingCheckIn::query()->where('booking_id', $booking->id)->exists())->toBeFalse();
     });
 });

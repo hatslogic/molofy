@@ -16,6 +16,9 @@ Route::prefix('scan/providers/{scanKey}')->where(['scanKey' => '[A-Za-z0-9_-]+']
         Route::post('/logout', [OperatorAuthController::class, 'logout'])->name('operator.logout');
         Route::get('/qr', [OperatorPortalController::class, 'scanner'])->name('operator.qr');
         Route::post('/qr/lookup', [OperatorPortalController::class, 'find'])->name('operator.qr.lookup');
+        Route::get('/qr/{bookingReference}', [OperatorPortalController::class, 'show'])
+            ->where('bookingReference', '[A-Za-z0-9_-]+')
+            ->name('operator.qr.show');
         Route::post('/check-in', [OperatorPortalController::class, 'allowIn'])->name('operator.check-in');
         Route::get('/experiences', [OperatorPortalController::class, 'list'])->name('operator.experiences');
     });

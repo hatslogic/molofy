@@ -6,10 +6,12 @@ use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Booking\Services\WebsiteBookingService;
 use App\Modules\Core\Http\Controllers\Controller;
+use App\Modules\Website\Http\Requests\QuoteWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StartWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingVisitorRequest;
 use App\Modules\Website\Services\WebsiteCatalogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +40,18 @@ class BookingController extends Controller
     public function create(Request $request): Response
     {
         return Inertia::render('website/booking/Create', $this->bookingProps($request));
+    }
+
+    /**
+     * Return a live booking quote without creating a seat hold.
+     */
+    public function quote(QuoteWebsiteBookingRequest $request): JsonResponse
+    {
+        $data = $request->quoteData();
+
+        return response()->json(
+            $this->bookings->quote($data['boat'], $data['adults'], $data['children']),
+        );
     }
 
     /**
@@ -73,6 +87,7 @@ class BookingController extends Controller
     {
         $draft = $request->draftData();
         $booking = $this->bookings->reserveDraft($draft, $this->sessionBookingId($request));
+        $this->catalog->forgetAvailabilityBySlug($draft['boat']);
 
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
         $request->session()->put(self::BOOKING_SESSION_KEY, $booking->id);
@@ -90,6 +105,7 @@ class BookingController extends Controller
         return Inertia::render('website/booking/VisitorInformation', [
             ...$this->bookingProps($request),
             'visitor' => $pending === null ? null : $this->visitorFromBooking($pending),
+            'quote' => $pending === null ? null : $this->bookings->quoteFromBooking($pending),
         ]);
     }
 
@@ -103,6 +119,7 @@ class BookingController extends Controller
             ...$draft,
             ...$request->visitorData(),
         ], $this->sessionBookingId($request));
+        $this->catalog->forgetAvailabilityBySlug($draft['boat']);
 
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
         $request->session()->put(self::BOOKING_SESSION_KEY, $booking->id);
@@ -130,6 +147,7 @@ class BookingController extends Controller
         return Inertia::render('website/booking/Summary', [
             ...$this->bookingProps($request),
             'visitor' => $this->visitorFromBooking($pending),
+            'quote' => $this->bookings->quoteFromBooking($pending),
         ]);
     }
 
@@ -182,6 +200,7 @@ class BookingController extends Controller
             ...$this->bookingProps($request),
             'reference' => $booking?->booking_reference,
             'booking' => $booking === null ? null : $this->confirmationBooking($booking),
+            'quote' => $booking === null ? null : $this->bookings->quoteFromBooking($booking),
         ]);
     }
 
@@ -327,6 +346,7 @@ class BookingController extends Controller
      *     deposit: float,
      *     balance: float,
      *     lines: list<array{label: string, detail: string, amount: float}>,
+     *     quote: array<string, mixed>,
      *     experience: array<string, mixed>|null,
      *     visitor: array{
      *         firstName: string,
@@ -373,7 +393,7 @@ class BookingController extends Controller
                 $adults += (int) $item->quantity;
             }
 
-            $unit = rtrim(rtrim(number_format((float) $item->unit_price, 2, '.', ''), '0'), '.');
+            $unit = number_format((float) $item->unit_price, 2, '.', '');
             $lines[] = [
                 'label' => sprintf('%d %s', (int) $item->quantity, (string) $item->category_name_snapshot),
                 'detail' => sprintf('%d × €%s', (int) $item->quantity, $unit),
@@ -391,6 +411,7 @@ class BookingController extends Controller
             'deposit' => (float) $booking->deposit_amount,
             'balance' => (float) $booking->balance_amount,
             'lines' => $lines,
+            'quote' => $this->bookings->quoteFromBooking($booking),
             'experience' => $experience,
             'visitor' => $this->visitorFromBooking($booking),
         ];

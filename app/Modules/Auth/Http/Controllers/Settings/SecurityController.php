@@ -2,7 +2,7 @@
 
 namespace App\Modules\Auth\Http\Controllers\Settings;
 
-use App\Modules\Auth\Http\Requests\Settings\PasswordUpdateRequest;
+use App\Modules\Auth\Http\Requests\Settings\UpdatePasswordRequest;
 use App\Modules\Core\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +36,7 @@ class SecurityController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(PasswordUpdateRequest $request): RedirectResponse
+    public function update(UpdatePasswordRequest $request): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->password,
