@@ -436,7 +436,7 @@ describe('seasonal prices', function () {
                 ],
             ])
             ->assertSessionHasErrors([
-                'season_id' => __('The season id field is required.'),
+                'season_id' => __('validation.required', ['attribute' => 'season id']),
             ]);
 
         expect(BoatCategoryPrice::query()->count())->toBe(0);
