@@ -16,12 +16,22 @@ class UserRepository
      *
      * @var list<string>
      */
-    private const SORTABLE_COLUMNS = [
+    public const SORTABLE_COLUMNS = [
         'first_name',
         'last_name',
         'email',
         'phone',
         'created_at',
+    ];
+
+    /**
+     * Status values accepted by the users list filter.
+     *
+     * @var list<string>
+     */
+    public const STATUS_VALUES = [
+        '0',
+        '1',
     ];
 
     /**
@@ -44,7 +54,7 @@ class UserRepository
 
         $this->commonFilter->searchToMultipleFields($query, ['first_name', 'last_name', 'email', 'phone'], $filters['search'] ?? '');
 
-        $this->commonFilter->filterWithDirectFields($query, 'is_active', $filters['status'] ?? '');
+        $this->commonFilter->filterWithBooleanFields($query, 'is_active', $filters['status'] ?? '');
 
         $sortBy = in_array($filters['sort_by'] ?? '', self::SORTABLE_COLUMNS, true)
             ? $filters['sort_by']

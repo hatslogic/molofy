@@ -559,10 +559,12 @@ describe('operator portal qr lookup and check-in', function () {
             'consumes_seat_snapshot' => true,
             'quantity' => 2,
             'cancelled_quantity' => 0,
+            'unit_price' => '100.00',
+            'line_total' => '200.00',
         ]);
         actingAsOperator($this, $provider, $key);
 
-        $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
+        $response = $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
             'booking_reference' => $booking->booking_reference,
             'items' => [
                 ['id' => $adult?->id, 'quantity' => 1],
@@ -570,9 +572,13 @@ describe('operator portal qr lookup and check-in', function () {
             ],
         ])
             ->assertOk()
-            ->assertJsonPath('booking.guests', 4)
-            ->assertJsonPath('booking.items.0.checked_in_quantity', 1)
-            ->assertJsonPath('booking.items.1.checked_in_quantity', 0);
+            ->assertJsonPath('booking.guests', 4);
+
+        $checkedInByItem = collect($response->json('booking.items'))
+            ->pluck('checked_in_quantity', 'id');
+
+        expect($checkedInByItem[$adult?->id] ?? null)->toBe(1)
+            ->and($checkedInByItem[$child->id] ?? null)->toBe(0);
 
         $checkIn = BoatBookingCheckIn::query()
             ->where('booking_id', $booking->id)

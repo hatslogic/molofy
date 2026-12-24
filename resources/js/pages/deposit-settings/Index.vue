@@ -17,6 +17,7 @@ import PageBreadcrumb from '@/theme/components/PageBreadcrumb.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import BoatDepositSettingController from '@/actions/App/Modules/Setting/Http/Controllers/BoatDepositSettingController';
 import type { DepositSettingsPageProps } from '@/types/deposit-settings';
+import { currencyConfig } from '@/lib/currency';
 
 const props = defineProps<DepositSettingsPageProps>();
 
@@ -51,7 +52,7 @@ const ruleOptions = computed(() => [
 ]);
 
 const valueSuffix = computed(() =>
-    form.rule_type === 'percentage' ? '%' : '€',
+    form.rule_type === 'percentage' ? '%' : currencyConfig().symbol,
 );
 
 const targetGroups = computed(() => {

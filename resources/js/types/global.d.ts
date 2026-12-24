@@ -22,6 +22,12 @@ declare module '@inertiajs/core' {
             operator?: { scan_key: string } | null;
             sidebarOpen: boolean;
             footerExperiences?: WebsiteFooterExperience[];
+            currency?: {
+                code: string;
+                symbol: string;
+                decimals: number;
+                display_decimals: number;
+            };
             [key: string]: unknown;
         };
     }

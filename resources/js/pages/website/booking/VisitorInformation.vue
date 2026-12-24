@@ -543,27 +543,25 @@ const submit = (): void => {
                             </div>
 
                             <div class="field field--full">
-                                <label class="checkbox">
+                                <div class="form-check">
                                     <input
+                                        id="newsletter"
                                         v-model="form.newsletter"
+                                        class="form-check-input"
                                         type="checkbox"
                                         name="newsletter"
                                     />
-                                    <span
-                                        class="checkbox__box"
-                                        aria-hidden="true"
+                                    <label
+                                        class="form-check-label"
+                                        for="newsletter"
                                     >
-                                        <i
-                                            class="icon-check"
-                                            aria-hidden="true"
-                                        ></i>
-                                    </span>
-                                    <span>{{
-                                        t(
-                                            'Receive new experiences and seasonal tips from MOLOFY by email (double opt-in, unsubscribe anytime).',
-                                        )
-                                    }}</span>
-                                </label>
+                                        {{
+                                            t(
+                                                'Receive new experiences and seasonal tips from MOLOFY by email (double opt-in, unsubscribe anytime).',
+                                            )
+                                        }}
+                                    </label>
+                                </div>
                             </div>
                         </div>
 
@@ -625,7 +623,7 @@ const submit = (): void => {
         grid-column: 1 / -1;
     }
 
-    > label:not(.checkbox) {
+    > label {
         margin-bottom: 7px;
         font-size: 12px;
         font-weight: 600;
@@ -758,55 +756,5 @@ select.input {
         transform: translateY(-50%);
         font-size: 13px;
     }
-}
-
-.checkbox {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    font-size: $text-sm;
-    cursor: pointer;
-
-    input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-    }
-}
-
-.checkbox__box {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    margin-top: 1px;
-    border: 1.5px solid $input-border;
-    border-radius: 5px;
-    background: $white;
-    color: $white;
-    transition:
-        background-color 0.2s,
-        border-color 0.2s;
-
-    [class^='icon-'] {
-        font-size: 12px;
-        transform: scale(0);
-        transition: transform 0.2s $ease;
-    }
-}
-
-.checkbox input:checked + .checkbox__box {
-    background: $navy;
-    border-color: $navy;
-
-    [class^='icon-'] {
-        transform: scale(1);
-    }
-}
-
-.checkbox input:focus-visible + .checkbox__box {
-    outline: 2px solid $gold;
-    outline-offset: 2px;
 }
 </style>

@@ -6,6 +6,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\User\Http\Requests\StoreUserRequest;
 use App\Modules\User\Http\Requests\UpdateUserRequest;
+use App\Modules\User\Http\Requests\UserListRequest;
 use App\Modules\User\Http\Resources\UserResource;
 use App\Modules\User\Services\UserService;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ class UserController extends Controller
     /**
      * Return the filtered, paginated users list via POST.
      */
-    public function filter(Request $request): Response
+    public function filter(UserListRequest $request): Response
     {
         $filters = [
             'search' => $request->string('search')->trim()->toString(),
@@ -74,11 +75,12 @@ class UserController extends Controller
     }
 
     /**
-     * Update the given user.
+     * Update the given user (never deactivate the authenticated one).
      */
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         abort_unless($user->is_platform_admin, 404);
+        abort_if($user->is($request->user()) && $request->has('is_active') && ! $request->boolean('is_active'), 403);
 
         $this->userService->update($user, $request->validated());
 

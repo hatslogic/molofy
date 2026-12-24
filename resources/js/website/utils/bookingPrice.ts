@@ -1,3 +1,4 @@
+import { currencyConfig } from '@/lib/currency';
 import type {
     WebsiteAvailabilityMap,
     WebsiteDeposit,
@@ -19,10 +20,25 @@ type CategoryLabels = Pick<
 >;
 
 /**
- * Format a euro amount for display without rounding away cents.
+ * Parse display prices like "€150" into a number.
+ */
+export function parseMoney(value: string | number): number {
+    if (typeof value === 'number') {
+        return value;
+    }
+
+    const parsed = Number(String(value).replace(/[^\d.]/g, ''));
+
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Format a website amount for display without rounding away cents.
  */
 export function formatMoney(amount: number): string {
-    return `€${amount.toFixed(2)}`;
+    const { symbol } = currencyConfig();
+
+    return `${symbol}${amount.toFixed(2)}`;
 }
 
 /**

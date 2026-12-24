@@ -2,15 +2,15 @@
 
 namespace App\Modules\Booking\Services;
 
+use App\Modules\Booking\Enums\BookingStatus;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Core\Models\LegalDocument;
+use App\Modules\Core\Support\Money;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
-use App\Modules\Experience\Services\DepartureAvailabilityService;
-use App\Modules\Experience\Services\ExperiencePriceService;
-use App\Modules\Setting\Models\BoatDepositSetting;
 use App\Modules\Setting\Services\BoatCancellationSettingService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
 use Illuminate\Support\Carbon;
@@ -21,8 +21,6 @@ use Illuminate\Validation\ValidationException;
 
 class WebsiteBookingService
 {
-    private const DEFAULT_DEPOSIT_PERCENTAGE = 10.0;
-
     private const DEFAULT_FREE_CANCEL_HOURS = 24;
 
     /** Minutes an active website seat hold remains reserved. */
@@ -66,10 +64,11 @@ class WebsiteBookingService
      * Create a website booking service backed by seat and deposit settings.
      */
     public function __construct(
-        private readonly DepartureAvailabilityService $departureAvailability,
+        private readonly SeatInventory $seatInventory,
         private readonly BoatDepositSettingService $depositSettings,
         private readonly BoatCancellationSettingService $cancellationSettings,
-        private readonly ExperiencePriceService $prices,
+        private readonly BookingTicketService $tickets,
+        private readonly BookingPricer $pricer,
     ) {}
 
     /**
@@ -121,29 +120,22 @@ class WebsiteBookingService
             $children = max(0, (int) $input['children']);
             $existing = $this->findReplaceablePendingBooking($existingBookingId);
 
-            [$adultCategory, $childCategory] = $this->assertSelectionFitsDeparture(
+            $lines = $this->assertSelectionFitsDeparture(
                 $experience,
                 $departure,
                 $adults,
                 $children,
                 $existing,
             );
-            $lines = $this->buildLines(
-                $adultCategory,
-                $adults,
-                $childCategory,
-                $children,
-                $this->localDepartureDate($experience, $departure),
-            );
-            $seatCount = $this->seatCountFromLines($lines);
+            $seatCount = $this->pricer->seatCountFromLines($lines);
 
-            $total = round(array_sum(array_column($lines, 'line_total')), 2);
-            [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->resolveDeposit(
+            $total = $this->pricer->sumLineTotals($lines);
+            [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->pricer->resolveDeposit(
                 $this->depositSettings->resolveForBooking($experience->boat_id, $experience->id),
                 $total,
                 $seatCount,
             );
-            $lines = $this->allocateDeposit($lines, $depositAmount, $total);
+            $lines = $this->pricer->allocateDeposit($lines, $depositAmount, $total);
 
             $cancellationSetting = $this->cancellationSettings->current();
             $freeCancelHours = $cancellationSetting === null
@@ -156,12 +148,12 @@ class WebsiteBookingService
                 $input,
                 $lines,
                 [
-                    'total_amount' => $total,
+                    'total_amount' => $total->toFloat(),
                     'deposit_rule_type' => $depositRuleType,
                     'deposit_percentage' => $depositPercentage,
                     'deposit_fixed_amount' => $depositFixedAmount,
-                    'deposit_amount' => $depositAmount,
-                    'balance_amount' => round($total - $depositAmount, 2),
+                    'deposit_amount' => $depositAmount->toFloat(),
+                    'balance_amount' => $total->subtract($depositAmount)->toFloat(),
                     'free_cancel_hours' => $freeCancelHours,
                     'free_cancel_until' => $departure->departure_at->copy()->subHours($freeCancelHours),
                 ],
@@ -209,7 +201,7 @@ class WebsiteBookingService
 
             $this->assertEnoughSeats(
                 $seatCount,
-                (int) ($this->departureAvailability->remainingSeats([$departure->id], $locked->id)[$departure->id] ?? 0),
+                $this->seatInventory->remaining($departure, $locked->id),
             );
 
             $locked->update([
@@ -217,7 +209,9 @@ class WebsiteBookingService
                 'confirmed_at' => now(),
             ]);
 
+            $this->storeBookingConsents($locked);
             $this->convertActiveHold($locked);
+            $this->tickets->issue($locked);
 
             return $locked->refresh()->load(self::BOOKING_RELATIONS);
         });
@@ -236,15 +230,22 @@ class WebsiteBookingService
     }
 
     /**
-     * Load a confirmed booking by reference for the confirmation page.
+     * Load a confirmed or partially cancelled booking by its secret token for the confirmation page.
      */
-    public function findConfirmedByReference(string $reference): ?BoatBooking
+    public function findConfirmedByToken(string $token): ?BoatBooking
     {
-        return BoatBooking::query()
-            ->where('booking_reference', $reference)
-            ->where('booking_status', 'confirmed')
+        $hash = hash('sha256', $token);
+        $booking = BoatBooking::query()
+            ->where('secure_token_hash', $hash)
+            ->whereIn('booking_status', BookingStatus::confirmed())
             ->with(self::BOOKING_RELATIONS)
             ->first();
+
+        if ($booking === null || ! hash_equals((string) $booking->secure_token_hash, $hash)) {
+            return null;
+        }
+
+        return $booking;
     }
 
     /**
@@ -349,7 +350,7 @@ class WebsiteBookingService
     /**
      * Ensure guests, categories and remaining seats allow this selection.
      *
-     * @return array{0: BoatExperienceCategory, 1: BoatExperienceCategory|null}
+     * @return list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>
      */
     private function assertSelectionFitsDeparture(
         BoatExperience $experience,
@@ -358,7 +359,13 @@ class WebsiteBookingService
         int $children,
         ?BoatBooking $existing = null,
     ): array {
-        [$adultCategory, $childCategory] = $this->ticketCategories($experience);
+        [$adultCategory, $childCategory] = $this->pricer->ticketCategories($experience);
+
+        if ($adultCategory === null) {
+            throw ValidationException::withMessages([
+                'boat' => __('This experience cannot be booked online yet.'),
+            ]);
+        }
 
         if ($children > 0 && $childCategory === null) {
             throw ValidationException::withMessages([
@@ -378,14 +385,14 @@ class WebsiteBookingService
             ]);
         }
 
-        $lines = $this->buildLines(
+        $lines = $this->pricer->buildLines(
             $adultCategory,
             $adults,
             $childCategory,
             $children,
             $this->localDepartureDate($experience, $departure),
         );
-        $seatCount = $this->seatCountFromLines($lines);
+        $seatCount = $this->pricer->seatCountFromLines($lines);
 
         if ($seatCount < 1) {
             throw ValidationException::withMessages([
@@ -395,10 +402,10 @@ class WebsiteBookingService
 
         $this->assertEnoughSeats(
             $seatCount,
-            (int) ($this->departureAvailability->remainingSeats([$departure->id], $existing?->id)[$departure->id] ?? 0),
+            $this->seatInventory->remaining($departure, $existing?->id),
         );
 
-        return [$adultCategory, $childCategory];
+        return $lines;
     }
 
     /**
@@ -462,29 +469,6 @@ class WebsiteBookingService
     }
 
     /**
-     * Resolve adult and optional child ticket categories for pricing.
-     *
-     * @return array{0: BoatExperienceCategory, 1: BoatExperienceCategory|null}
-     */
-    private function ticketCategories(BoatExperience $experience): array
-    {
-        $categories = $experience->categories->where('is_active', true)->keyBy('code');
-        /** @var BoatExperienceCategory|null $adult */
-        $adult = $categories->get('adult') ?? $experience->categories->first();
-
-        if ($adult === null) {
-            throw ValidationException::withMessages([
-                'boat' => __('This experience cannot be booked online yet.'),
-            ]);
-        }
-
-        /** @var BoatExperienceCategory|null $child */
-        $child = $categories->get('child');
-
-        return [$adult, $child];
-    }
-
-    /**
      * Price a public experience for the given guest counts without creating a hold.
      *
      * @return array{
@@ -501,14 +485,21 @@ class WebsiteBookingService
     public function quote(string $slug, int $adults, int $children, ?string $date = null): array
     {
         $experience = $this->findPublicExperience($slug);
-        [$adultCategory, $childCategory] = $this->ticketCategories($experience);
+        [$adultCategory, $childCategory] = $this->pricer->ticketCategories($experience);
+
+        if ($adultCategory === null) {
+            throw ValidationException::withMessages([
+                'boat' => __('This experience cannot be booked online yet.'),
+            ]);
+        }
+
         $adults = max(1, $adults);
         $children = max(0, $children);
         $localDate = $this->quoteDate($experience, $date);
-        $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children, $localDate);
-        $seatCount = $this->seatCountFromLines($lines);
-        $total = round(array_sum(array_column($lines, 'line_total')), 2);
-        [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->resolveDeposit(
+        $lines = $this->pricer->buildLines($adultCategory, $adults, $childCategory, $children, $localDate);
+        $seatCount = $this->pricer->seatCountFromLines($lines);
+        $total = $this->pricer->sumLineTotals($lines);
+        [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->pricer->resolveDeposit(
             $this->depositSettings->resolveForBooking($experience->boat_id, $experience->id),
             $total,
             $seatCount,
@@ -523,12 +514,12 @@ class WebsiteBookingService
             ], $lines),
             $total,
             $depositAmount,
-            round($total - $depositAmount, 2),
+            $total->subtract($depositAmount),
             $depositRuleType,
             $depositPercentage,
             $depositFixedAmount,
-            $this->quotedUnit($adultCategory, $localDate),
-            $childCategory === null ? 0.0 : $this->quotedUnit($childCategory, $localDate),
+            $this->pricer->unitPrice($adultCategory, $localDate),
+            $childCategory === null ? Money::zero() : $this->pricer->unitPrice($childCategory, $localDate),
             $adults + $children,
         );
     }
@@ -553,8 +544,8 @@ class WebsiteBookingService
 
         $adults = 0;
         $children = 0;
-        $adultUnit = 0.0;
-        $childUnit = 0.0;
+        $adultUnit = Money::zero();
+        $childUnit = Money::zero();
         $lines = [];
 
         foreach ($booking->items as $item) {
@@ -562,7 +553,7 @@ class WebsiteBookingService
             $category = $item->experienceCategory;
             $code = $category === null ? '' : (string) $category->code;
             $quantity = (int) $item->quantity;
-            $unit = round((float) $item->unit_price, 2);
+            $unit = Money::fromDecimal($item->unit_price);
             $name = trim((string) $item->category_name_snapshot);
             $name = $name !== '' ? $name : ($code === 'child' ? 'Children' : 'Adults');
 
@@ -577,19 +568,19 @@ class WebsiteBookingService
             $lines[] = [
                 'label' => sprintf('%d %s', $quantity, $name),
                 'quantity' => $quantity,
-                'unit_price' => $unit,
-                'line_total' => round((float) $item->line_total, 2),
+                'unit_price' => $unit->toFloat(),
+                'line_total' => Money::fromDecimal($item->line_total)->toFloat(),
             ];
         }
 
         return $this->quotePayload(
             $lines,
-            round((float) $booking->total_amount, 2),
-            round((float) $booking->deposit_amount, 2),
-            round((float) $booking->balance_amount, 2),
+            Money::fromDecimal($booking->total_amount),
+            Money::fromDecimal($booking->deposit_amount),
+            Money::fromDecimal($booking->balance_amount),
             (string) $booking->deposit_rule_type,
-            $booking->deposit_percentage !== null ? number_format((float) $booking->deposit_percentage, 2, '.', '') : null,
-            $booking->deposit_fixed_amount !== null ? number_format((float) $booking->deposit_fixed_amount, 2, '.', '') : null,
+            $booking->deposit_percentage !== null ? Money::fromDecimal($booking->deposit_percentage)->toDecimal() : null,
+            $booking->deposit_fixed_amount !== null ? Money::fromDecimal($booking->deposit_fixed_amount)->toDecimal() : null,
             $adultUnit,
             $childUnit,
             $adults + $children,
@@ -618,18 +609,6 @@ class WebsiteBookingService
         $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
 
         return Carbon::parse($date, $timezone)->startOfDay();
-    }
-
-    /**
-     * Unit price for a quote, using the month rate when a date is known.
-     */
-    private function quotedUnit(BoatExperienceCategory $category, ?Carbon $localDate): float
-    {
-        if ($localDate === null) {
-            return round((float) $category->base_price, 2);
-        }
-
-        return $this->prices->unitPrice($category, $localDate);
     }
 
     /**
@@ -694,7 +673,7 @@ class WebsiteBookingService
                 : $existing?->special_requests,
             'locale' => app()->getLocale(),
             'booking_status' => 'pending_payment',
-            'currency' => 'EUR',
+            'currency' => Money::code(),
             'confirmed_at' => null,
             ...$amounts,
         ];
@@ -748,6 +727,32 @@ class WebsiteBookingService
     }
 
     /**
+     * Store accepted terms, privacy, and withdrawal consents for a confirmed booking.
+     */
+    private function storeBookingConsents(BoatBooking $booking): void
+    {
+        foreach (['terms', 'privacy', 'withdrawal'] as $consentType) {
+            $version = LegalDocument::query()
+                ->where('document_type', $consentType)
+                ->where('locale', app()->getLocale())
+                ->where('is_active', true)
+                ->latest('published_at')
+                ->value('version');
+
+            $booking->consents()->updateOrCreate(
+                [
+                    'consent_type' => $consentType,
+                    'document_version' => is_string($version) && $version !== '' ? $version : 'website-v1',
+                ],
+                [
+                    'accepted' => true,
+                    'accepted_at' => now(),
+                ],
+            );
+        }
+    }
+
+    /**
      * Keep newsletter consent in sync with the visitor choice.
      */
     private function syncNewsletterConsent(BoatBooking $booking, bool $accepted): void
@@ -775,117 +780,6 @@ class WebsiteBookingService
     }
 
     /**
-     * Build priced booking lines for adult and child quantities on an optional local date.
-     *
-     * @return list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>
-     */
-    private function buildLines(
-        BoatExperienceCategory $adultCategory,
-        int $adults,
-        ?BoatExperienceCategory $childCategory,
-        int $children,
-        ?Carbon $localDate,
-    ): array {
-        $lines = [];
-
-        if ($adults > 0) {
-            $unit = $this->quotedUnit($adultCategory, $localDate);
-            $lines[] = [
-                'category' => $adultCategory,
-                'quantity' => $adults,
-                'unit_price' => $unit,
-                'line_total' => round($unit * $adults, 2),
-                'deposit_allocated' => 0.0,
-                'consumes_seat' => (bool) $adultCategory->consumes_seat,
-            ];
-        }
-
-        if ($childCategory !== null && $children > 0) {
-            $unit = $this->quotedUnit($childCategory, $localDate);
-            $lines[] = [
-                'category' => $childCategory,
-                'quantity' => $children,
-                'unit_price' => $unit,
-                'line_total' => round($unit * $children, 2),
-                'deposit_allocated' => 0.0,
-                'consumes_seat' => (bool) $childCategory->consumes_seat,
-            ];
-        }
-
-        return $lines;
-    }
-
-    /**
-     * Sum seat-consuming quantities from priced lines.
-     *
-     * @param  list<array{consumes_seat: bool, quantity: int}>  $lines
-     */
-    private function seatCountFromLines(array $lines): int
-    {
-        $seats = 0;
-
-        foreach ($lines as $line) {
-            if ($line['consumes_seat']) {
-                $seats += $line['quantity'];
-            }
-        }
-
-        return $seats;
-    }
-
-    /**
-     * Resolve deposit rule fields and amount for the booking totals.
-     *
-     * @return array{0: string, 1: string|null, 2: string|null, 3: float}
-     */
-    private function resolveDeposit(?BoatDepositSetting $setting, float $total, int $seats): array
-    {
-        if ($setting !== null && $setting->rule_type === 'fixed_per_seat') {
-            $fixed = round((float) $setting->fixed_amount, 2);
-            $amount = min(round(max(0, $seats) * $fixed, 2), $total);
-
-            return ['fixed_per_seat', null, number_format($fixed, 2, '.', ''), $amount];
-        }
-
-        $percentage = $setting?->percentage !== null
-            ? (float) $setting->percentage
-            : self::DEFAULT_DEPOSIT_PERCENTAGE;
-        $amount = min(max(0, round($total * ($percentage / 100), 2)), $total);
-
-        return ['percentage', number_format($percentage, 2, '.', ''), null, $amount];
-    }
-
-    /**
-     * Spread the booking deposit across line items so allocated amounts sum exactly.
-     *
-     * @param  list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>  $lines
-     * @return list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>
-     */
-    private function allocateDeposit(array $lines, float $depositAmount, float $total): array
-    {
-        if ($lines === [] || $total <= 0) {
-            return $lines;
-        }
-
-        $allocated = 0.0;
-        $lastIndex = count($lines) - 1;
-
-        foreach ($lines as $index => $line) {
-            if ($index === $lastIndex) {
-                $lines[$index]['deposit_allocated'] = round($depositAmount - $allocated, 2);
-
-                continue;
-            }
-
-            $share = round($depositAmount * ($line['line_total'] / $total), 2);
-            $lines[$index]['deposit_allocated'] = $share;
-            $allocated += $share;
-        }
-
-        return $lines;
-    }
-
-    /**
      * Assemble a website quote payload with integer cents and formatted euros.
      *
      * @param  list<array{label: string, quantity: int, unit_price: float, line_total: float}>  $lines
@@ -902,26 +796,26 @@ class WebsiteBookingService
      */
     private function quotePayload(
         array $lines,
-        float $total,
-        float $deposit,
-        float $balance,
+        Money $total,
+        Money $deposit,
+        Money $balance,
         string $depositRuleType,
         ?string $depositPercentage,
         ?string $depositFixedAmount,
-        float $adultUnit,
-        float $childUnit,
+        Money $adultUnit,
+        Money $childUnit,
         int $guests,
     ): array {
         $payloadLines = [];
 
         foreach ($lines as $line) {
-            $unit = $this->money((float) $line['unit_price']);
+            $unit = $this->money(Money::fromDecimal($line['unit_price']));
             $payloadLines[] = [
                 'label' => $line['label'],
                 'detail' => sprintf('%d × %s', $line['quantity'], $unit['formatted']),
                 'quantity' => $line['quantity'],
                 'unit' => $unit,
-                'lineTotal' => $this->money((float) $line['line_total']),
+                'lineTotal' => $this->money(Money::fromDecimal($line['line_total'])),
             ];
         }
 
@@ -938,17 +832,15 @@ class WebsiteBookingService
     }
 
     /**
-     * Convert a euro amount into integer cents and a display string that keeps cents.
+     * Convert a money amount into integer cents and a display string that keeps cents.
      *
      * @return array{cents: int, formatted: string}
      */
-    private function money(float $amount): array
+    private function money(Money $amount): array
     {
-        $rounded = round($amount, 2);
-
         return [
-            'cents' => (int) round($rounded * 100),
-            'formatted' => '€'.number_format($rounded, 2, '.', ''),
+            'cents' => $amount->minor(),
+            'formatted' => Money::symbol().$amount->toDecimal(),
         ];
     }
 
@@ -958,13 +850,14 @@ class WebsiteBookingService
     private function depositLabel(string $ruleType, ?string $percentage, ?string $fixedAmount): string
     {
         if ($ruleType === 'fixed_per_seat' && $fixedAmount !== null) {
-            return $this->money((float) $fixedAmount)['formatted'].' per guest';
+            return $this->money(Money::fromDecimal($fixedAmount))['formatted'].' per guest';
         }
 
-        $value = $percentage !== null ? (float) $percentage : self::DEFAULT_DEPOSIT_PERCENTAGE;
-        $trimmed = rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
+        $value = $percentage !== null
+            ? Money::fromDecimal($percentage)
+            : Money::fromDecimal('10.00');
 
-        return $trimmed.'%';
+        return $value->toTrimmedDecimal().'%';
     }
 
     /**

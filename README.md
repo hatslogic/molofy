@@ -50,10 +50,11 @@ MOLOFY_ADMIN_NAME="Admin"
 
 ## 3. Create & Migrate the Database
 
-Ensure PostgreSQL is running and create the `molofy` database (if it doesn't exist yet):
+Ensure PostgreSQL is running and create the application and testing databases (if they do not exist yet):
 
 ```bash
 createdb molofy
+createdb molofy_testing
 ```
 
 Run migrations and seed the database:

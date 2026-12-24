@@ -10,7 +10,10 @@ test('months returns only active full calendar months', function () {
     assert($june instanceof BoatExperienceSeason);
     $june->update(['is_active' => false]);
 
-    BoatExperienceSeason::factory()->create();
+    BoatExperienceSeason::factory()->create([
+        'start_date' => now()->subYear()->startOfYear()->toDateString(),
+        'end_date' => now()->subYear()->endOfYear()->toDateString(),
+    ]);
 
     $months = BoatExperienceSeason::months();
 

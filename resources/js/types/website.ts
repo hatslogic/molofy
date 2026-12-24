@@ -160,6 +160,7 @@ export type WebsiteConfirmedBooking = {
     quote: WebsiteBookingQuote;
     experience: WebsiteExperienceDetail | null;
     visitor: WebsiteBookingVisitor;
+    qrPayload: string;
 };
 
 export type WebsiteBookingPageProps = {
