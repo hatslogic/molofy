@@ -108,7 +108,7 @@ DB_PASSWORD=password
 
 Do not set `DB_HOST=127.0.0.1` while using Sail for the app container. Use `127.0.0.1` only from tools on your Mac connecting through `FORWARD_DB_PORT`.
 
-Tests use the `testing` database (created by Sail’s Postgres init script). See `phpunit.xml`.
+Tests use the `molofy_testing` PostgreSQL database. See `phpunit.xml`. Create that database before running the suite if it does not already exist.
 
 ## Troubleshooting
 
