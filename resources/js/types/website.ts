@@ -64,6 +64,8 @@ export type WebsiteExperienceDetail = {
 export type WebsiteAvailabilityDay = {
     free: number;
     status: 'past' | 'closed' | 'full' | 'few' | 'available';
+    adultPrice?: string;
+    childPrice?: string;
 };
 
 export type WebsiteAvailabilityMap = Record<string, WebsiteAvailabilityDay>;

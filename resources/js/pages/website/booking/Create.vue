@@ -67,18 +67,19 @@ const form = useForm({
 });
 
 const quoteHttp = useHttp<
-    { boat: string; adults: number; children: number },
+    { boat: string; adults: number; children: number; date: string | null },
     WebsiteBookingQuote
 >({
     boat: '',
     adults: 1,
     children: 0,
+    date: null,
 });
 
 const liveQuote = ref<WebsiteBookingQuote | null>(null);
 
 /**
- * Fetch a server quote for the current boat and guest counts.
+ * Fetch a server quote for the current boat, date, and guest counts.
  */
 const fetchQuote = async (): Promise<void> => {
     if (!boat.value) {
@@ -89,6 +90,7 @@ const fetchQuote = async (): Promise<void> => {
     quoteHttp.boat = boat.value.slug;
     quoteHttp.adults = adults.value;
     quoteHttp.children = children.value;
+    quoteHttp.date = selectedDate.value;
 
     try {
         const response = await quoteHttp.get(
@@ -97,6 +99,7 @@ const fetchQuote = async (): Promise<void> => {
                     boat: boat.value.slug,
                     adults: adults.value,
                     children: children.value,
+                    ...(selectedDate.value ? { date: selectedDate.value } : {}),
                 },
             }),
         );
@@ -108,7 +111,7 @@ const fetchQuote = async (): Promise<void> => {
 };
 
 watch(
-    [() => boat.value?.slug ?? null, adults, children],
+    [() => boat.value?.slug ?? null, selectedDate, adults, children],
     () => {
         void fetchQuote();
     },

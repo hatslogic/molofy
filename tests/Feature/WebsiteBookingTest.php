@@ -2,9 +2,12 @@
 
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
+use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
+use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Experience\Services\DepartureAvailabilityService;
 use App\Modules\Website\Http\Controllers\BookingController;
 use Illuminate\Support\Carbon;
@@ -393,6 +396,71 @@ test('confirm post rejects missing pending booking session', function () {
 test('confirmation page returns not found for an unknown booking reference', function () {
     $this->get(route('booking.confirmation', ['ref' => 'MLF-2027-MISSING']))
         ->assertNotFound();
+});
+
+test('june month prices are snapshotted on a reserved booking while july keeps base prices', function () {
+    $experience = bookingWebsiteExperience();
+    $adult = $experience->categories->firstWhere('code', 'adult');
+    $child = $experience->categories->firstWhere('code', 'child');
+    $this->seed(BoatExperienceSeasonSeeder::class);
+    $season = BoatExperienceSeason::month(6);
+    assert($season instanceof BoatExperienceSeason);
+
+    BoatCategoryPrice::query()->create([
+        'experience_category_id' => $adult->id,
+        'season_id' => $season->id,
+        'period_type' => 'season',
+        'start_date' => $season->start_date,
+        'end_date' => $season->end_date,
+        'price' => '180.00',
+        'currency' => 'EUR',
+    ]);
+    BoatCategoryPrice::query()->create([
+        'experience_category_id' => $child->id,
+        'season_id' => $season->id,
+        'period_type' => 'season',
+        'start_date' => $season->start_date,
+        'end_date' => $season->end_date,
+        'price' => '110.00',
+        'currency' => 'EUR',
+    ]);
+
+    bookingOpenDeparture($experience, '2027-06-18');
+
+    $this->getJson(route('booking.quote', bookingDraftPayload($experience)))
+        ->assertOk()
+        ->assertJsonPath('adult.cents', 18000)
+        ->assertJsonPath('child.cents', 11000)
+        ->assertJsonPath('total.cents', 47000);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+
+    $june = BoatBooking::query()->with('items')->sole();
+
+    expect((float) $june->total_amount)->toBe(470.0)
+        ->and($june->items->firstWhere('experience_category_id', $adult->id)?->unit_price)->toBe('180.00')
+        ->and($june->items->firstWhere('experience_category_id', $child->id)?->unit_price)->toBe('110.00');
+
+    $julyExperience = bookingWebsiteExperience(['slug' => 'booking-july-hop']);
+    $julyAdult = $julyExperience->categories->firstWhere('code', 'adult');
+    $julyChild = $julyExperience->categories->firstWhere('code', 'child');
+    bookingOpenDeparture($julyExperience, '2027-07-06');
+
+    $this->flushSession();
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($julyExperience, ['date' => '2027-07-06']),
+        ...bookingVisitorPayload(['email' => 'july@example.com']),
+    ])->assertRedirect(route('booking.summary'));
+
+    $july = BoatBooking::query()->where('experience_id', $julyExperience->id)->with('items')->sole();
+
+    expect((float) $july->total_amount)->toBe(390.0)
+        ->and($july->items->firstWhere('experience_category_id', $julyAdult->id)?->unit_price)->toBe('150.00')
+        ->and($july->items->firstWhere('experience_category_id', $julyChild->id)?->unit_price)->toBe('90.00');
 });
 
 test('quote returns cent-accurate prices without creating a booking or hold', function () {
