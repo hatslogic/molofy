@@ -10,6 +10,7 @@ use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Models\BoatExperienceImage;
 use App\Modules\Experience\Services\DepartureAvailabilityService;
+use App\Modules\Experience\Services\ExperiencePriceService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
 use App\Modules\Website\Models\WebsiteGalleryMedia;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ use Illuminate\Support\Str;
  * @phpstan-type WebsiteBoatAmenity array{icon: string, label: string}
  * @phpstan-type WebsiteDeposit array{rule_type: string, percentage: float|null, fixed_amount: float|null}
  * @phpstan-type WebsiteExperienceDetail array{id: int, slug: string, name: string, headline: string, typeLabel: string, vessel: string, location: string, departure: string, capacity: int, priceAdult: string, priceChild: string, adultLabel: string, childLabel: string, adultAgeRange: string|null, childAgeRange: string|null, languages: list<string>, included: list<string>, bring: list<string>, itinerary: list<string>, requirements: list<string>, gallery: list<string>, intro: string, description: list<string>, specs: array<string, string>, amenities: list<WebsiteBoatAmenity>, time: string, duration: string, guidelines: list<string>, policy: list<string>, deposit: WebsiteDeposit}
- * @phpstan-type WebsiteAvailabilityDay array{free: int, status: string}
+ * @phpstan-type WebsiteAvailabilityDay array{free: int, status: string, adultPrice: string, childPrice: string}
  * @phpstan-type WebsiteGalleryItem array{src: string, caption: string, alt: string, wide: bool, tall: bool, path: string, filename: string}
  */
 class WebsiteCatalogService
@@ -62,6 +63,7 @@ class WebsiteCatalogService
     public function __construct(
         private readonly DepartureAvailabilityService $departureAvailability,
         private readonly BoatDepositSettingService $depositSettings,
+        private readonly ExperiencePriceService $prices,
     ) {}
 
     /**
@@ -239,7 +241,11 @@ class WebsiteCatalogService
     {
         $experience = $this->publicExperiences()
             ->where('slug', $slug)
-            ->with('boat:id,timezone')
+            ->with([
+                'boat:id,timezone',
+                'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+                'categories.prices.season',
+            ])
             ->first();
 
         if ($experience === null || $experience->boat === null) {
@@ -274,9 +280,12 @@ class WebsiteCatalogService
             $status = $this->publicAvailabilityStatus($free);
 
             if (! isset($availability[$date]) || $free > $availability[$date]['free']) {
+                $localDate = Carbon::parse($date, $timezone);
                 $availability[$date] = [
                     'free' => $free,
                     'status' => $status,
+                    'adultPrice' => $this->formatMoney($this->resolvedCategoryPrice($experience, 'adult', $localDate)),
+                    'childPrice' => $this->formatMoney($this->resolvedCategoryPrice($experience, 'child', $localDate, true)),
                 ];
             }
         }
@@ -310,6 +319,7 @@ class WebsiteCatalogService
             'boat.images' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('sort_order'),
             'images' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('sort_order'),
             'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+            'categories.prices.season',
         ];
     }
 
@@ -330,6 +340,7 @@ class WebsiteCatalogService
             'bringItems',
             'itineraries',
             'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+            'categories.prices.season',
         ];
     }
 
@@ -345,6 +356,10 @@ class WebsiteCatalogService
             ?? $experience->categories->first();
         $vesselCode = (string) ($boat->boatType->code ?? '');
         $gallery = $this->galleryUrls($experience);
+        $timezone = (string) ($boat->timezone ?: config('app.timezone'));
+        $fromPrice = $adult === null
+            ? null
+            : (string) $this->prices->lowestPrice($adult, now($timezone));
 
         return [
             'id' => (int) $experience->id,
@@ -357,9 +372,7 @@ class WebsiteCatalogService
             'capacity' => $this->formatCapacity($boat, $experience),
             'vessel' => (string) ($boat->boatType->name ?? ''),
             'vesselIcon' => $this->vesselIcon($vesselCode),
-            'priceFrom' => $this->formatMoney(
-                $adult === null ? null : (string) $adult->base_price,
-            ),
+            'priceFrom' => $this->formatMoney($fromPrice),
         ];
     }
 
@@ -531,6 +544,33 @@ class WebsiteCatalogService
         }
 
         return array_filter($specs, fn (string $value): bool => $value !== '');
+    }
+
+    /**
+     * Resolve a formatted category price for a local date, falling back to adult when asked.
+     */
+    private function resolvedCategoryPrice(
+        BoatExperience $experience,
+        string $code,
+        Carbon $localDate,
+        bool $fallbackToAdult = false,
+    ): ?string {
+        $category = $this->categoryByCode($experience, $code);
+
+        if ($category === null && $fallbackToAdult) {
+            $category = $this->categoryByCode($experience, 'adult')
+                ?? $experience->categories->first();
+        }
+
+        if ($category === null && $code === 'adult') {
+            $category = $experience->categories->first();
+        }
+
+        if ($category === null) {
+            return null;
+        }
+
+        return (string) $this->prices->unitPrice($category, $localDate);
     }
 
     /**

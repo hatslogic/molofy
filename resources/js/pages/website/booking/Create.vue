@@ -14,6 +14,7 @@ import {
     calcPrice,
     categoryLabels,
     formatMoney,
+    pricesForDate,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
 import {
@@ -73,9 +74,15 @@ const price = computed(() => {
         return null;
     }
 
+    const prices = pricesForDate(
+        boat.value,
+        props.availability,
+        selectedDate.value,
+    );
+
     return calcPrice(
-        boat.value.priceAdult,
-        boat.value.priceChild,
+        prices.adultPrice,
+        prices.childPrice,
         draft.value,
         boat.value.deposit,
         boat.value,
@@ -440,7 +447,11 @@ const continueBooking = (): void => {
                 </div>
 
                 <aside class="flow-aside" :aria-label="t('Booking Overview')">
-                    <BookingSummaryCard :boat="boat" :draft="draft">
+                    <BookingSummaryCard
+                        :boat="boat"
+                        :draft="draft"
+                        :availability="availability"
+                    >
                         <p
                             v-if="
                                 form.errors.date ||

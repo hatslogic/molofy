@@ -175,7 +175,7 @@ function closeLightbox(): void {
     }
 }
 
-.btn-light {
+.detail-gallery .btn-light {
     display: inline-flex;
     align-items: center;
     justify-content: center;

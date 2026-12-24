@@ -12,6 +12,7 @@ import {
     formatBookingDate,
     formatMoney,
     guestText,
+    pricesForDate,
 } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
@@ -37,9 +38,15 @@ const price = computed(() => {
         return null;
     }
 
+    const prices = pricesForDate(
+        boat.value,
+        props.availability,
+        draft.value.date,
+    );
+
     return calcPrice(
-        boat.value.priceAdult,
-        boat.value.priceChild,
+        prices.adultPrice,
+        prices.childPrice,
         draft.value,
         boat.value.deposit,
         boat.value,

@@ -2,12 +2,13 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
-import type { WebsiteExperienceDetail } from '@/types';
+import type { WebsiteAvailabilityMap, WebsiteExperienceDetail } from '@/types';
 import {
     calcPrice,
     formatBookingDate,
     formatMoney,
     guestText,
+    pricesForDate,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
 
@@ -17,24 +18,32 @@ const props = withDefaults(
     defineProps<{
         boat: WebsiteExperienceDetail;
         draft: BookingDraft;
+        availability?: WebsiteAvailabilityMap;
         editHref?: string;
         showMedia?: boolean;
     }>(),
     {
+        availability: () => ({}),
         // Vue boolean props default to false unless overridden.
         showMedia: true,
     },
 );
 
-const price = computed(() =>
-    calcPrice(
-        props.boat.priceAdult,
-        props.boat.priceChild,
+const price = computed(() => {
+    const prices = pricesForDate(
+        props.boat,
+        props.availability,
+        props.draft.date,
+    );
+
+    return calcPrice(
+        prices.adultPrice,
+        prices.childPrice,
         props.draft,
         props.boat.deposit,
         props.boat,
-    ),
-);
+    );
+});
 
 const dateLabel = computed(
     () => formatBookingDate(props.draft.date) || t('Choose a Date'),

@@ -8,6 +8,7 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Services\DepartureAvailabilityService;
+use App\Modules\Experience\Services\ExperiencePriceService;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use App\Modules\Setting\Services\BoatCancellationSettingService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
@@ -67,6 +68,7 @@ class WebsiteBookingService
         private readonly DepartureAvailabilityService $departureAvailability,
         private readonly BoatDepositSettingService $depositSettings,
         private readonly BoatCancellationSettingService $cancellationSettings,
+        private readonly ExperiencePriceService $prices,
     ) {}
 
     /**
@@ -125,7 +127,13 @@ class WebsiteBookingService
                 $children,
                 $existing,
             );
-            $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children);
+            $lines = $this->buildLines(
+                $adultCategory,
+                $adults,
+                $childCategory,
+                $children,
+                $this->localDepartureDate($experience, $departure),
+            );
             $seatCount = $this->seatCountFromLines($lines);
 
             $total = round(array_sum(array_column($lines, 'line_total')), 2);
@@ -272,6 +280,7 @@ class WebsiteBookingService
             ->with([
                 'boat:id,timezone,is_active,max_capacity',
                 'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+                'categories.prices.season',
             ])
             ->first();
 
@@ -368,7 +377,13 @@ class WebsiteBookingService
             ]);
         }
 
-        $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children);
+        $lines = $this->buildLines(
+            $adultCategory,
+            $adults,
+            $childCategory,
+            $children,
+            $this->localDepartureDate($experience, $departure),
+        );
         $seatCount = $this->seatCountFromLines($lines);
 
         if ($seatCount < 1) {
@@ -466,6 +481,16 @@ class WebsiteBookingService
         $child = $categories->get('child');
 
         return [$adult, $child];
+    }
+
+    /**
+     * Local calendar date of a departure in the boat timezone.
+     */
+    private function localDepartureDate(BoatExperience $experience, BoatDeparture $departure): Carbon
+    {
+        $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
+
+        return $departure->departure_at->copy()->setTimezone($timezone)->startOfDay();
     }
 
     /**
@@ -620,11 +645,12 @@ class WebsiteBookingService
         int $adults,
         ?BoatExperienceCategory $childCategory,
         int $children,
+        Carbon $localDate,
     ): array {
         $lines = [];
 
         if ($adults > 0) {
-            $unit = round((float) $adultCategory->base_price, 2);
+            $unit = $this->prices->unitPrice($adultCategory, $localDate);
             $lines[] = [
                 'category' => $adultCategory,
                 'quantity' => $adults,
@@ -636,7 +662,7 @@ class WebsiteBookingService
         }
 
         if ($childCategory !== null && $children > 0) {
-            $unit = round((float) $childCategory->base_price, 2);
+            $unit = $this->prices->unitPrice($childCategory, $localDate);
             $lines[] = [
                 'category' => $childCategory,
                 'quantity' => $children,

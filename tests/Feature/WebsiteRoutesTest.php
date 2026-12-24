@@ -1,8 +1,11 @@
 <?php
 
+use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
+use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use App\Modules\Website\Database\Seeders\WebsiteGalleryMediaSeeder;
 use App\Modules\Website\Http\Controllers\BookingController;
@@ -136,6 +139,62 @@ test('website boat pages render catalog props from the database', function () {
             ->where('availability.2027-06-18.status', 'available'));
 
     $this->get(route('boats.show', 'missing-boat'))->assertNotFound();
+});
+
+test('june month prices change catalog from-price and availability while other months keep base', function () {
+    $experience = websiteExperience();
+    $adult = $experience->categories->firstWhere('code', 'adult');
+    $child = $experience->categories->firstWhere('code', 'child');
+    $this->seed(BoatExperienceSeasonSeeder::class);
+    $season = BoatExperienceSeason::month(6);
+    assert($season instanceof BoatExperienceSeason);
+
+    BoatCategoryPrice::query()->create([
+        'experience_category_id' => $adult->id,
+        'season_id' => $season->id,
+        'period_type' => 'season',
+        'start_date' => $season->start_date,
+        'end_date' => $season->end_date,
+        'price' => '180.00',
+        'currency' => 'EUR',
+    ]);
+    BoatCategoryPrice::query()->create([
+        'experience_category_id' => $child->id,
+        'season_id' => $season->id,
+        'period_type' => 'season',
+        'start_date' => $season->start_date,
+        'end_date' => $season->end_date,
+        'price' => '110.00',
+        'currency' => 'EUR',
+    ]);
+
+    foreach (['2027-06-18', '2027-07-06'] as $localDate) {
+        $start = Carbon::parse("{$localDate} 10:00:00", 'Europe/Rome')->utc();
+        BoatDeparture::factory()->create([
+            'experience_id' => $experience->id,
+            'boat_id' => $experience->boat_id,
+            'departure_at' => $start,
+            'return_at' => $start->copy()->addHours(6),
+            'status' => 'open',
+            'seat_limit' => 10,
+            'physical_capacity' => 12,
+        ]);
+    }
+
+    $this->get(route('boats.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('experiences.0.priceFrom', '€150'));
+
+    $this->get(route('boats.show', 'demo-island-hop'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('experience.priceAdult', '€150')
+            ->where('experience.priceChild', '€90')
+            ->where('availability.2027-06-18.adultPrice', '€180')
+            ->where('availability.2027-06-18.childPrice', '€110')
+            ->where('availability.2027-07-06.adultPrice', '€150')
+            ->where('availability.2027-07-06.childPrice', '€90'));
 });
 
 test('website experience detail localises duration and skipper key facts', function () {

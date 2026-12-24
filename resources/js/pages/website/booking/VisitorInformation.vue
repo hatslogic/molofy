@@ -593,6 +593,7 @@ const submit = (): void => {
                     <BookingSummaryCard
                         :boat="boat"
                         :draft="draft"
+                        :availability="availability"
                         :edit-href="createHref"
                     />
                 </aside>

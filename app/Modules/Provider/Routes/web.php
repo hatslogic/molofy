@@ -25,6 +25,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::middleware('permission:Providers View')->group(function (): void {
         Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
         Route::post('providers/filter', [ProviderController::class, 'filter'])->name('providers.filter');
+        Route::get('providers/{provider}/boats/{boat}', [ProviderBoatController::class, 'show'])
+            ->whereNumber(['provider', 'boat'])
+            ->scopeBindings()
+            ->name('providers.boats.show');
     });
 
     Route::middleware('permission:Providers Edit')->group(function (): void {
@@ -38,5 +42,27 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             ->whereNumber(['provider', 'boat'])
             ->scopeBindings()
             ->name('providers.boats.update');
+        Route::put('providers/{provider}/boats/{boat}/times', [ProviderBoatController::class, 'updateTimes'])
+            ->whereNumber(['provider', 'boat'])
+            ->scopeBindings()
+            ->name('providers.boats.times.update');
+        Route::put('providers/{provider}/boats/{boat}/base-prices', [ProviderBoatController::class, 'updateBasePrices'])
+            ->whereNumber(['provider', 'boat'])
+            ->scopeBindings()
+            ->name('providers.boats.base-prices.update');
+        Route::post('providers/{provider}/boats/{boat}/seasonal-prices', [ProviderBoatController::class, 'storeSeasonalPrices'])
+            ->whereNumber(['provider', 'boat'])
+            ->scopeBindings()
+            ->name('providers.boats.seasonal-prices.store');
+        Route::put('providers/{provider}/boats/{boat}/seasonal-prices/{month}', [ProviderBoatController::class, 'updateSeasonalPrices'])
+            ->whereNumber(['provider', 'boat', 'month'])
+            ->where('month', '[1-9]|1[0-2]')
+            ->scopeBindings()
+            ->name('providers.boats.seasonal-prices.update');
+        Route::delete('providers/{provider}/boats/{boat}/seasonal-prices/{month}', [ProviderBoatController::class, 'destroySeasonalPrices'])
+            ->whereNumber(['provider', 'boat', 'month'])
+            ->where('month', '[1-9]|1[0-2]')
+            ->scopeBindings()
+            ->name('providers.boats.seasonal-prices.destroy');
     });
 });

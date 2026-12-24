@@ -1,4 +1,8 @@
-import type { WebsiteDeposit, WebsiteExperienceDetail } from '@/types';
+import type {
+    WebsiteAvailabilityMap,
+    WebsiteDeposit,
+    WebsiteExperienceDetail,
+} from '@/types';
 
 /** Fallback deposit percentage when no setting is provided. */
 const DEFAULT_DEPOSIT_PERCENT = 10;
@@ -93,6 +97,22 @@ export function depositLabel(deposit?: WebsiteDeposit | null): string {
     }
 
     return `${trimPercent(depositPercent(deposit))}%`;
+}
+
+/**
+ * Resolve adult and child prices for a selected date, falling back to the undated boat rates.
+ */
+export function pricesForDate(
+    boat: Pick<WebsiteExperienceDetail, 'priceAdult' | 'priceChild'>,
+    availability: WebsiteAvailabilityMap = {},
+    date: string | null = null,
+): { adultPrice: string; childPrice: string } {
+    const day = date ? availability[date] : undefined;
+
+    return {
+        adultPrice: day?.adultPrice || boat.priceAdult,
+        childPrice: day?.childPrice || boat.priceChild,
+    };
 }
 
 /**
