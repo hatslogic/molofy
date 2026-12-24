@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Booking\Models\BoatBooking;
+use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
@@ -136,6 +138,37 @@ test('website boat pages render catalog props from the database', function () {
             ->where('availability.2027-06-18.status', 'available'));
 
     $this->get(route('boats.show', 'missing-boat'))->assertNotFound();
+});
+
+test('payment unresolved bookings reduce public seat availability', function () {
+    $experience = websiteExperience();
+    $start = Carbon::parse('2027-06-18 10:00:00', 'Europe/Rome')->utc();
+
+    $departure = BoatDeparture::factory()->create([
+        'experience_id' => $experience->id,
+        'boat_id' => $experience->boat_id,
+        'departure_at' => $start,
+        'return_at' => $start->copy()->addHours(6),
+        'status' => 'open',
+        'seat_limit' => 10,
+        'physical_capacity' => 12,
+    ]);
+
+    $booking = BoatBooking::factory()->for($departure, 'departure')->create([
+        'booking_status' => 'payment_unresolved',
+    ]);
+
+    BoatBookingItem::factory()->for($booking, 'booking')->create([
+        'experience_category_id' => $experience->categories->firstWhere('code', 'adult')->id,
+        'quantity' => 3,
+        'unit_price' => '100.00',
+        'line_total' => '300.00',
+    ]);
+
+    $this->get(route('boats.show', $experience->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.free', 7));
 });
 
 test('website experience detail localises duration and skipper key facts', function () {

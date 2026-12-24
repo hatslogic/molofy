@@ -5,11 +5,14 @@ namespace App\Modules\Website\Services;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatAmenityCatalog;
 use App\Modules\Boat\Models\BoatImage;
+use App\Modules\Booking\Models\BoatBooking;
+use App\Modules\Booking\Services\BookingPricer;
+use App\Modules\Booking\Services\SeatInventory;
+use App\Modules\Core\Support\Money;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Models\BoatExperienceImage;
-use App\Modules\Experience\Services\DepartureAvailabilityService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
 use App\Modules\Website\Models\WebsiteGalleryMedia;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,8 +63,9 @@ class WebsiteCatalogService
      * Create a catalog service that reuses departure seat and deposit settings.
      */
     public function __construct(
-        private readonly DepartureAvailabilityService $departureAvailability,
+        private readonly SeatInventory $seatInventory,
         private readonly BoatDepositSettingService $depositSettings,
+        private readonly BookingPricer $pricer,
     ) {}
 
     /**
@@ -119,7 +123,7 @@ class WebsiteCatalogService
 
         /** @var list<int> $ids */
         $ids = $departures->modelKeys();
-        $remainingById = $this->departureAvailability->remainingSeats($ids);
+        $seatCounts = $this->seatInventory->forDepartures($ids);
         $matching = [];
 
         foreach ($departures as $departure) {
@@ -129,7 +133,7 @@ class WebsiteCatalogService
                 continue;
             }
 
-            if ((int) ($remainingById[$departure->id] ?? 0) >= $guestsNeeded) {
+            if ($seatCounts[(int) $departure->id]->remaining >= $guestsNeeded) {
                 $matching[(int) $departure->experience_id] = true;
             }
         }
@@ -231,6 +235,81 @@ class WebsiteCatalogService
     }
 
     /**
+     * Public catalog detail for a booking, or a minimal payload when the experience is no longer public.
+     *
+     * @return WebsiteExperienceDetail
+     */
+    public function detailForBooking(BoatBooking $booking): array
+    {
+        $booking->loadMissing(['departure.experience', 'departure.boat']);
+        $departure = $booking->departure;
+        $experience = $departure === null ? null : $departure->experience;
+        $slug = $experience === null ? '' : (string) $experience->slug;
+
+        if ($slug !== '') {
+            $detail = $this->findDetailBySlug($slug);
+
+            if ($detail !== null) {
+                return $detail;
+            }
+        }
+
+        return $this->minimalDetailForBooking($booking, $slug);
+    }
+
+    /**
+     * Build a minimal experience payload for confirmation when catalog lookup fails.
+     *
+     * @return WebsiteExperienceDetail
+     */
+    private function minimalDetailForBooking(BoatBooking $booking, string $slug): array
+    {
+        $departure = $booking->departure;
+        $experience = $departure === null ? null : $departure->experience;
+        $boat = $departure === null ? null : $departure->boat;
+        $timezone = (string) (($boat === null ? null : $boat->timezone) ?: config('app.timezone'));
+        $start = $departure === null ? '' : $departure->departure_at->copy()->setTimezone($timezone)->format('H:i');
+        $end = $departure === null ? '' : $departure->return_at->copy()->setTimezone($timezone)->format('H:i');
+
+        return [
+            'id' => $experience === null ? 0 : (int) $experience->id,
+            'slug' => $slug !== '' ? $slug : (string) ($experience === null ? '' : $experience->slug),
+            'name' => $experience === null ? '' : (string) $experience->title,
+            'headline' => $experience === null ? '' : (string) ($experience->short_description ?? ''),
+            'typeLabel' => '',
+            'vessel' => $boat === null ? '' : (string) $boat->name,
+            'location' => $boat === null ? '' : (string) ($boat->home_port ?? ''),
+            'departure' => $boat === null ? '' : (string) ($boat->general_departure_area ?? $boat->home_port ?? ''),
+            'capacity' => $boat === null ? 0 : (int) ($boat->max_capacity ?? 0),
+            'priceAdult' => '',
+            'priceChild' => '',
+            'adultLabel' => 'Adults',
+            'childLabel' => 'Children',
+            'adultAgeRange' => null,
+            'childAgeRange' => null,
+            'languages' => [],
+            'included' => [],
+            'bring' => [],
+            'itinerary' => [],
+            'requirements' => [],
+            'gallery' => [],
+            'intro' => $experience === null ? '' : (string) ($experience->short_description ?? ''),
+            'description' => [],
+            'specs' => [],
+            'amenities' => [],
+            'time' => "{$start} – {$end}",
+            'duration' => '',
+            'guidelines' => [],
+            'policy' => [],
+            'deposit' => [
+                'rule_type' => (string) $booking->deposit_rule_type,
+                'percentage' => $booking->deposit_percentage !== null ? (float) $booking->deposit_percentage : null,
+                'fixed_amount' => $booking->deposit_fixed_amount !== null ? (float) $booking->deposit_fixed_amount : null,
+            ],
+        ];
+    }
+
+    /**
      * Departure availability keyed by local Y-m-d for the next year.
      *
      * @return array<string, WebsiteAvailabilityDay>
@@ -264,13 +343,13 @@ class WebsiteCatalogService
 
         /** @var list<int> $ids */
         $ids = $departures->map(fn (BoatDeparture $departure): int => (int) $departure->id)->all();
-        $remainingById = $this->departureAvailability->remainingSeats($ids);
+        $seatCounts = $this->seatInventory->forDepartures($ids);
 
         $availability = [];
 
         foreach ($departures as $departure) {
             $date = $departure->departure_at->copy()->setTimezone($timezone)->toDateString();
-            $free = (int) ($remainingById[$departure->id] ?? 0);
+            $free = $seatCounts[(int) $departure->id]->remaining;
             $status = $this->publicAvailabilityStatus($free);
 
             if (! isset($availability[$date]) || $free > $availability[$date]['free']) {
@@ -341,8 +420,7 @@ class WebsiteCatalogService
     private function toCard(BoatExperience $experience): array
     {
         $boat = $experience->boat;
-        $adult = $this->categoryByCode($experience, 'adult')
-            ?? $experience->categories->first();
+        [$adult] = $this->pricer->ticketCategories($experience);
         $vesselCode = (string) ($boat->boatType->code ?? '');
         $gallery = $this->galleryUrls($experience);
 
@@ -371,9 +449,7 @@ class WebsiteCatalogService
     private function toDetail(BoatExperience $experience): array
     {
         $boat = $experience->boat;
-        $adult = $this->categoryByCode($experience, 'adult')
-            ?? $experience->categories->first();
-        $child = $this->categoryByCode($experience, 'child');
+        [$adult, $child] = $this->pricer->ticketCategories($experience);
         $adultPrice = $adult === null ? null : (string) $adult->base_price;
         $childPrice = $child === null ? $adultPrice : (string) $child->base_price;
         $start = $this->formatClock($experience->default_departure_time);
@@ -534,19 +610,6 @@ class WebsiteCatalogService
     }
 
     /**
-     * Find an active ticket category by code.
-     */
-    private function categoryByCode(
-        BoatExperience $experience,
-        string $code,
-    ): ?BoatExperienceCategory {
-        /** @var BoatExperienceCategory|null $category */
-        $category = $experience->categories->firstWhere('code', $code);
-
-        return $category;
-    }
-
-    /**
      * Resolve a category display name with a fallback when missing.
      */
     private function categoryName(?BoatExperienceCategory $category, string $fallback): string
@@ -676,7 +739,7 @@ class WebsiteCatalogService
     }
 
     /**
-     * Format a decimal amount as a euro display string.
+     * Format a decimal amount with the configured currency symbol.
      */
     private function formatMoney(?string $amount): string
     {
@@ -684,9 +747,7 @@ class WebsiteCatalogService
             return '';
         }
 
-        $number = number_format((float) $amount, 0, '.', '');
-
-        return '€'.$number;
+        return Money::fromDecimal($amount)->format();
     }
 
     /**

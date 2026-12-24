@@ -2,6 +2,9 @@
 
 namespace App\Modules\Booking\Http\Requests;
 
+use App\Modules\Booking\Enums\BookingStatus;
+use App\Modules\Booking\Enums\PaymentStatus;
+use App\Modules\Booking\Repositories\BookingRepository;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,12 +49,16 @@ class BookingListValidationRequest extends FormRequest
             'provider' => ['nullable', 'array'],
             'provider.*' => ['integer'],
             'booking_status' => ['nullable', 'array'],
-            'booking_status.*' => [Rule::in(config('booking.statuses'))],
+            'booking_status.*' => [Rule::in(BookingStatus::values())],
             'payment_status' => ['nullable', 'array'],
-            'payment_status.*' => [Rule::in(config('booking.payment_statuses'))],
+            'payment_status.*' => [Rule::in(PaymentStatus::values())],
             'entry_status' => ['nullable', 'array'],
             'entry_status.*' => [Rule::in(config('booking.entry_statuses'))],
             'unresolved_payment' => ['nullable', 'boolean'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort_by' => ['nullable', Rule::in(BookingRepository::SORTABLE)],
+            'sort_order' => ['nullable', Rule::in(['asc', 'desc'])],
+            'per_page' => ['nullable', 'integer', 'between:5,50'],
         ];
     }
 }

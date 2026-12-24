@@ -29,7 +29,10 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
         Route::get('summary', [BookingController::class, 'summary'])->name('summary');
         Route::post('summary', [BookingController::class, 'store'])->name('store');
         Route::get('checkout', [BookingController::class, 'checkout'])->name('checkout');
-        Route::get('confirmation', [BookingController::class, 'confirmation'])->name('confirmation');
+        Route::get('confirmation/{token?}', [BookingController::class, 'confirmation'])
+            ->where('token', '[A-Za-z0-9]{40}')
+            ->middleware('throttle:30,1')
+            ->name('confirmation');
     });
 
     Route::get('terms', [LegalController::class, 'terms'])->name('legal.terms');

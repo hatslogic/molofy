@@ -5,9 +5,7 @@ namespace App\Modules\Experience\Services;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCancellation;
-use App\Modules\Booking\Models\BoatBookingCheckIn;
-use App\Modules\Booking\Models\BoatBookingHold;
-use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\SeatInventory;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Payments\Models\BoatRefund;
@@ -35,8 +33,12 @@ class DepartureAvailabilityService
     /** Bookings shown per page on the departure details page. */
     private const BOOKING_PAGE_SIZE = 10;
 
-    /** @var list<string> Booking statuses whose seats count against a departure. */
-    private const SEAT_CONSUMING_BOOKING_STATUSES = ['confirmed', 'partially_cancelled'];
+    /**
+     * Create a departure availability service backed by the shared seat inventory.
+     */
+    public function __construct(
+        private readonly SeatInventory $seatInventory,
+    ) {}
 
     /**
      * List the active boats offered in the boat selector.
@@ -247,8 +249,8 @@ class DepartureAvailabilityService
                 ]);
             }
 
-            $taken = (int) ($this->bookedSeats([$locked->id])[$locked->id] ?? 0)
-                + (int) ($this->heldSeats([$locked->id])[$locked->id] ?? 0);
+            $count = $this->seatInventory->forDepartures([(int) $locked->id])[(int) $locked->id];
+            $taken = $count->booked + $count->held;
 
             if ($seatLimit < $taken) {
                 throw ValidationException::withMessages([
@@ -264,40 +266,6 @@ class DepartureAvailabilityService
 
             $locked->update(['seat_limit' => $seatLimit]);
         });
-    }
-
-    /**
-     * Remaining bookable seats for each departure id (seat limit minus booked and held).
-     *
-     * @param  list<int>  $departureIds
-     * @param  int|null  $exceptBookingId  Ignore this booking's active hold (wizard re-check).
-     * @return array<int, int>
-     */
-    public function remainingSeats(array $departureIds, ?int $exceptBookingId = null): array
-    {
-        if ($departureIds === []) {
-            return [];
-        }
-
-        $departures = BoatDeparture::query()
-            ->whereIn('id', $departureIds)
-            ->get(['id', 'seat_limit']);
-
-        $booked = $this->bookedSeats($departureIds);
-        $held = $this->heldSeats($departureIds, $exceptBookingId);
-
-        $remaining = [];
-
-        foreach ($departures as $departure) {
-            $remaining[(int) $departure->id] = max(
-                0,
-                (int) $departure->seat_limit
-                    - (int) ($booked[$departure->id] ?? 0)
-                    - (int) ($held[$departure->id] ?? 0),
-            );
-        }
-
-        return $remaining;
     }
 
     /**
@@ -325,16 +293,12 @@ class DepartureAvailabilityService
         $boat->loadMissing('provider:id,company_name');
 
         $ids = array_values($departures->map(fn (BoatDeparture $departure): int => $departure->id)->all());
-        $booked = $this->bookedSeats($ids);
-        $held = $this->heldSeats($ids);
-        $checkedIn = $this->checkedInSeats($ids);
+        $counts = $this->seatInventory->forDepartures($ids);
 
         return array_values($departures
-            ->map(function (BoatDeparture $departure) use ($boat, $booked, $held, $checkedIn): array {
+            ->map(function (BoatDeparture $departure) use ($boat, $counts): array {
                 $start = $departure->departure_at->copy()->setTimezone($boat->timezone);
-                $bookedSeats = (int) ($booked[$departure->id] ?? 0);
-                $heldSeats = (int) ($held[$departure->id] ?? 0);
-                $remaining = max(0, $departure->seat_limit - $bookedSeats - $heldSeats);
+                $count = $counts[$departure->id];
 
                 return [
                     'id' => $departure->id,
@@ -345,12 +309,12 @@ class DepartureAvailabilityService
                     'start_time' => $start->format('H:i'),
                     'end_time' => $departure->return_at->copy()->setTimezone($boat->timezone)->format('H:i'),
                     'boat_name' => (string) $boat->name,
-                    'seat_limit' => $departure->seat_limit,
-                    'booked' => $bookedSeats,
-                    'held' => $heldSeats,
-                    'checked_in' => (int) ($checkedIn[$departure->id] ?? 0),
-                    'remaining' => $remaining,
-                    'status' => $this->displayStatus($departure, $remaining),
+                    'seat_limit' => $count->limit,
+                    'booked' => $count->booked,
+                    'held' => $count->held,
+                    'checked_in' => $count->checkedIn,
+                    'remaining' => $count->remaining,
+                    'status' => $this->displayStatus($departure, $count->remaining),
                 ];
             })
             ->all());
@@ -378,64 +342,5 @@ class DepartureAvailabilityService
         }
 
         return 'available';
-    }
-
-    /**
-     * Sum the seats taken by confirmed bookings per departure, ignoring cancelled quantities.
-     *
-     * @param  list<int>  $departureIds
-     * @return array<int, int|string> Booked seats keyed by departure id.
-     */
-    private function bookedSeats(array $departureIds): array
-    {
-        return BoatBookingItem::query()
-            ->join('boat_bookings', 'boat_bookings.id', '=', 'boat_booking_items.booking_id')
-            ->whereIn('boat_bookings.departure_id', $departureIds)
-            ->whereIn('boat_bookings.booking_status', self::SEAT_CONSUMING_BOOKING_STATUSES)
-            ->where('boat_booking_items.consumes_seat_snapshot', true)
-            ->groupBy('boat_bookings.departure_id')
-            ->selectRaw('boat_bookings.departure_id as departure_id, SUM(boat_booking_items.quantity - boat_booking_items.cancelled_quantity) as seats')
-            ->pluck('seats', 'departure_id')
-            ->all();
-    }
-
-    /**
-     * Sum the seats reserved by unexpired active holds per departure.
-     *
-     * @param  list<int>  $departureIds
-     * @param  int|null  $exceptBookingId  Booking whose active hold should not count.
-     * @return array<int, int|string> Held seats keyed by departure id.
-     */
-    private function heldSeats(array $departureIds, ?int $exceptBookingId = null): array
-    {
-        return BoatBookingHold::query()
-            ->whereIn('departure_id', $departureIds)
-            ->where('status', 'active')
-            ->where('expires_at', '>', now())
-            ->when(
-                $exceptBookingId !== null,
-                fn ($query) => $query->where('booking_id', '!=', $exceptBookingId),
-            )
-            ->groupBy('departure_id')
-            ->selectRaw('departure_id, SUM(seat_count) as seats')
-            ->pluck('seats', 'departure_id')
-            ->all();
-    }
-
-    /**
-     * Sum the seats of active (not undone) check-ins per departure.
-     *
-     * @param  list<int>  $departureIds
-     * @return array<int, int|string> Checked-in seats keyed by departure id.
-     */
-    private function checkedInSeats(array $departureIds): array
-    {
-        return BoatBookingCheckIn::query()
-            ->whereIn('departure_id', $departureIds)
-            ->whereNull('undone_at')
-            ->groupBy('departure_id')
-            ->selectRaw('departure_id, SUM(seat_count) as seats')
-            ->pluck('seats', 'departure_id')
-            ->all();
     }
 }

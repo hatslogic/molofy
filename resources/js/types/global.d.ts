@@ -21,6 +21,12 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             footerExperiences?: WebsiteFooterExperience[];
+            currency?: {
+                code: string;
+                symbol: string;
+                decimals: number;
+                display_decimals: number;
+            };
             [key: string]: unknown;
         };
     }

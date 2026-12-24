@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Passkeys\Passkey;
 
 /**
  * Business logic for managing platform admin users.
@@ -76,6 +77,7 @@ class UserService
     {
         return DB::transaction(function () use ($user, $data): User {
             $emailChanged = strcasecmp((string) $data['email'], $user->email) !== 0;
+            $wasActive = $user->is_active;
 
             $this->users->update($user, [
                 'first_name' => $data['first_name'],
@@ -88,6 +90,12 @@ class UserService
             ]);
 
             $user->syncRoles([self::ADMIN_ROLE]);
+
+            if ($wasActive && ! $user->is_active) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                Passkey::query()->where('user_id', $user->id)->delete();
+                $user->forceFill(['remember_token' => null])->save();
+            }
 
             if ($emailChanged) {
                 $user->sendEmailVerificationNotification();

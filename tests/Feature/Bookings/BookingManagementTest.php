@@ -2,6 +2,7 @@
 
 use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Auth\Models\User;
+use App\Modules\Booking\Events\BookingCancelled;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingHold;
@@ -15,6 +16,7 @@ use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Payments\Models\BoatPayment;
 use App\Modules\Payments\Models\BoatRefund;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
@@ -343,6 +345,20 @@ describe('bookings index and filter', function () {
             ->post(route('bookings.filter'), ['booking_status' => 'nope', 'departure_from' => '12/12/2026', 'departure_to' => '2026-01-01', 'unresolved_payment' => 'maybe'])
             ->assertSessionHasErrors(['booking_status.0', 'departure_from', 'unresolved_payment']);
     });
+
+    test('filter rejects invalid list filters', function (array $payload, string $error) {
+        $this->actingAs(makeBookingAdmin())
+            ->from(route('bookings.index'))
+            ->post(route('bookings.filter'), $payload)
+            ->assertRedirect(route('bookings.index'))
+            ->assertSessionHasErrors($error);
+    })->with([
+        'unknown sort column' => [['sort_by' => 'non_existent_column'], 'sort_by'],
+        'unknown sort order' => [['sort_order' => 'sideways'], 'sort_order'],
+        'search over 100 characters' => [['search' => str_repeat('a', 101)], 'search'],
+        'page size below the minimum' => [['per_page' => 1], 'per_page'],
+        'page size above the maximum' => [['per_page' => 100], 'per_page'],
+    ]);
 
     test('filter accepts multiple statuses and experiences', function () {
         $pending = makeBooking(['booking_status' => 'pending_payment'], paid: false);
@@ -959,6 +975,22 @@ describe('cancelling a booking', function () {
 
         expect($booking->fresh()->booking_status)->toBe('cancelled')
             ->and(BoatRefund::query()->count())->toBe(0);
+    });
+
+    test('cancellation dispatches the booking after its status is updated', function () {
+        Event::fake([BookingCancelled::class]);
+
+        $booking = makeBooking();
+
+        $this->actingAs(makeBookingAdmin())
+            ->post(route('bookings.cancel', $booking), ['cancellation_source' => 'guest', 'reason' => 'Changed plans'])
+            ->assertRedirect(route('bookings.show', $booking));
+
+        Event::assertDispatched(
+            BookingCancelled::class,
+            fn (BookingCancelled $event): bool => $event->booking->is($booking)
+                && $event->booking->booking_status === 'cancelled',
+        );
     });
 
     test('a cancelled booking cannot be cancelled again', function () {

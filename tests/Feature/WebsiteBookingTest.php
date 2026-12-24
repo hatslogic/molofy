@@ -2,12 +2,16 @@
 
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
+use App\Modules\Booking\Models\BoatBookingTicket;
+use App\Modules\Booking\Services\BookingTicketService;
+use App\Modules\Booking\Services\SeatInventory;
+use App\Modules\Core\Models\LegalDocument;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
-use App\Modules\Experience\Services\DepartureAvailabilityService;
 use App\Modules\Website\Http\Controllers\BookingController;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -125,6 +129,19 @@ function bookingDraftPayload(BoatExperience $experience, array $overrides = []):
     ], $overrides);
 }
 
+/**
+ * Confirm payload with the required legal acceptances.
+ *
+ * @return array<string, mixed>
+ */
+function bookingConfirmPayload(BoatExperience $experience, array $overrides = []): array
+{
+    return bookingDraftPayload($experience, array_merge([
+        'accept_terms' => true,
+        'accept_withdrawal' => true,
+    ], $overrides));
+}
+
 beforeEach(function () {
     app()->setLocale('en');
 });
@@ -165,10 +182,61 @@ test('visitor post validates required fields and keeps an active seat hold', fun
         ->and($booking->consents)->toHaveCount(1)
         ->and(BoatBookingHold::query()->count())->toBe(1);
 
-    $remaining = app(DepartureAvailabilityService::class)->remainingSeats([$booking->departure_id]);
-
-    expect($remaining[$booking->departure_id])->toBe(7);
+    expect(app(SeatInventory::class)->remaining($booking->departure))->toBe(7);
 });
+
+test('visitor post normalizes whitespace and lowercases the email', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->from(route('booking.visitor-information', bookingDraftPayload($experience)))
+        ->post(route('booking.visitor-information.store'), [
+            ...bookingDraftPayload($experience),
+            ...bookingVisitorPayload([
+                'firstName' => '  Alex  ',
+                'lastName' => "  O'Connor   Müller ",
+                'email' => 'Alex@Example.COM',
+                'phone' => ' +49  170  1234567 ',
+                'street' => '  Example   Street 12 ',
+                'postalCity' => '  80331   Munich ',
+                'requests' => '  Window seat please  ',
+            ]),
+        ])
+        ->assertRedirect(route('booking.summary'));
+
+    $contact = BoatBooking::query()->with('contactDetail')->sole()->contactDetail;
+
+    expect($contact?->first_name)->toBe('Alex')
+        ->and($contact?->last_name)->toBe("O'Connor Müller")
+        ->and($contact?->email)->toBe('alex@example.com')
+        ->and($contact?->mobile_number)->toBe('+49 170 1234567')
+        ->and($contact?->address_line_1)->toBe('Example Street 12')
+        ->and($contact?->postal_code)->toBe('80331')
+        ->and($contact?->city)->toBe('Munich')
+        ->and(BoatBooking::query()->sole()->special_requests)->toBe('Window seat please');
+});
+
+test('visitor post rejects unsafe or malformed contact details', function (array $overrides, string $field, string $message) {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->from(route('booking.visitor-information', bookingDraftPayload($experience)))
+        ->post(route('booking.visitor-information.store'), [
+            ...bookingDraftPayload($experience),
+            ...bookingVisitorPayload($overrides),
+        ])
+        ->assertSessionHasErrors([$field => $message]);
+
+    expect(BoatBooking::query()->count())->toBe(0);
+})->with([
+    'markdown first name' => [['firstName' => '**Alex**'], 'firstName', 'Please enter a valid first name.'],
+    'control character last name' => [['lastName' => "Example\x00Guest"], 'lastName', 'Please enter a valid last name.'],
+    'invalid email' => [['email' => 'alex@'], 'email', 'Please enter a valid email address.'],
+    'invalid phone' => [['phone' => 'call-me'], 'phone', 'Enter a valid phone number.'],
+    'control character street' => [['street' => "Example Street\x0012"], 'street', 'Please enter a valid street and house number.'],
+    'control character postcode' => [['postalCity' => "80331\x00Munich"], 'postalCity', 'Please enter a valid postcode and city.'],
+    'control character requests' => [['requests' => "Window seat\x00please"], 'requests', 'Please enter valid special requests.'],
+]);
 
 test('summary redirects to visitor information when the pending booking session is missing', function () {
     $experience = bookingWebsiteExperience();
@@ -202,7 +270,7 @@ test('draft post reserves seats with an active hold and continues to visitor inf
         ->and($booking->holds)->toHaveCount(1)
         ->and($booking->holds->first()?->status)->toBe('active')
         ->and($booking->holds->first()?->seat_count)->toBe(3)
-        ->and(app(DepartureAvailabilityService::class)->remainingSeats([$booking->departure_id])[$booking->departure_id])->toBe(7);
+        ->and(app(SeatInventory::class)->remaining($booking->departure))->toBe(7);
 
     $this->get(route('booking.visitor-information'))
         ->assertOk()
@@ -230,13 +298,15 @@ test('confirm post confirms the pending booking', function () {
 
     $response = $this->withSession([
         BookingController::BOOKING_SESSION_KEY => $pending->id,
-    ])->post(route('booking.store'), bookingDraftPayload($experience));
+    ])->post(route('booking.store'), bookingConfirmPayload($experience));
 
-    $booking = $pending->fresh(['contactDetail', 'items', 'consents', 'holds']);
+    $booking = $pending->fresh(['contactDetail', 'items', 'consents', 'holds', 'ticket']);
 
-    $response->assertRedirect(route('booking.confirmation', [
-        'ref' => $booking->booking_reference,
-    ]));
+    $response->assertRedirect();
+    $confirmationUrl = (string) $response->headers->get('Location');
+
+    expect($confirmationUrl)->toContain('/booking/confirmation/')
+        ->and($confirmationUrl)->not->toContain($booking->booking_reference);
 
     expect($booking->booking_status)->toBe('confirmed')
         ->and($booking->confirmed_at)->not->toBeNull()
@@ -246,9 +316,18 @@ test('confirm post confirms the pending booking', function () {
         ->and($booking->holds)->toHaveCount(1)
         ->and($booking->holds->first()?->status)->toBe('converted')
         ->and($booking->items)->toHaveCount(2)
-        ->and($booking->consents)->toHaveCount(1);
+        ->and($booking->consents)->toHaveCount(4)
+        ->and($booking->consents->pluck('consent_type')->sort()->values()->all())->toBe(['newsletter', 'privacy', 'terms', 'withdrawal'])
+        ->and($booking->ticket)->toBeInstanceOf(BoatBookingTicket::class)
+        ->and($booking->ticket?->revoked_at)->toBeNull();
 
-    $this->get(route('booking.confirmation', ['ref' => $booking->booking_reference]))
+    $qrPayload = Crypt::decryptString((string) $booking->ticket?->qr_token_encrypted);
+
+    expect($qrPayload)->not->toBe($booking->booking_reference)
+        ->and(app(BookingTicketService::class)->findValidByPayload($qrPayload)?->id)->toBe($booking->ticket?->id)
+        ->and(app(BookingTicketService::class)->findValidByPayload($booking->booking_reference))->toBeNull();
+
+    $this->get($confirmationUrl)
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Confirmation')
@@ -260,7 +339,8 @@ test('confirm post confirms the pending booking', function () {
             ->where('booking.children', 1)
             ->where('booking.total', 390)
             ->where('booking.deposit', 39)
-            ->where('booking.balance', 351));
+            ->where('booking.balance', 351)
+            ->where('booking.qrPayload', $qrPayload));
 });
 
 test('visitor post rejects overbooking when not enough seats remain', function () {
@@ -294,7 +374,7 @@ test('draft post rejects when another guest already holds the remaining seats', 
     $this->post(route('booking.draft'), bookingDraftPayload($experience))
         ->assertRedirect(route('booking.visitor-information'));
 
-    expect(app(DepartureAvailabilityService::class)->remainingSeats([$departure->id])[$departure->id])->toBe(0);
+    expect(app(SeatInventory::class)->remaining($departure))->toBe(0);
 
     $this->flushSession()
         ->from(route('booking.create'))
@@ -362,11 +442,69 @@ test('confirm post rejects when seats were taken before confirmation', function 
             BookingController::BOOKING_SESSION_KEY => $pending->id,
             BookingController::DRAFT_SESSION_KEY => bookingDraftPayload($experience),
         ])
-        ->post(route('booking.store'), bookingDraftPayload($experience))
+        ->post(route('booking.store'), bookingConfirmPayload($experience))
         ->assertRedirect(route('booking.summary'))
         ->assertSessionHasErrors('date');
 
     expect($pending->fresh()->booking_status)->toBe('pending_payment');
+});
+
+test('confirm post rejects missing legal acceptances', function (array $overrides, string $field, string $message) {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect();
+
+    $pending = BoatBooking::query()->sole();
+
+    $this->from(route('booking.summary'))
+        ->withSession([
+            BookingController::BOOKING_SESSION_KEY => $pending->id,
+        ])
+        ->post(route('booking.store'), bookingConfirmPayload($experience, $overrides))
+        ->assertSessionHasErrors([$field => $message]);
+
+    expect($pending->fresh()->booking_status)->toBe('pending_payment')
+        ->and($pending->consents()->whereIn('consent_type', ['terms', 'privacy', 'withdrawal'])->count())->toBe(0);
+})->with([
+    'terms' => [['accept_terms' => false], 'accept_terms', 'Please accept the Terms and Conditions and Privacy Policy.'],
+    'withdrawal' => [['accept_withdrawal' => false], 'accept_withdrawal', 'Please acknowledge the withdrawal information.'],
+]);
+
+test('confirm post stores the active legal document version', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    LegalDocument::query()->create([
+        'document_type' => 'terms',
+        'locale' => 'en',
+        'version' => '2026-12',
+        'title' => 'Terms',
+        'content' => 'Terms content',
+        'published_at' => now(),
+        'is_active' => true,
+    ]);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect();
+
+    $pending = BoatBooking::query()->sole();
+
+    $this->withSession([
+        BookingController::BOOKING_SESSION_KEY => $pending->id,
+    ])->post(route('booking.store'), bookingConfirmPayload($experience))
+        ->assertRedirect();
+
+    $consents = $pending->fresh('consents')->consents->keyBy('consent_type');
+
+    expect($consents->get('terms')?->document_version)->toBe('2026-12')
+        ->and($consents->get('privacy')?->document_version)->toBe('website-v1')
+        ->and($consents->get('withdrawal')?->document_version)->toBe('website-v1');
 });
 
 test('confirm post rejects missing pending booking session', function () {
@@ -374,13 +512,155 @@ test('confirm post rejects missing pending booking session', function () {
     bookingOpenDeparture($experience);
 
     $this->from(route('booking.summary', bookingDraftPayload($experience)))
-        ->post(route('booking.store'), bookingDraftPayload($experience))
+        ->post(route('booking.store'), bookingConfirmPayload($experience))
         ->assertSessionHasErrors('visitor');
 
     expect(BoatBooking::query()->count())->toBe(0);
 });
 
-test('confirmation page returns not found for an unknown booking reference', function () {
-    $this->get(route('booking.confirmation', ['ref' => 'MLF-2027-MISSING']))
+test('confirmation page issues a boarding ticket when a confirmed booking has none', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect();
+
+    $pending = BoatBooking::query()->sole();
+
+    $this->withSession([
+        BookingController::BOOKING_SESSION_KEY => $pending->id,
+    ])->post(route('booking.store'), bookingConfirmPayload($experience))
+        ->assertRedirect();
+
+    $booking = $pending->fresh();
+    $booking->ticket()->delete();
+
+    $token = Crypt::decryptString((string) $booking->secure_token_encrypted);
+
+    $this->get(route('booking.confirmation', ['token' => $token]))
+        ->assertOk();
+
+    $ticket = $booking->fresh(['ticket'])->ticket;
+    $qrPayload = Crypt::decryptString((string) $ticket?->qr_token_encrypted);
+
+    expect($ticket)->not->toBeNull()
+        ->and($qrPayload)->not->toBe($booking->booking_reference);
+
+    $this->get(route('booking.confirmation', ['token' => $token]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/booking/Confirmation')
+            ->where('booking.qrPayload', $qrPayload));
+});
+
+test('confirmation page returns not found for an unknown booking token', function () {
+    $this->get(route('booking.confirmation', ['token' => str_repeat('A', 40)]))
         ->assertNotFound();
+});
+
+test('confirmation page still opens after a partial cancellation', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect();
+
+    $pending = BoatBooking::query()->sole();
+
+    $this->withSession([
+        BookingController::BOOKING_SESSION_KEY => $pending->id,
+    ])->post(route('booking.store'), bookingConfirmPayload($experience))
+        ->assertRedirect();
+
+    $booking = $pending->fresh(['items.experienceCategory']);
+    $adultItem = $booking->items->first(
+        fn ($item): bool => $item->experienceCategory?->code === 'adult',
+    );
+
+    $adultItem?->update(['cancelled_quantity' => 1]);
+    $booking->update([
+        'booking_status' => 'partially_cancelled',
+        'total_amount' => '240.00',
+        'deposit_amount' => '24.00',
+        'balance_amount' => '216.00',
+    ]);
+
+    $token = Crypt::decryptString((string) $booking->secure_token_encrypted);
+
+    $this->get(route('booking.confirmation', ['token' => $token]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/booking/Confirmation')
+            ->where('booking.status', 'partially_cancelled')
+            ->where('booking.adults', 1)
+            ->where('booking.children', 1)
+            ->where('booking.total', 240)
+            ->where('booking.visitor.email', 'alex@example.com'));
+});
+
+test('confirmation page returns not found for a cancelled booking token', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect();
+
+    $pending = BoatBooking::query()->sole();
+
+    $this->withSession([
+        BookingController::BOOKING_SESSION_KEY => $pending->id,
+    ])->post(route('booking.store'), bookingConfirmPayload($experience))
+        ->assertRedirect();
+
+    $booking = $pending->fresh();
+    $booking->update(['booking_status' => 'cancelled', 'cancelled_at' => now()]);
+
+    $token = Crypt::decryptString((string) $booking->secure_token_encrypted);
+
+    $this->get(route('booking.confirmation', ['token' => $token]))
+        ->assertNotFound();
+});
+
+test('confirmation page does not expose guest details from a booking reference', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect();
+
+    $pending = BoatBooking::query()->sole();
+
+    $this->withSession([
+        BookingController::BOOKING_SESSION_KEY => $pending->id,
+    ])->post(route('booking.store'), bookingConfirmPayload($experience))
+        ->assertRedirect();
+
+    $booking = $pending->fresh();
+
+    $this->get(route('booking.confirmation', ['ref' => $booking->booking_reference]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/booking/Confirmation')
+            ->where('booking', null)
+            ->where('reference', null));
+});
+
+test('confirmation page is rate limited', function () {
+    $token = str_repeat('B', 40);
+
+    for ($attempt = 0; $attempt < 30; $attempt++) {
+        $this->get(route('booking.confirmation', ['token' => $token]))
+            ->assertNotFound();
+    }
+
+    $this->get(route('booking.confirmation', ['token' => $token]))
+        ->assertTooManyRequests();
 });

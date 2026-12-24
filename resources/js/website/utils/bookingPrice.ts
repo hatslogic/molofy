@@ -1,3 +1,4 @@
+import { formatCurrencyDisplay } from '@/lib/currency';
 import type { WebsiteDeposit, WebsiteExperienceDetail } from '@/types';
 
 /** Fallback deposit percentage when no setting is provided. */
@@ -45,10 +46,10 @@ export function parseMoney(value: string | number): number {
 }
 
 /**
- * Format a euro amount for display.
+ * Format a website amount for display.
  */
 export function formatMoney(amount: number): string {
-    return `€${Math.round(amount)}`;
+    return formatCurrencyDisplay(amount);
 }
 
 /**

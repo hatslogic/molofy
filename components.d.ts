@@ -18,7 +18,6 @@ declare module 'vue' {
     BDropdownHeader: typeof import('bootstrap-vue-next/components/BDropdown')['BDropdownHeader']
     BDropdownItem: typeof import('bootstrap-vue-next/components/BDropdown')['BDropdownItem']
     BFormCheckbox: typeof import('bootstrap-vue-next/components/BFormCheckbox')['BFormCheckbox']
-    BFormInput: typeof import('bootstrap-vue-next/components/BFormInput')['BFormInput']
     BOffcanvas: typeof import('bootstrap-vue-next/components/BOffcanvas')['BOffcanvas']
     BRow: typeof import('bootstrap-vue-next/components/BContainer')['BRow']
   }

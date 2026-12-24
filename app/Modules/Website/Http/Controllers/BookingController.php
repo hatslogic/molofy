@@ -4,14 +4,18 @@ namespace App\Modules\Website\Http\Controllers;
 
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\WebsiteBookingService;
 use App\Modules\Core\Http\Controllers\Controller;
+use App\Modules\Core\Support\Money;
+use App\Modules\Website\Http\Requests\ConfirmWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StartWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingVisitorRequest;
 use App\Modules\Website\Services\WebsiteCatalogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,6 +34,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly WebsiteCatalogService $catalog,
         private readonly WebsiteBookingService $bookings,
+        private readonly BookingTicketService $tickets,
     ) {}
 
     /**
@@ -136,7 +141,7 @@ class BookingController extends Controller
     /**
      * Confirm the pending booking and redirect to the confirmation page.
      */
-    public function store(StoreWebsiteBookingRequest $request): RedirectResponse
+    public function store(ConfirmWebsiteBookingRequest $request): RedirectResponse
     {
         $pending = $this->sessionPendingBooking($request);
 
@@ -155,7 +160,7 @@ class BookingController extends Controller
         $request->session()->forget(self::BOOKING_SESSION_KEY);
 
         return redirect()->route('booking.confirmation', [
-            'ref' => $booking->booking_reference,
+            'token' => Crypt::decryptString((string) $booking->secure_token_encrypted),
         ]);
     }
 
@@ -168,15 +173,13 @@ class BookingController extends Controller
     }
 
     /**
-     * Show the booking confirmation page for a persisted booking reference.
+     * Show the booking confirmation page for a secret booking token.
      */
-    public function confirmation(Request $request): Response
+    public function confirmation(Request $request, ?string $token = null): Response
     {
-        $ref = $request->query('ref');
-        $reference = is_string($ref) && $ref !== '' ? $ref : null;
-        $booking = $reference === null ? null : $this->bookings->findConfirmedByReference($reference);
+        $booking = $token === null ? null : $this->bookings->findConfirmedByToken($token);
 
-        abort_if($reference !== null && $booking === null, 404);
+        abort_if($token !== null && $booking === null, 404);
 
         return Inertia::render('website/booking/Confirmation', [
             ...$this->bookingProps($request),
@@ -339,7 +342,8 @@ class BookingController extends Controller
      *         referral: string,
      *         requests: string|null,
      *         newsletter: bool
-     *     }
+     *     },
+     *     qrPayload: string
      * }
      */
     private function confirmationBooking(BoatBooking $booking): array
@@ -350,12 +354,11 @@ class BookingController extends Controller
             'consents',
             'departure.experience',
             'departure.boat',
+            'ticket',
         ]);
 
         $departure = $booking->departure;
-        $slug = (string) $departure->experience->slug;
-        $experience = $slug !== '' ? $this->catalog->findDetailBySlug($slug) : null;
-        $experience ??= $this->fallbackExperience($booking, $slug);
+        $experience = $this->catalog->detailForBooking($booking);
 
         $timezone = (string) ($departure->boat->timezone ?: config('app.timezone'));
         $adults = 0;
@@ -364,20 +367,26 @@ class BookingController extends Controller
 
         foreach ($booking->items as $item) {
             /** @var BoatBookingItem $item */
+            $remaining = (int) $item->quantity - (int) $item->cancelled_quantity;
+
+            if ($remaining <= 0) {
+                continue;
+            }
+
             $category = $item->experienceCategory;
             $code = $category === null ? '' : (string) $category->code;
 
             if ($code === 'child') {
-                $children += (int) $item->quantity;
+                $children += $remaining;
             } else {
-                $adults += (int) $item->quantity;
+                $adults += $remaining;
             }
 
-            $unit = rtrim(rtrim(number_format((float) $item->unit_price, 2, '.', ''), '0'), '.');
+            $unit = Money::fromDecimal($item->unit_price)->toTrimmedDecimal();
             $lines[] = [
-                'label' => sprintf('%d %s', (int) $item->quantity, (string) $item->category_name_snapshot),
-                'detail' => sprintf('%d × €%s', (int) $item->quantity, $unit),
-                'amount' => (float) $item->line_total,
+                'label' => sprintf('%d %s', $remaining, (string) $item->category_name_snapshot),
+                'detail' => sprintf('%d × %s%s', $remaining, Money::symbol(), $unit),
+                'amount' => Money::fromDecimal($item->unit_price)->multiply($remaining)->toFloat(),
             ];
         }
 
@@ -393,58 +402,7 @@ class BookingController extends Controller
             'lines' => $lines,
             'experience' => $experience,
             'visitor' => $this->visitorFromBooking($booking),
-        ];
-    }
-
-    /**
-     * Build a minimal experience payload for confirmation when catalog lookup fails.
-     *
-     * @return array<string, mixed>
-     */
-    private function fallbackExperience(BoatBooking $booking, string $slug): array
-    {
-        $departure = $booking->departure;
-        $experience = $departure->experience;
-        $boat = $departure->boat;
-        $timezone = (string) ($boat->timezone ?: config('app.timezone'));
-        $start = $departure->departure_at->copy()->setTimezone($timezone)->format('H:i');
-        $end = $departure->return_at->copy()->setTimezone($timezone)->format('H:i');
-
-        return [
-            'id' => (int) $experience->id,
-            'slug' => $slug !== '' ? $slug : (string) $experience->slug,
-            'name' => (string) $experience->title,
-            'headline' => (string) ($experience->short_description ?? ''),
-            'typeLabel' => '',
-            'vessel' => (string) $boat->name,
-            'location' => (string) ($boat->home_port ?? ''),
-            'departure' => (string) ($boat->general_departure_area ?? $boat->home_port ?? ''),
-            'capacity' => (int) ($boat->max_capacity ?? 0),
-            'priceAdult' => '',
-            'priceChild' => '',
-            'adultLabel' => 'Adults',
-            'childLabel' => 'Children',
-            'adultAgeRange' => null,
-            'childAgeRange' => null,
-            'languages' => [],
-            'included' => [],
-            'bring' => [],
-            'itinerary' => [],
-            'requirements' => [],
-            'gallery' => [],
-            'intro' => (string) ($experience->short_description ?? ''),
-            'description' => [],
-            'specs' => [],
-            'amenities' => [],
-            'time' => "{$start} – {$end}",
-            'duration' => '',
-            'guidelines' => [],
-            'policy' => [],
-            'deposit' => [
-                'rule_type' => (string) $booking->deposit_rule_type,
-                'percentage' => $booking->deposit_percentage !== null ? (float) $booking->deposit_percentage : null,
-                'fixed_amount' => $booking->deposit_fixed_amount !== null ? (float) $booking->deposit_fixed_amount : null,
-            ],
+            'qrPayload' => $this->tickets->payload($booking->ticket ?? $this->tickets->issue($booking)),
         ];
     }
 }

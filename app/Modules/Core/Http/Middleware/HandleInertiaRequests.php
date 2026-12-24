@@ -37,6 +37,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             'locales' => fn () => $this->availableLocales(),
+            'currency' => fn (): array => config('currency'),
         ];
     }
 

@@ -3,9 +3,12 @@
 namespace App\Modules\Auth\Providers;
 
 use App\Modules\Auth\Actions\Fortify\ResetUserPassword;
+use App\Modules\Auth\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -13,6 +16,7 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Passkeys;
 
 /**
  * Fortify service provider for the Auth module.
@@ -42,6 +46,20 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        Fortify::authenticateUsing(function (Request $request) {
+            $user = User::where('email', Str::lower($request->email))->first();
+
+            if (! $user || ! Hash::check($request->password, $user->password) || ! $user->is_active) {
+                return null;
+            }
+
+            return $user;
+        });
+
+        Passkeys::authorizeLoginUsing(function (Request $request, Authenticatable $user): bool {
+            return $user instanceof User && $user->is_active;
+        });
 
         $this->configureViews();
         $this->configureRateLimiting();

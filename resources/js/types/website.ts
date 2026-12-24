@@ -133,6 +133,7 @@ export type WebsiteConfirmedBooking = {
     }>;
     experience: WebsiteExperienceDetail | null;
     visitor: WebsiteBookingVisitor;
+    qrPayload: string;
 };
 
 export type WebsiteBookingPageProps = {

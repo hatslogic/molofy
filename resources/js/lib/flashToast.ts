@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/vue3';
 import type { FlashToast } from '@/types/ui';
 
+const TOAST_TYPES = ['success', 'info', 'warning', 'error'] as const;
+
 let container: HTMLElement | null = null;
 
 function getContainer(): HTMLElement {
@@ -16,22 +18,39 @@ function getContainer(): HTMLElement {
     return container;
 }
 
+function toastTone(type: string): FlashToast['type'] {
+    return TOAST_TYPES.includes(type as FlashToast['type'])
+        ? (type as FlashToast['type'])
+        : 'info';
+}
+
 export async function showToast(data: FlashToast): Promise<void> {
     if (typeof document === 'undefined') {
         return;
     }
 
     const { default: Toast } = await import('bootstrap/js/dist/toast');
+    const tone = toastTone(data.type);
 
     const el = document.createElement('div');
-    el.className = `toast align-items-center text-bg-${data.type === 'error' ? 'danger' : data.type} border-0`;
+    el.className = `toast align-items-center text-bg-${tone === 'error' ? 'danger' : tone} border-0`;
     el.setAttribute('role', 'alert');
-    el.innerHTML = `
-        <div class="d-flex">
-            <div class="toast-body">${data.message}</div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-        </div>
-    `;
+
+    const row = document.createElement('div');
+    row.className = 'd-flex';
+
+    const body = document.createElement('div');
+    body.className = 'toast-body';
+    body.textContent = data.message;
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-close btn-close-white me-2 m-auto';
+    close.setAttribute('data-bs-dismiss', 'toast');
+    close.setAttribute('aria-label', 'Close');
+
+    row.append(body, close);
+    el.appendChild(row);
 
     getContainer().appendChild(el);
     const toast = new Toast(el, { delay: 5000 });

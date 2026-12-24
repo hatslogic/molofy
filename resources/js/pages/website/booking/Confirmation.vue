@@ -14,6 +14,7 @@ import {
     formatMoney,
     guestText,
 } from '@/website/utils/bookingPrice';
+import { copyToClipboard } from '@/lib/clipboard';
 
 const { t } = useTranslations();
 
@@ -73,7 +74,7 @@ const leadGuest = computed(() =>
     visitor.value ? `${visitor.value.firstName} ${visitor.value.lastName}` : '',
 );
 
-const qrPayload = computed(() => bookingReference.value);
+const qrPayload = computed(() => booking.value?.qrPayload ?? '');
 
 const qrTitle = computed(() =>
     t('Boarding pass QR code for booking {reference}', {
@@ -86,15 +87,14 @@ const qrSvg = computed(() => boardingQrSvg(qrPayload.value, qrTitle.value));
 const copied = ref(false);
 
 const copyReference = async (): Promise<void> => {
-    try {
-        await navigator.clipboard.writeText(bookingReference.value);
-        copied.value = true;
-        window.setTimeout(() => {
-            copied.value = false;
-        }, 2000);
-    } catch {
-        copied.value = false;
+    if (!(await copyToClipboard(bookingReference.value))) {
+        return;
     }
+
+    copied.value = true;
+    window.setTimeout(() => {
+        copied.value = false;
+    }, 2000);
 };
 
 const downloadQr = (): void => {

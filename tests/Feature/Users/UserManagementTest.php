@@ -7,8 +7,11 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Passkeys\Passkey;
 use RuntimeException;
 
 use function Pest\Laravel\mock;
@@ -107,6 +110,15 @@ describe('users index', function () {
                 ->has('users.data', 1)
                 ->where('users.data.0.email', 'inactive@example.com')
                 ->where('users.data.0.is_active', false));
+
+        $this->actingAs($admin)
+            ->post(route('users.filter'), ['status' => '1'])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/Index')
+                ->has('users.data', 1)
+                ->where('users.data.0.email', 'active-admin@example.com')
+                ->where('users.data.0.is_active', true));
     });
 
     test('platform admins can sort users by first name', function () {
@@ -124,7 +136,7 @@ describe('users index', function () {
                 ->where('users.data.2.first_name', 'Charlie'));
     });
 
-    test('filter excludes non-platform-admin users and ignores invalid sort columns', function () {
+    test('filter excludes non-platform-admin users', function () {
         $admin = makePlatformAdmin(['email' => 'admin@example.com']);
         User::factory()->create([
             'is_platform_admin' => false,
@@ -133,12 +145,27 @@ describe('users index', function () {
         ]);
 
         $this->actingAs($admin)
-            ->post(route('users.filter'), ['sort_by' => 'non_existent_column'])
+            ->post(route('users.filter'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('users.data', 1)
                 ->where('users.data.0.email', 'admin@example.com'));
     });
+
+    test('filter rejects invalid list filters', function (array $payload, string $error) {
+        $this->actingAs(makePlatformAdmin())
+            ->from(route('users.index'))
+            ->post(route('users.filter'), $payload)
+            ->assertRedirect(route('users.index'))
+            ->assertSessionHasErrors($error);
+    })->with([
+        'unknown status' => [['status' => 'abc'], 'status'],
+        'unknown sort column' => [['sort_by' => 'non_existent_column'], 'sort_by'],
+        'unknown sort order' => [['sort_order' => 'sideways'], 'sort_order'],
+        'search over 100 characters' => [['search' => str_repeat('a', 101)], 'search'],
+        'page size below the minimum' => [['per_page' => 1], 'per_page'],
+        'page size above the maximum' => [['per_page' => 100], 'per_page'],
+    ]);
 
     test('platform admins can search users by phone', function () {
         $admin = makePlatformAdmin(['phone' => '+49111111111']);
@@ -313,6 +340,69 @@ describe('users edit', function () {
             ->and($user->hasRole('platform_admin'))->toBeTrue();
 
         Notification::assertSentTo($user, VerifyEmail::class);
+    });
+
+    test('deactivating a user revokes sessions, passkeys, and the remember token', function () {
+        $admin = makePlatformAdmin();
+        $user = makePlatformAdmin([
+            'email' => 'revoke@example.com',
+            'is_active' => true,
+        ]);
+
+        DB::table('sessions')->insert([
+            'id' => 'inactive-user-session',
+            'user_id' => $user->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Pest',
+            'payload' => 'payload',
+            'last_activity' => time(),
+        ]);
+
+        $passkey = new Passkey;
+        $passkey->forceFill([
+            'user_id' => $user->id,
+            'name' => 'Laptop',
+            'credential_id' => Str::random(32),
+            'credential' => ['type' => 'public-key'],
+        ])->save();
+
+        $this->actingAs($admin)
+            ->put(route('users.update', $user), [
+                'first_name' => $user->first_name,
+                'last_name' => $user->last_name,
+                'email' => $user->email,
+                'is_active' => false,
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $user->refresh();
+
+        expect($user->is_active)->toBeFalse()
+            ->and($user->remember_token)->toBeNull();
+
+        $this->assertDatabaseMissing('sessions', [
+            'id' => 'inactive-user-session',
+        ]);
+        $this->assertDatabaseMissing('passkeys', [
+            'user_id' => $user->id,
+        ]);
+    });
+
+    test('platform admins cannot deactivate themselves', function () {
+        $admin = makePlatformAdmin([
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('users.update', $admin), [
+                'first_name' => $admin->first_name,
+                'last_name' => $admin->last_name,
+                'email' => $admin->email,
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        expect($admin->refresh()->is_active)->toBeTrue();
     });
 
     test('non-platform-admin users cannot be edited or deleted via user management', function () {

@@ -2,9 +2,12 @@
 
 namespace App\Modules\Booking\Services;
 
+use App\Modules\Booking\Enums\BookingStatus;
+use App\Modules\Booking\Enums\PaymentStatus;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Core\Support\Money;
 
 /**
  * Derive booking presentation and capability state from a loaded booking.
@@ -12,11 +15,19 @@ use App\Modules\Booking\Models\BoatBookingItem;
 class BookingStateService
 {
     /**
-     * Whether the booking's status belongs to the given config group.
+     * Whether the booking's status belongs to the given status group.
      */
     public function hasStatus(BoatBooking $booking, string $group): bool
     {
-        return in_array($booking->booking_status, config("booking.groups.{$group}"), true);
+        $statuses = match ($group) {
+            'cancellable' => BookingStatus::cancellable(),
+            'movable' => BookingStatus::movable(),
+            'confirmed' => BookingStatus::confirmed(),
+            'closed' => BookingStatus::closed(),
+            default => [],
+        };
+
+        return in_array($booking->booking_status, $statuses, true);
     }
 
     /**
@@ -40,7 +51,7 @@ class BookingStateService
             'payment_status' => $paymentStatus,
             'entry_status' => $this->entryStatus($booking),
             'needs_attention' => ! $closed
-                && in_array($paymentStatus, config('booking.groups.unresolved_payment'), true),
+                && in_array($paymentStatus, PaymentStatus::unresolved(), true),
             'guests' => $this->guestCount($booking),
             'deposit_paid' => $this->depositPaid($booking),
             'balance_due' => $closed ? null : $this->balanceDue($booking),
@@ -90,10 +101,13 @@ class BookingStateService
      */
     public function depositPaid(BoatBooking $booking): float
     {
-        return (float) $booking->payments
-            ->where('status', 'succeeded')
-            ->where('payment_type', 'deposit')
-            ->sum('amount');
+        $paid = Money::zero();
+
+        foreach ($booking->payments->where('status', 'succeeded')->where('payment_type', 'deposit') as $payment) {
+            $paid = $paid->add(Money::fromDecimal($payment->amount));
+        }
+
+        return $paid->toFloat();
     }
 
     /**
@@ -101,9 +115,13 @@ class BookingStateService
      */
     public function balanceDue(BoatBooking $booking): float
     {
-        $paid = (float) $booking->payments->where('status', 'succeeded')->sum('amount');
+        $paid = Money::zero();
 
-        return max(0.0, round((float) $booking->total_amount - $paid, 2));
+        foreach ($booking->payments->where('status', 'succeeded') as $payment) {
+            $paid = $paid->add(Money::fromDecimal($payment->amount));
+        }
+
+        return Money::fromDecimal($booking->total_amount)->subtract($paid)->nonNegative()->toFloat();
     }
 
     /**
