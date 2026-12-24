@@ -62,14 +62,17 @@ class QuoteWebsiteBookingRequest extends FormRequest
     /**
      * Quote inputs used to price a booking without creating a hold.
      *
-     * @return array{boat: string, adults: int, children: int}
+     * @return array{boat: string, adults: int, children: int, date: string|null}
      */
     public function quoteData(): array
     {
+        $date = $this->validated('date');
+
         return [
             'boat' => (string) $this->validated('boat'),
             'adults' => (int) $this->validated('adults'),
             'children' => (int) $this->validated('children'),
+            'date' => is_string($date) ? $date : null,
         ];
     }
 }

@@ -9,6 +9,7 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Services\DepartureAvailabilityService;
+use App\Modules\Experience\Services\ExperiencePriceService;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use App\Modules\Setting\Services\BoatCancellationSettingService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
@@ -68,6 +69,7 @@ class WebsiteBookingService
         private readonly DepartureAvailabilityService $departureAvailability,
         private readonly BoatDepositSettingService $depositSettings,
         private readonly BoatCancellationSettingService $cancellationSettings,
+        private readonly ExperiencePriceService $prices,
     ) {}
 
     /**
@@ -126,7 +128,13 @@ class WebsiteBookingService
                 $children,
                 $existing,
             );
-            $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children);
+            $lines = $this->buildLines(
+                $adultCategory,
+                $adults,
+                $childCategory,
+                $children,
+                $this->localDepartureDate($experience, $departure),
+            );
             $seatCount = $this->seatCountFromLines($lines);
 
             $total = round(array_sum(array_column($lines, 'line_total')), 2);
@@ -273,6 +281,7 @@ class WebsiteBookingService
             ->with([
                 'boat:id,timezone,is_active,max_capacity',
                 'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+                'categories.prices.season',
             ])
             ->first();
 
@@ -369,7 +378,13 @@ class WebsiteBookingService
             ]);
         }
 
-        $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children);
+        $lines = $this->buildLines(
+            $adultCategory,
+            $adults,
+            $childCategory,
+            $children,
+            $this->localDepartureDate($experience, $departure),
+        );
         $seatCount = $this->seatCountFromLines($lines);
 
         if ($seatCount < 1) {
@@ -483,13 +498,14 @@ class WebsiteBookingService
      *     depositLabel: string
      * }
      */
-    public function quote(string $slug, int $adults, int $children): array
+    public function quote(string $slug, int $adults, int $children, ?string $date = null): array
     {
         $experience = $this->findPublicExperience($slug);
         [$adultCategory, $childCategory] = $this->ticketCategories($experience);
         $adults = max(1, $adults);
         $children = max(0, $children);
-        $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children);
+        $localDate = $this->quoteDate($experience, $date);
+        $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children, $localDate);
         $seatCount = $this->seatCountFromLines($lines);
         $total = round(array_sum(array_column($lines, 'line_total')), 2);
         [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->resolveDeposit(
@@ -511,8 +527,8 @@ class WebsiteBookingService
             $depositRuleType,
             $depositPercentage,
             $depositFixedAmount,
-            round((float) $adultCategory->base_price, 2),
-            $childCategory === null ? 0.0 : round((float) $childCategory->base_price, 2),
+            $this->quotedUnit($adultCategory, $localDate),
+            $childCategory === null ? 0.0 : $this->quotedUnit($childCategory, $localDate),
             $adults + $children,
         );
     }
@@ -578,6 +594,42 @@ class WebsiteBookingService
             $childUnit,
             $adults + $children,
         );
+    }
+
+    /**
+     * Local calendar date of a departure in the boat timezone.
+     */
+    private function localDepartureDate(BoatExperience $experience, BoatDeparture $departure): Carbon
+    {
+        $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
+
+        return $departure->departure_at->copy()->setTimezone($timezone)->startOfDay();
+    }
+
+    /**
+     * Local quote date when a calendar day was chosen.
+     */
+    private function quoteDate(BoatExperience $experience, ?string $date): ?Carbon
+    {
+        if ($date === null || $date === '') {
+            return null;
+        }
+
+        $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
+
+        return Carbon::parse($date, $timezone)->startOfDay();
+    }
+
+    /**
+     * Unit price for a quote, using the month rate when a date is known.
+     */
+    private function quotedUnit(BoatExperienceCategory $category, ?Carbon $localDate): float
+    {
+        if ($localDate === null) {
+            return round((float) $category->base_price, 2);
+        }
+
+        return $this->prices->unitPrice($category, $localDate);
     }
 
     /**
@@ -723,7 +775,7 @@ class WebsiteBookingService
     }
 
     /**
-     * Build priced booking lines for adult and child quantities.
+     * Build priced booking lines for adult and child quantities on an optional local date.
      *
      * @return list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>
      */
@@ -732,11 +784,12 @@ class WebsiteBookingService
         int $adults,
         ?BoatExperienceCategory $childCategory,
         int $children,
+        ?Carbon $localDate,
     ): array {
         $lines = [];
 
         if ($adults > 0) {
-            $unit = round((float) $adultCategory->base_price, 2);
+            $unit = $this->quotedUnit($adultCategory, $localDate);
             $lines[] = [
                 'category' => $adultCategory,
                 'quantity' => $adults,
@@ -748,7 +801,7 @@ class WebsiteBookingService
         }
 
         if ($childCategory !== null && $children > 0) {
-            $unit = round((float) $childCategory->base_price, 2);
+            $unit = $this->quotedUnit($childCategory, $localDate);
             $lines[] = [
                 'category' => $childCategory,
                 'quantity' => $children,

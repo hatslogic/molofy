@@ -98,12 +98,6 @@ class BoatExperience extends Model
         return $this->hasMany(BoatExperienceCategory::class, 'experience_id');
     }
 
-    /** @return HasMany<BoatExperienceSeason, $this> */
-    public function seasons(): HasMany
-    {
-        return $this->hasMany(BoatExperienceSeason::class, 'experience_id');
-    }
-
     /** @return HasMany<BoatDepositSetting, $this> */
     public function depositSettings(): HasMany
     {

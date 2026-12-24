@@ -85,3 +85,81 @@ export type BoatEditModalProps = {
 export type BoatEditModalEmits = {
     saved: [];
 };
+
+export type ProviderBoatCategory = {
+    id: number;
+    code: string;
+    name: string;
+    min_age: number | null;
+    max_age: number | null;
+    base_price: string;
+};
+
+export type ProviderBoatSeason = {
+    id: number;
+    month: number;
+    name: string;
+};
+
+export type ProviderBoatSeasonalPrice = {
+    month: number;
+    season_id: number;
+    prices: Array<{
+        category_id: number;
+        price: string;
+    }>;
+};
+
+export type ProviderBoatShowExperience = {
+    id: number;
+    title: string;
+    default_departure_time: string | null;
+    default_return_time: string | null;
+    is_active: boolean;
+    categories: ProviderBoatCategory[];
+    seasonal_prices: ProviderBoatSeasonalPrice[];
+};
+
+export type ProviderBoatShow = {
+    id: number;
+    name: string;
+    boat_type: string | null;
+    max_capacity: number;
+    online_seat_limit: number;
+    is_active: boolean;
+    provider: {
+        id: number;
+        company_name: string;
+    };
+    selected_experience_id: number | null;
+    seasons: ProviderBoatSeason[];
+    experiences: ProviderBoatShowExperience[];
+};
+
+export type ProviderBoatShowPageProps = {
+    boat: ProviderBoatShow;
+};
+
+export type BoatTimesFormData = {
+    experience_id: number;
+    online_seat_limit: number;
+    default_departure_time: string;
+    default_return_time: string;
+};
+
+export type BoatBasePriceFormData = {
+    experience_id: number;
+    categories: Array<{
+        id: number;
+        base_price: number | string;
+    }>;
+};
+
+export type BoatSeasonalPriceFormData = {
+    experience_id: number;
+    season_id: number | null;
+    prices: Array<{
+        category_id: number;
+        price: number | string;
+    }>;
+};

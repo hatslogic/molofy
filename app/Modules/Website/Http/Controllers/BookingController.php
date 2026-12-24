@@ -50,7 +50,7 @@ class BookingController extends Controller
         $data = $request->quoteData();
 
         return response()->json(
-            $this->bookings->quote($data['boat'], $data['adults'], $data['children']),
+            $this->bookings->quote($data['boat'], $data['adults'], $data['children'], $data['date']),
         );
     }
 
