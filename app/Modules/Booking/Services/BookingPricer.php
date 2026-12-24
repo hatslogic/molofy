@@ -5,11 +5,20 @@ namespace App\Modules\Booking\Services;
 use App\Modules\Core\Support\Money;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Services\ExperiencePriceService;
 use App\Modules\Setting\Models\BoatDepositSetting;
+use Illuminate\Support\Carbon;
 
 class BookingPricer
 {
     private const DEFAULT_DEPOSIT_PERCENTAGE = 10.0;
+
+    /**
+     * Create a pricer that can apply month season rates.
+     */
+    public function __construct(
+        private readonly ExperiencePriceService $prices,
+    ) {}
 
     /**
      * Resolve adult and optional child ticket categories for pricing.
@@ -28,7 +37,7 @@ class BookingPricer
     }
 
     /**
-     * Build priced booking lines for adult and child quantities.
+     * Build priced booking lines for adult and child quantities on an optional local date.
      *
      * @return list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>
      */
@@ -37,11 +46,12 @@ class BookingPricer
         int $adults,
         ?BoatExperienceCategory $childCategory,
         int $children,
+        ?Carbon $localDate = null,
     ): array {
         $lines = [];
 
         if ($adults > 0) {
-            $unit = Money::fromDecimal($adultCategory->base_price);
+            $unit = $this->unitPrice($adultCategory, $localDate);
             $lines[] = [
                 'category' => $adultCategory,
                 'quantity' => $adults,
@@ -53,7 +63,7 @@ class BookingPricer
         }
 
         if ($childCategory !== null && $children > 0) {
-            $unit = Money::fromDecimal($childCategory->base_price);
+            $unit = $this->unitPrice($childCategory, $localDate);
             $lines[] = [
                 'category' => $childCategory,
                 'quantity' => $children,
@@ -65,6 +75,18 @@ class BookingPricer
         }
 
         return $lines;
+    }
+
+    /**
+     * Resolve a category unit price, using the month rate when a date is known.
+     */
+    public function unitPrice(BoatExperienceCategory $category, ?Carbon $localDate = null): Money
+    {
+        if ($localDate === null) {
+            return Money::fromDecimal($category->base_price);
+        }
+
+        return Money::fromDecimal($this->prices->unitPrice($category, $localDate));
     }
 
     /**

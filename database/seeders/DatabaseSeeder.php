@@ -6,6 +6,7 @@ use App\Modules\Auth\Database\Seeders\PlatformAdminSeeder;
 use App\Modules\Auth\Database\Seeders\RoleSeeder;
 use App\Modules\Boat\Database\Seeders\BoatTypeSeeder;
 use App\Modules\Core\Database\Seeders\EmailTemplateSeeder;
+use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
 use App\Modules\Experience\Database\Seeders\BoatExperienceTypeSeeder;
 use App\Modules\Provider\Database\Seeders\ProviderTypeSeeder;
 use App\Modules\Setting\Database\Seeders\BoatCancellationSettingSeeder;
@@ -27,6 +28,7 @@ class DatabaseSeeder extends Seeder
             ProviderTypeSeeder::class,
             BoatTypeSeeder::class,
             BoatExperienceTypeSeeder::class,
+            BoatExperienceSeasonSeeder::class,
             RoleSeeder::class,
             PermissionSeeder::class,
             PlatformAdminSeeder::class,

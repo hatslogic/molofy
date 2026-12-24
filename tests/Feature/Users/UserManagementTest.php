@@ -479,6 +479,31 @@ describe('users edit', function () {
         expect($user->refresh()->email_verified_at?->eq($verifiedAt))->toBeTrue();
     });
 
+    test('updating a user rejects another user\'s email', function () {
+        $admin = makePlatformAdmin();
+        makePlatformAdmin([
+            'email' => 'taken@example.com',
+        ]);
+        $user = makePlatformAdmin([
+            'first_name' => 'Ada',
+            'last_name' => 'Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('users.edit', $user))
+            ->put(route('users.update', $user), [
+                'first_name' => 'Ada',
+                'last_name' => 'Lovelace',
+                'email' => 'TAKEN@EXAMPLE.COM',
+                'is_active' => true,
+            ])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasErrors(['email']);
+
+        expect($user->refresh()->email)->toBe('ada@example.com');
+    });
+
     test('users without permission cannot update a user', function () {
         $actor = User::factory()->create([
             'email_verified_at' => now(),

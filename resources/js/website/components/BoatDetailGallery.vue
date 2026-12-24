@@ -55,6 +55,9 @@ function closeLightbox(): void {
                             number: index + 1,
                         })
                     "
+                    width="1200"
+                    height="800"
+                    decoding="async"
                     :fetchpriority="index === 0 ? 'high' : undefined"
                     :loading="index === 0 ? undefined : 'lazy'"
                 />
@@ -172,7 +175,7 @@ function closeLightbox(): void {
     }
 }
 
-.btn-light {
+.detail-gallery .btn-light {
     display: inline-flex;
     align-items: center;
     justify-content: center;

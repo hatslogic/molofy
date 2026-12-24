@@ -2,28 +2,30 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatAmenityCatalog;
 use App\Modules\Boat\Models\BoatImage;
 use App\Modules\Boat\Models\BoatType;
-use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Models\BoatExperienceImage;
 use App\Modules\Experience\Models\BoatExperienceItinerary;
 use App\Modules\Experience\Models\BoatExperienceListItem;
-use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Experience\Models\BoatExperienceType;
 use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Models\ProviderAddress;
 use App\Modules\Provider\Models\ProviderType;
+use App\Modules\Provider\Services\OperatorAuthService;
 use App\Modules\Provider\Services\ProviderScanAccessService;
 use App\Modules\Setting\Models\BoatDepositSetting;
 use Database\Seeders\Concerns\SeedsTranslations;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DemoProviderBoatSeeder extends Seeder
 {
@@ -264,6 +266,8 @@ class DemoProviderBoatSeeder extends Seeder
             ],
         );
 
+        $this->seedOperatorUser($provider, $operator);
+
         [$line, $city, $postalCode] = $operator['address'];
 
         ProviderAddress::query()->updateOrCreate(
@@ -283,6 +287,40 @@ class DemoProviderBoatSeeder extends Seeder
         );
 
         return $provider;
+    }
+
+    /**
+     * Create or update the boat-operator user linked to the provider.
+     *
+     * @param  array<string, mixed>  $operator
+     */
+    private function seedOperatorUser(Provider $provider, array $operator): void
+    {
+        $parts = preg_split('/\s+/', trim((string) $operator['contact']), 2) ?: [];
+        $firstName = trim((string) ($parts[0] ?? 'Operator')) ?: 'Operator';
+        $lastName = trim((string) ($parts[1] ?? 'Portal')) ?: 'Portal';
+
+        $user = User::query()->updateOrCreate(
+            ['email' => $operator['email']],
+            [
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'password' => Hash::make(Str::password(32)),
+                'is_platform_admin' => false,
+                'is_active' => true,
+                'preferred_language' => $operator['language'],
+            ],
+        );
+
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        $user->syncRoles([OperatorAuthService::ROLE_BOAT_OPERATOR]);
+
+        $provider->users()->syncWithoutDetaching([
+            $user->id => ['role' => 'owner', 'is_active' => true],
+        ]);
     }
 
     /**
@@ -412,7 +450,7 @@ class DemoProviderBoatSeeder extends Seeder
         BoatImage::query()->where('boat_id', $boat->id)->delete();
 
         foreach ($paths as $index => $relativePath) {
-            $path = asset(ltrim($relativePath, '/'));
+            $path = '/'.ltrim($relativePath, '/');
             $alt = $this->tr([
                 'de' => $title,
                 'en' => $title,
@@ -447,27 +485,13 @@ class DemoProviderBoatSeeder extends Seeder
     private function seedCategoriesAndPrices(BoatExperience $experience, array $operator): void
     {
         $trip = $operator['experience'];
-        $season = BoatExperienceSeason::query()->updateOrCreate(
-            ['experience_id' => $experience->id],
-            [
-                'name' => $this->tr([
-                    'de' => 'Saison '.$operator['code'],
-                    'en' => 'Season '.$operator['code'],
-                    'it' => 'Stagione '.$operator['code'],
-                ]),
-                'start_date' => now()->startOfYear()->toDateString(),
-                'end_date' => now()->endOfYear()->toDateString(),
-                'is_active' => true,
-            ],
-        );
-
         $categories = [
             ['adult', ['de' => 'Erwachsene', 'en' => 'Adult', 'it' => 'Adulto'], 18, null, true, $trip['adult_price'], 0],
             ['child', ['de' => 'Kind', 'en' => 'Child', 'it' => 'Bambino'], 3, 17, true, $trip['child_price'], 1],
         ];
 
         foreach ($categories as [$code, $name, $minAge, $maxAge, $consumesSeat, $price, $sortOrder]) {
-            $category = BoatExperienceCategory::query()->updateOrCreate(
+            BoatExperienceCategory::query()->updateOrCreate(
                 [
                     'experience_id' => $experience->id,
                     'code' => $code,
@@ -480,20 +504,6 @@ class DemoProviderBoatSeeder extends Seeder
                     'base_price' => $price,
                     'is_active' => true,
                     'sort_order' => $sortOrder,
-                ],
-            );
-
-            BoatCategoryPrice::query()->updateOrCreate(
-                [
-                    'experience_category_id' => $category->id,
-                    'period_type' => 'season',
-                    'start_date' => $season->start_date,
-                    'end_date' => $season->end_date,
-                ],
-                [
-                    'season_id' => $season->id,
-                    'price' => $price,
-                    'currency' => 'EUR',
                 ],
             );
         }

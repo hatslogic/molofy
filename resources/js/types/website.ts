@@ -64,6 +64,8 @@ export type WebsiteExperienceDetail = {
 export type WebsiteAvailabilityDay = {
     free: number;
     status: 'past' | 'closed' | 'full' | 'few' | 'available';
+    adultPrice?: string;
+    childPrice?: string;
 };
 
 export type WebsiteAvailabilityMap = Record<string, WebsiteAvailabilityDay>;
@@ -104,6 +106,30 @@ export type WebsiteGalleryPageProps = {
     galleryItems?: WebsiteGalleryItem[];
 };
 
+export type WebsiteMoney = {
+    cents: number;
+    formatted: string;
+};
+
+export type WebsiteBookingQuoteLine = {
+    label: string;
+    detail: string;
+    quantity: number;
+    unit: WebsiteMoney;
+    lineTotal: WebsiteMoney;
+};
+
+export type WebsiteBookingQuote = {
+    adult: WebsiteMoney;
+    child: WebsiteMoney;
+    guests: number;
+    lines: WebsiteBookingQuoteLine[];
+    total: WebsiteMoney;
+    deposit: WebsiteMoney;
+    balance: WebsiteMoney;
+    depositLabel: string;
+};
+
 export type WebsiteBookingVisitor = {
     firstName: string;
     lastName: string;
@@ -131,6 +157,7 @@ export type WebsiteConfirmedBooking = {
         detail: string;
         amount: number;
     }>;
+    quote: WebsiteBookingQuote;
     experience: WebsiteExperienceDetail | null;
     visitor: WebsiteBookingVisitor;
     qrPayload: string;
@@ -147,4 +174,5 @@ export type WebsiteBookingPageProps = {
     reference?: string | null;
     visitor?: WebsiteBookingVisitor | null;
     booking?: WebsiteConfirmedBooking | null;
+    quote?: WebsiteBookingQuote | null;
 };

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Http\Middleware;
 
+use App\Modules\Provider\Services\OperatorAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Inertia\Middleware;
@@ -24,6 +25,15 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'permissions' => $request->user()?->getAllPermissions()->pluck('name')->values()->all() ?? [],
             ],
+            'operator' => function () use ($request): ?array {
+                $scanKey = $request->session()->get(OperatorAuthService::SESSION_SCAN_KEY);
+
+                if (! is_string($scanKey) || $scanKey === '') {
+                    return null;
+                }
+
+                return ['scan_key' => $scanKey];
+            },
             'locale' => fn () => App::getLocale(),
         ];
     }

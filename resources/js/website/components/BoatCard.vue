@@ -43,7 +43,14 @@ const action = computed(() =>
             :data="action.data"
             class="boat-card__media"
         >
-            <img :src="boat.image" :alt="boat.title" loading="lazy" />
+            <img
+                :src="boat.image"
+                :alt="boat.title"
+                width="800"
+                height="600"
+                loading="lazy"
+                decoding="async"
+            />
         </Link>
 
         <div class="boat-card__body">

@@ -5,6 +5,7 @@ namespace App\Modules\Booking\Services;
 use App\Modules\Booking\Enums\BookingStatus;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
+use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Core\Models\LegalDocument;
 use App\Modules\Core\Support\Money;
 use App\Modules\Experience\Models\BoatDeparture;
@@ -281,6 +282,7 @@ class WebsiteBookingService
             ->with([
                 'boat:id,timezone,is_active,max_capacity',
                 'categories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
+                'categories.prices.season',
             ])
             ->first();
 
@@ -383,7 +385,13 @@ class WebsiteBookingService
             ]);
         }
 
-        $lines = $this->pricer->buildLines($adultCategory, $adults, $childCategory, $children);
+        $lines = $this->pricer->buildLines(
+            $adultCategory,
+            $adults,
+            $childCategory,
+            $children,
+            $this->localDepartureDate($experience, $departure),
+        );
         $seatCount = $this->pricer->seatCountFromLines($lines);
 
         if ($seatCount < 1) {
@@ -458,6 +466,149 @@ class WebsiteBookingService
                 'count' => $remaining,
             ]),
         ]);
+    }
+
+    /**
+     * Price a public experience for the given guest counts without creating a hold.
+     *
+     * @return array{
+     *     adult: array{cents: int, formatted: string},
+     *     child: array{cents: int, formatted: string},
+     *     guests: int,
+     *     lines: list<array{label: string, detail: string, quantity: int, unit: array{cents: int, formatted: string}, lineTotal: array{cents: int, formatted: string}}>,
+     *     total: array{cents: int, formatted: string},
+     *     deposit: array{cents: int, formatted: string},
+     *     balance: array{cents: int, formatted: string},
+     *     depositLabel: string
+     * }
+     */
+    public function quote(string $slug, int $adults, int $children, ?string $date = null): array
+    {
+        $experience = $this->findPublicExperience($slug);
+        [$adultCategory, $childCategory] = $this->pricer->ticketCategories($experience);
+
+        if ($adultCategory === null) {
+            throw ValidationException::withMessages([
+                'boat' => __('This experience cannot be booked online yet.'),
+            ]);
+        }
+
+        $adults = max(1, $adults);
+        $children = max(0, $children);
+        $localDate = $this->quoteDate($experience, $date);
+        $lines = $this->pricer->buildLines($adultCategory, $adults, $childCategory, $children, $localDate);
+        $seatCount = $this->pricer->seatCountFromLines($lines);
+        $total = $this->pricer->sumLineTotals($lines);
+        [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->pricer->resolveDeposit(
+            $this->depositSettings->resolveForBooking($experience->boat_id, $experience->id),
+            $total,
+            $seatCount,
+        );
+
+        return $this->quotePayload(
+            array_map(fn (array $line): array => [
+                'label' => sprintf('%d %s', $line['quantity'], $this->categoryDisplayName($line['category'])),
+                'quantity' => $line['quantity'],
+                'unit_price' => $line['unit_price'],
+                'line_total' => $line['line_total'],
+            ], $lines),
+            $total,
+            $depositAmount,
+            $total->subtract($depositAmount),
+            $depositRuleType,
+            $depositPercentage,
+            $depositFixedAmount,
+            $this->pricer->unitPrice($adultCategory, $localDate),
+            $childCategory === null ? Money::zero() : $this->pricer->unitPrice($childCategory, $localDate),
+            $adults + $children,
+        );
+    }
+
+    /**
+     * Build a quote payload from a stored booking's items and totals.
+     *
+     * @return array{
+     *     adult: array{cents: int, formatted: string},
+     *     child: array{cents: int, formatted: string},
+     *     guests: int,
+     *     lines: list<array{label: string, detail: string, quantity: int, unit: array{cents: int, formatted: string}, lineTotal: array{cents: int, formatted: string}}>,
+     *     total: array{cents: int, formatted: string},
+     *     deposit: array{cents: int, formatted: string},
+     *     balance: array{cents: int, formatted: string},
+     *     depositLabel: string
+     * }
+     */
+    public function quoteFromBooking(BoatBooking $booking): array
+    {
+        $booking->loadMissing(['items.experienceCategory']);
+
+        $adults = 0;
+        $children = 0;
+        $adultUnit = Money::zero();
+        $childUnit = Money::zero();
+        $lines = [];
+
+        foreach ($booking->items as $item) {
+            /** @var BoatBookingItem $item */
+            $category = $item->experienceCategory;
+            $code = $category === null ? '' : (string) $category->code;
+            $quantity = (int) $item->quantity;
+            $unit = Money::fromDecimal($item->unit_price);
+            $name = trim((string) $item->category_name_snapshot);
+            $name = $name !== '' ? $name : ($code === 'child' ? 'Children' : 'Adults');
+
+            if ($code === 'child') {
+                $children += $quantity;
+                $childUnit = $unit;
+            } else {
+                $adults += $quantity;
+                $adultUnit = $unit;
+            }
+
+            $lines[] = [
+                'label' => sprintf('%d %s', $quantity, $name),
+                'quantity' => $quantity,
+                'unit_price' => $unit->toFloat(),
+                'line_total' => Money::fromDecimal($item->line_total)->toFloat(),
+            ];
+        }
+
+        return $this->quotePayload(
+            $lines,
+            Money::fromDecimal($booking->total_amount),
+            Money::fromDecimal($booking->deposit_amount),
+            Money::fromDecimal($booking->balance_amount),
+            (string) $booking->deposit_rule_type,
+            $booking->deposit_percentage !== null ? Money::fromDecimal($booking->deposit_percentage)->toDecimal() : null,
+            $booking->deposit_fixed_amount !== null ? Money::fromDecimal($booking->deposit_fixed_amount)->toDecimal() : null,
+            $adultUnit,
+            $childUnit,
+            $adults + $children,
+        );
+    }
+
+    /**
+     * Local calendar date of a departure in the boat timezone.
+     */
+    private function localDepartureDate(BoatExperience $experience, BoatDeparture $departure): Carbon
+    {
+        $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
+
+        return $departure->departure_at->copy()->setTimezone($timezone)->startOfDay();
+    }
+
+    /**
+     * Local quote date when a calendar day was chosen.
+     */
+    private function quoteDate(BoatExperience $experience, ?string $date): ?Carbon
+    {
+        if ($date === null || $date === '') {
+            return null;
+        }
+
+        $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
+
+        return Carbon::parse($date, $timezone)->startOfDay();
     }
 
     /**
@@ -626,6 +777,97 @@ class WebsiteBookingService
                 'accepted_at' => now(),
             ],
         );
+    }
+
+    /**
+     * Assemble a website quote payload with integer cents and formatted euros.
+     *
+     * @param  list<array{label: string, quantity: int, unit_price: float, line_total: float}>  $lines
+     * @return array{
+     *     adult: array{cents: int, formatted: string},
+     *     child: array{cents: int, formatted: string},
+     *     guests: int,
+     *     lines: list<array{label: string, detail: string, quantity: int, unit: array{cents: int, formatted: string}, lineTotal: array{cents: int, formatted: string}}>,
+     *     total: array{cents: int, formatted: string},
+     *     deposit: array{cents: int, formatted: string},
+     *     balance: array{cents: int, formatted: string},
+     *     depositLabel: string
+     * }
+     */
+    private function quotePayload(
+        array $lines,
+        Money $total,
+        Money $deposit,
+        Money $balance,
+        string $depositRuleType,
+        ?string $depositPercentage,
+        ?string $depositFixedAmount,
+        Money $adultUnit,
+        Money $childUnit,
+        int $guests,
+    ): array {
+        $payloadLines = [];
+
+        foreach ($lines as $line) {
+            $unit = $this->money(Money::fromDecimal($line['unit_price']));
+            $payloadLines[] = [
+                'label' => $line['label'],
+                'detail' => sprintf('%d × %s', $line['quantity'], $unit['formatted']),
+                'quantity' => $line['quantity'],
+                'unit' => $unit,
+                'lineTotal' => $this->money(Money::fromDecimal($line['line_total'])),
+            ];
+        }
+
+        return [
+            'adult' => $this->money($adultUnit),
+            'child' => $this->money($childUnit),
+            'guests' => $guests,
+            'lines' => $payloadLines,
+            'total' => $this->money($total),
+            'deposit' => $this->money($deposit),
+            'balance' => $this->money($balance),
+            'depositLabel' => $this->depositLabel($depositRuleType, $depositPercentage, $depositFixedAmount),
+        ];
+    }
+
+    /**
+     * Convert a money amount into integer cents and a display string that keeps cents.
+     *
+     * @return array{cents: int, formatted: string}
+     */
+    private function money(Money $amount): array
+    {
+        return [
+            'cents' => $amount->minor(),
+            'formatted' => Money::symbol().$amount->toDecimal(),
+        ];
+    }
+
+    /**
+     * Human-readable deposit rule label for booking quotes.
+     */
+    private function depositLabel(string $ruleType, ?string $percentage, ?string $fixedAmount): string
+    {
+        if ($ruleType === 'fixed_per_seat' && $fixedAmount !== null) {
+            return $this->money(Money::fromDecimal($fixedAmount))['formatted'].' per guest';
+        }
+
+        $value = $percentage !== null
+            ? Money::fromDecimal($percentage)
+            : Money::fromDecimal('10.00');
+
+        return $value->toTrimmedDecimal().'%';
+    }
+
+    /**
+     * Display name for a ticket category in the current locale.
+     */
+    private function categoryDisplayName(BoatExperienceCategory $category): string
+    {
+        $name = trim((string) $category->name);
+
+        return $name !== '' ? $name : 'Adults';
     }
 
     /**

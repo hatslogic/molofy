@@ -6,9 +6,12 @@ use App\Modules\Booking\Models\BoatBookingTicket;
 use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\SeatInventory;
 use App\Modules\Core\Models\LegalDocument;
+use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
+use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
+use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Website\Http\Controllers\BookingController;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -251,6 +254,11 @@ test('draft post reserves seats with an active hold and continues to visitor inf
     $experience = bookingWebsiteExperience();
     bookingOpenDeparture($experience);
 
+    $this->get(route('boats.show', $experience->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.free', 10));
+
     $this->withSession([
         BookingController::DRAFT_SESSION_KEY => [
             'boat' => $experience->slug,
@@ -271,6 +279,11 @@ test('draft post reserves seats with an active hold and continues to visitor inf
         ->and($booking->holds->first()?->status)->toBe('active')
         ->and($booking->holds->first()?->seat_count)->toBe(3)
         ->and(app(SeatInventory::class)->remaining($booking->departure))->toBe(7);
+
+    $this->get(route('booking.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.free', 7));
 
     $this->get(route('booking.visitor-information'))
         ->assertOk()
@@ -663,4 +676,129 @@ test('confirmation page is rate limited', function () {
 
     $this->get(route('booking.confirmation', ['token' => $token]))
         ->assertTooManyRequests();
+});
+
+test('june month prices are snapshotted on a reserved booking while july keeps base prices', function () {
+    $experience = bookingWebsiteExperience();
+    $adult = $experience->categories->firstWhere('code', 'adult');
+    $child = $experience->categories->firstWhere('code', 'child');
+    $this->seed(BoatExperienceSeasonSeeder::class);
+    $season = BoatExperienceSeason::month(6);
+    assert($season instanceof BoatExperienceSeason);
+
+    BoatCategoryPrice::query()->create([
+        'experience_category_id' => $adult->id,
+        'season_id' => $season->id,
+        'period_type' => 'season',
+        'start_date' => $season->start_date,
+        'end_date' => $season->end_date,
+        'price' => '180.00',
+        'currency' => 'EUR',
+    ]);
+    BoatCategoryPrice::query()->create([
+        'experience_category_id' => $child->id,
+        'season_id' => $season->id,
+        'period_type' => 'season',
+        'start_date' => $season->start_date,
+        'end_date' => $season->end_date,
+        'price' => '110.00',
+        'currency' => 'EUR',
+    ]);
+
+    bookingOpenDeparture($experience, '2027-06-18');
+
+    $this->getJson(route('booking.quote', bookingDraftPayload($experience)))
+        ->assertOk()
+        ->assertJsonPath('adult.cents', 18000)
+        ->assertJsonPath('child.cents', 11000)
+        ->assertJsonPath('total.cents', 47000);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+
+    $june = BoatBooking::query()->with('items')->sole();
+
+    expect((float) $june->total_amount)->toBe(470.0)
+        ->and($june->items->firstWhere('experience_category_id', $adult->id)?->unit_price)->toBe('180.00')
+        ->and($june->items->firstWhere('experience_category_id', $child->id)?->unit_price)->toBe('110.00');
+
+    $julyExperience = bookingWebsiteExperience(['slug' => 'booking-july-hop']);
+    $julyAdult = $julyExperience->categories->firstWhere('code', 'adult');
+    $julyChild = $julyExperience->categories->firstWhere('code', 'child');
+    bookingOpenDeparture($julyExperience, '2027-07-06');
+
+    $this->flushSession();
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($julyExperience, ['date' => '2027-07-06']),
+        ...bookingVisitorPayload(['email' => 'july@example.com']),
+    ])->assertRedirect(route('booking.summary'));
+
+    $july = BoatBooking::query()->where('experience_id', $julyExperience->id)->with('items')->sole();
+
+    expect((float) $july->total_amount)->toBe(390.0)
+        ->and($july->items->firstWhere('experience_category_id', $julyAdult->id)?->unit_price)->toBe('150.00')
+        ->and($july->items->firstWhere('experience_category_id', $julyChild->id)?->unit_price)->toBe('90.00');
+});
+
+test('quote returns cent-accurate prices without creating a booking or hold', function () {
+    $experience = bookingWebsiteExperience();
+    $experience->categories()->where('code', 'adult')->update(['base_price' => '49.50']);
+    bookingOpenDeparture($experience);
+
+    $this->getJson(route('booking.quote', [
+        'boat' => $experience->slug,
+        'adults' => 1,
+        'children' => 0,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('adult.cents', 4950)
+        ->assertJsonPath('adult.formatted', '€49.50')
+        ->assertJsonPath('lines.0.unit.cents', 4950)
+        ->assertJsonPath('lines.0.lineTotal.cents', 4950)
+        ->assertJsonPath('total.cents', 4950)
+        ->assertJsonPath('total.formatted', '€49.50');
+
+    expect(BoatBooking::query()->count())->toBe(0)
+        ->and(BoatBookingHold::query()->count())->toBe(0);
+});
+
+test('draft stores the same cent-accurate quote shown on the summary page', function () {
+    $experience = bookingWebsiteExperience();
+    $experience->categories()->where('code', 'adult')->update(['base_price' => '49.50']);
+    bookingOpenDeparture($experience);
+
+    $payload = bookingDraftPayload($experience, [
+        'adults' => 1,
+        'children' => 0,
+    ]);
+
+    $quote = $this->getJson(route('booking.quote', $payload))
+        ->assertOk()
+        ->json();
+
+    $this->post(route('booking.draft'), $payload)
+        ->assertRedirect(route('booking.visitor-information'));
+
+    $booking = BoatBooking::query()->with('items')->sole();
+
+    expect((float) $booking->total_amount)->toBe(49.5)
+        ->and((int) round(((float) $booking->total_amount) * 100))->toBe($quote['total']['cents'])
+        ->and((int) round(((float) $booking->deposit_amount) * 100))->toBe($quote['deposit']['cents']);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...$payload,
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+
+    $this->get(route('booking.summary'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('website/booking/Summary')
+            ->where('quote.total.cents', 4950)
+            ->where('quote.total.formatted', '€49.50')
+            ->where('quote.deposit.cents', $quote['deposit']['cents'])
+            ->where('quote.balance.cents', $quote['balance']['cents']));
 });

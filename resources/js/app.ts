@@ -12,6 +12,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name.startsWith('auth/'):
+            case name === 'operator/Login':
                 return ThemeAuthLayout;
             default:
                 return ThemeAppLayout;

@@ -68,7 +68,14 @@ function closeLightbox(): void {
                     "
                     @click="openAt(index)"
                 >
-                    <img :src="item.src" :alt="t(item.alt)" loading="lazy" />
+                    <img
+                        :src="item.src"
+                        :alt="t(item.alt)"
+                        width="800"
+                        height="600"
+                        loading="lazy"
+                        decoding="async"
+                    />
                     <span class="gallery-caption">{{ t(item.caption) }}</span>
                 </button>
             </div>

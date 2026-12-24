@@ -59,6 +59,14 @@ class BookingStateService
     }
 
     /**
+     * Whether the booking's status belongs to the given config group.
+     */
+    // public function hasStatus(BoatBooking $booking, string $group): bool
+    // {
+    //     return in_array($booking->booking_status, config("booking.groups.{$group}"), true);
+    // }
+
+    /**
      * Current check-in that has not been undone.
      */
     public function activeCheckIn(BoatBooking $booking): ?BoatBookingCheckIn

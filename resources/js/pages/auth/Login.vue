@@ -128,8 +128,7 @@ const { t } = useTranslations();
                     </BCard>
 
                     <p class="text-center text-muted mt-4 mb-0">
-                        © {{ currentYear }} {{ META_DATA.name }} — by
-                        <span class="fw-semibold">{{ META_DATA.author }}</span>
+                        © {{ currentYear }} {{ META_DATA.name }}
                     </p>
                 </BCol>
             </BRow>

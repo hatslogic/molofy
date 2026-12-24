@@ -19,6 +19,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            operator?: { scan_key: string } | null;
             sidebarOpen: boolean;
             footerExperiences?: WebsiteFooterExperience[];
             currency?: {

@@ -10,7 +10,7 @@ return [
     /**
      * Provider scan path.
      */
-    'provider_scan_path' => env('MOLOFY_PROVIDER_SCAN_PATH', 'scan'),
+    'provider_scan_path' => env('MOLOFY_PROVIDER_SCAN_PATH', 'scan/providers'),
 
     /**
      * Number of digits in the generated scan PIN.

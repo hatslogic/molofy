@@ -99,6 +99,8 @@ class DepartureAvailabilityService
             ->departingBetween($from, $from->copy()->addMonth())
             ->get();
 
+        $departures->each(fn (BoatDeparture $departure) => $departure->setRelation('boat', $boat));
+
         return array_map(
             fn (BoatDeparture $departure, array $row): array => $this->withManagementFlags($departure, $row),
             $departures->all(),

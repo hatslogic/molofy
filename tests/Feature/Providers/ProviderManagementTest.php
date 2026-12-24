@@ -555,7 +555,7 @@ describe('providers scan access regeneration', function () {
     test('platform admins rotate credentials, email the provider and confirm delivery', function () {
         Notification::fake();
         $this->freezeTime();
-        config(['molofy.provider_scan_path' => 'http://molofy.test/scan']);
+        config(['molofy.provider_scan_path' => 'http://molofy.test/scan/providers']);
         Str::createRandomStringsUsing(fn (): string => 'AbC123');
 
         $provider = makeProviderWithScanAccess('old-token', '123456');
@@ -576,7 +576,7 @@ describe('providers scan access regeneration', function () {
             ->where('provider_id', $provider->id)
             ->value('pin_encrypted');
 
-        expect($access->scan_link)->toBe('http://molofy.test/scan/mst-abc123')
+        expect($access->scan_link)->toBe('http://molofy.test/scan/providers/mst-abc123')
             ->and($access->pin_encrypted)->toMatch('/^\d{6}$/')
             ->and($storedPin)->not->toBe($access->pin_encrypted)
             ->and($access->credential_version)->toBe(2)
@@ -638,16 +638,16 @@ describe('providers scan access regeneration', function () {
     });
 
     test('a relative scan path is resolved against the app URL', function () {
-        config(['molofy.provider_scan_path' => 'scan', 'app.url' => 'http://molofy.test']);
+        config(['molofy.provider_scan_path' => 'scan/providers', 'app.url' => 'http://molofy.test']);
         Str::createRandomStringsUsing(fn (): string => 'Qwe456');
 
         expect(app(ProviderScanAccessService::class)->buildScanLink('Abc Def'))
-            ->toBe('http://molofy.test/scan/ad-qwe456');
+            ->toBe('http://molofy.test/scan/providers/ad-qwe456');
     });
 
     test('a company name without letters falls back to the op prefix', function () {
         Notification::fake();
-        config(['molofy.provider_scan_path' => 'http://molofy.test/scan']);
+        config(['molofy.provider_scan_path' => 'http://molofy.test/scan/providers']);
         Str::createRandomStringsUsing(fn (): string => 'Op0001');
         $provider = Provider::factory()->create(['company_name' => '!!!']);
 
@@ -656,7 +656,7 @@ describe('providers scan access regeneration', function () {
             ->assertRedirect(route('providers.index'));
 
         expect($provider->scanAccess()->value('scan_link'))
-            ->toBe('http://molofy.test/scan/op-op0001');
+            ->toBe('http://molofy.test/scan/providers/op-op0001');
     });
 
     test('every operator receives a different link', function () {
@@ -747,5 +747,7 @@ test('permission seeder assigns provider permissions to platform admin role', fu
     expect($role)->not->toBeNull()
         ->and($role->hasPermissionTo('Providers View'))->toBeTrue()
         ->and($role->hasPermissionTo('Providers Edit'))->toBeTrue()
-        ->and($role->hasPermissionTo('Boats Edit'))->toBeTrue();
+        ->and($role->hasPermissionTo('Boats Edit'))->toBeTrue()
+        ->and($role->hasPermissionTo('Departures View'))->toBeTrue()
+        ->and($role->hasPermissionTo('Operator Portal Access'))->toBeFalse();
 });
