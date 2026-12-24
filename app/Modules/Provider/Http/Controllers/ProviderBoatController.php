@@ -5,11 +5,11 @@ namespace App\Modules\Provider\Http\Controllers;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\Provider\Http\Requests\DestroyBoatSeasonalPriceRequest;
-use App\Modules\Provider\Http\Requests\ProviderBoatValidationRequest;
 use App\Modules\Provider\Http\Requests\StoreBoatSeasonalPriceRequest;
 use App\Modules\Provider\Http\Requests\UpdateBoatBasePricesRequest;
 use App\Modules\Provider\Http\Requests\UpdateBoatSeasonalPriceRequest;
 use App\Modules\Provider\Http\Requests\UpdateBoatTimesRequest;
+use App\Modules\Provider\Http\Requests\UpdateProviderBoatRequest;
 use App\Modules\Provider\Http\Resources\ProviderBoatShowResource;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Services\ProviderBoatService;
@@ -37,7 +37,7 @@ class ProviderBoatController extends Controller
     /**
      * Update the boat's online seat limit and experience schedules ($provider scopes the boat binding).
      */
-    public function update(ProviderBoatValidationRequest $request, Provider $provider, Boat $boat): RedirectResponse
+    public function update(UpdateProviderBoatRequest $request, Provider $provider, Boat $boat): RedirectResponse
     {
         $this->boatService->update($boat, $request->validated());
 

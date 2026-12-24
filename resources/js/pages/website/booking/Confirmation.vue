@@ -11,7 +11,6 @@ import { boardingQrPng, boardingQrSvg } from '@/website/utils/boardingQr';
 import {
     formatBookingDate,
     formatBookingDateShort,
-    formatMoney,
     guestText,
 } from '@/website/utils/bookingPrice';
 
@@ -27,6 +26,7 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     children: null,
     reference: null,
     booking: null,
+    quote: null,
 });
 
 onMounted(() => {
@@ -47,19 +47,7 @@ const draft = computed(() => ({
     children: booking.value?.children ?? props.children ?? 0,
 }));
 
-const price = computed(() => {
-    if (!booking.value) {
-        return null;
-    }
-
-    return {
-        guests: booking.value.adults + booking.value.children,
-        lines: booking.value.lines,
-        total: booking.value.total,
-        deposit: booking.value.deposit,
-        onBoard: booking.value.balance,
-    };
-});
+const price = computed(() => props.quote ?? booking.value?.quote ?? null);
 
 const bookingReference = computed(
     () => booking.value?.reference ?? props.reference ?? '',
@@ -410,21 +398,21 @@ const printSummary = (): void => {
                                     {{ line.label }}
                                     <small>{{ line.detail }}</small>
                                 </dt>
-                                <dd>{{ formatMoney(line.amount) }}</dd>
+                                <dd>{{ line.lineTotal.formatted }}</dd>
                             </div>
                         </dl>
                         <dl class="sum-totals">
                             <div class="sum-row sum-row--total">
                                 <dt>{{ t('Booking Total') }}</dt>
-                                <dd>{{ formatMoney(price.total) }}</dd>
+                                <dd>{{ price.total.formatted }}</dd>
                             </div>
                             <div class="sum-row">
                                 <dt>{{ t('Deposit (Paid Online)') }}</dt>
-                                <dd>{{ formatMoney(price.deposit) }}</dd>
+                                <dd>{{ price.deposit.formatted }}</dd>
                             </div>
                             <div class="sum-row sum-row--due">
                                 <dt>{{ t('Pay on Site (Cash or Card)') }}</dt>
-                                <dd>{{ formatMoney(price.onBoard) }}</dd>
+                                <dd>{{ price.balance.formatted }}</dd>
                             </div>
                         </dl>
                     </section>
@@ -480,9 +468,7 @@ const printSummary = (): void => {
                                         t(
                                             '{amount} in cash or by card. Bring swimwear, a towel and sun protection.',
                                             {
-                                                amount: formatMoney(
-                                                    price.onBoard,
-                                                ),
+                                                amount: price.balance.formatted,
                                             },
                                         )
                                     }}

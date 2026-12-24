@@ -4,7 +4,7 @@ namespace App\Modules\Booking\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class BookingNoteValidationRequest extends FormRequest
+class MoveBookingRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -23,7 +23,10 @@ class BookingNoteValidationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'note' => ['required', 'string', 'max:2000'],
+            'departure_id' => ['required', 'integer', 'exists:boat_departures,id'],
+            'reason' => ['required', 'string', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'notify_guest' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, useHttp } from '@inertiajs/vue3';
 import { storeToRefs } from 'pinia';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { index as boatsIndex, show as boatShow } from '@/routes/boats';
-import type { WebsiteBookingPageProps } from '@/types';
+import type { WebsiteBookingPageProps, WebsiteBookingQuote } from '@/types';
 import AvailabilityCalendar from '@/website/components/AvailabilityCalendar.vue';
 import BoatGrid from '@/website/components/BoatGrid.vue';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
 import {
-    calcPrice,
     categoryLabels,
-    formatMoney,
-    pricesForDate,
     type BookingDraft,
 } from '@/website/utils/bookingPrice';
 import {
@@ -69,25 +66,57 @@ const form = useForm({
     children: children.value,
 });
 
-const price = computed(() => {
+const quoteHttp = useHttp<
+    { boat: string; adults: number; children: number; date: string | null },
+    WebsiteBookingQuote
+>({
+    boat: '',
+    adults: 1,
+    children: 0,
+    date: null,
+});
+
+const liveQuote = ref<WebsiteBookingQuote | null>(null);
+
+/**
+ * Fetch a server quote for the current boat, date, and guest counts.
+ */
+const fetchQuote = async (): Promise<void> => {
     if (!boat.value) {
-        return null;
+        liveQuote.value = null;
+        return;
     }
 
-    const prices = pricesForDate(
-        boat.value,
-        props.availability,
-        selectedDate.value,
-    );
+    quoteHttp.boat = boat.value.slug;
+    quoteHttp.adults = adults.value;
+    quoteHttp.children = children.value;
+    quoteHttp.date = selectedDate.value;
 
-    return calcPrice(
-        prices.adultPrice,
-        prices.childPrice,
-        draft.value,
-        boat.value.deposit,
-        boat.value,
-    );
-});
+    try {
+        const response = await quoteHttp.get(
+            BookingController.quote.url({
+                query: {
+                    boat: boat.value.slug,
+                    adults: adults.value,
+                    children: children.value,
+                    ...(selectedDate.value ? { date: selectedDate.value } : {}),
+                },
+            }),
+        );
+
+        liveQuote.value = response ?? null;
+    } catch {
+        liveQuote.value = null;
+    }
+};
+
+watch(
+    [() => boat.value?.slug ?? null, selectedDate, adults, children],
+    () => {
+        void fetchQuote();
+    },
+    { immediate: true },
+);
 
 const labels = computed(() => {
     const base = categoryLabels(boat.value);
@@ -373,8 +402,8 @@ const continueBooking = (): void => {
                             </div>
                             <p class="guest-price">
                                 {{
-                                    price
-                                        ? `${formatMoney(price.adultPrice)} ${t('per {category}', { category: labels.adultLabel.toLowerCase() })}`
+                                    liveQuote
+                                        ? `${liveQuote.adult.formatted} ${t('per {category}', { category: labels.adultLabel.toLowerCase() })}`
                                         : ''
                                 }}
                             </p>
@@ -425,8 +454,8 @@ const continueBooking = (): void => {
                             </div>
                             <p class="guest-price">
                                 {{
-                                    price
-                                        ? `${formatMoney(price.childPrice)} ${t('per {category}', { category: labels.childLabel.toLowerCase() })}`
+                                    liveQuote
+                                        ? `${liveQuote.child.formatted} ${t('per {category}', { category: labels.childLabel.toLowerCase() })}`
                                         : ''
                                 }}
                             </p>
@@ -450,7 +479,7 @@ const continueBooking = (): void => {
                     <BookingSummaryCard
                         :boat="boat"
                         :draft="draft"
-                        :availability="availability"
+                        :quote="liveQuote"
                     >
                         <p
                             v-if="

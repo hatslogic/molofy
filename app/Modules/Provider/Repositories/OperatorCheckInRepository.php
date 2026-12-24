@@ -19,7 +19,7 @@ class OperatorCheckInRepository
             ->with([
                 'contactDetail',
                 'items',
-                'checkIns',
+                'checkIns.items',
                 'departure.boat',
                 'departure.experience',
             ])
@@ -40,5 +40,16 @@ class OperatorCheckInRepository
     public function create(array $attributes): BoatBookingCheckIn
     {
         return BoatBookingCheckIn::query()->create($attributes);
+    }
+
+    /**
+     * Persist per-category checked-in quantities for a check-in.
+     *
+     * @param  list<array{booking_item_id: int, quantity: int}>  $items
+     */
+    public function createItems(BoatBookingCheckIn $checkIn, array $items): void
+    {
+        $checkIn->items()->createMany($items);
+        $checkIn->load('items');
     }
 }

@@ -6,7 +6,7 @@ use App\Modules\Boat\Models\Boat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class ProviderBoatValidationRequest extends FormRequest
+class UpdateProviderBoatRequest extends FormRequest
 {
     /**
      * Authorization is handled by the route permission middleware.

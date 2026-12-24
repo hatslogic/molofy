@@ -4,6 +4,7 @@ namespace App\Modules\Booking\Services;
 
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
+use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
@@ -484,6 +485,118 @@ class WebsiteBookingService
     }
 
     /**
+     * Price a public experience for the given guest counts without creating a hold.
+     *
+     * @return array{
+     *     adult: array{cents: int, formatted: string},
+     *     child: array{cents: int, formatted: string},
+     *     guests: int,
+     *     lines: list<array{label: string, detail: string, quantity: int, unit: array{cents: int, formatted: string}, lineTotal: array{cents: int, formatted: string}}>,
+     *     total: array{cents: int, formatted: string},
+     *     deposit: array{cents: int, formatted: string},
+     *     balance: array{cents: int, formatted: string},
+     *     depositLabel: string
+     * }
+     */
+    public function quote(string $slug, int $adults, int $children, ?string $date = null): array
+    {
+        $experience = $this->findPublicExperience($slug);
+        [$adultCategory, $childCategory] = $this->ticketCategories($experience);
+        $adults = max(1, $adults);
+        $children = max(0, $children);
+        $localDate = $this->quoteDate($experience, $date);
+        $lines = $this->buildLines($adultCategory, $adults, $childCategory, $children, $localDate);
+        $seatCount = $this->seatCountFromLines($lines);
+        $total = round(array_sum(array_column($lines, 'line_total')), 2);
+        [$depositRuleType, $depositPercentage, $depositFixedAmount, $depositAmount] = $this->resolveDeposit(
+            $this->depositSettings->resolveForBooking($experience->boat_id, $experience->id),
+            $total,
+            $seatCount,
+        );
+
+        return $this->quotePayload(
+            array_map(fn (array $line): array => [
+                'label' => sprintf('%d %s', $line['quantity'], $this->categoryDisplayName($line['category'])),
+                'quantity' => $line['quantity'],
+                'unit_price' => $line['unit_price'],
+                'line_total' => $line['line_total'],
+            ], $lines),
+            $total,
+            $depositAmount,
+            round($total - $depositAmount, 2),
+            $depositRuleType,
+            $depositPercentage,
+            $depositFixedAmount,
+            $this->quotedUnit($adultCategory, $localDate),
+            $childCategory === null ? 0.0 : $this->quotedUnit($childCategory, $localDate),
+            $adults + $children,
+        );
+    }
+
+    /**
+     * Build a quote payload from a stored booking's items and totals.
+     *
+     * @return array{
+     *     adult: array{cents: int, formatted: string},
+     *     child: array{cents: int, formatted: string},
+     *     guests: int,
+     *     lines: list<array{label: string, detail: string, quantity: int, unit: array{cents: int, formatted: string}, lineTotal: array{cents: int, formatted: string}}>,
+     *     total: array{cents: int, formatted: string},
+     *     deposit: array{cents: int, formatted: string},
+     *     balance: array{cents: int, formatted: string},
+     *     depositLabel: string
+     * }
+     */
+    public function quoteFromBooking(BoatBooking $booking): array
+    {
+        $booking->loadMissing(['items.experienceCategory']);
+
+        $adults = 0;
+        $children = 0;
+        $adultUnit = 0.0;
+        $childUnit = 0.0;
+        $lines = [];
+
+        foreach ($booking->items as $item) {
+            /** @var BoatBookingItem $item */
+            $category = $item->experienceCategory;
+            $code = $category === null ? '' : (string) $category->code;
+            $quantity = (int) $item->quantity;
+            $unit = round((float) $item->unit_price, 2);
+            $name = trim((string) $item->category_name_snapshot);
+            $name = $name !== '' ? $name : ($code === 'child' ? 'Children' : 'Adults');
+
+            if ($code === 'child') {
+                $children += $quantity;
+                $childUnit = $unit;
+            } else {
+                $adults += $quantity;
+                $adultUnit = $unit;
+            }
+
+            $lines[] = [
+                'label' => sprintf('%d %s', $quantity, $name),
+                'quantity' => $quantity,
+                'unit_price' => $unit,
+                'line_total' => round((float) $item->line_total, 2),
+            ];
+        }
+
+        return $this->quotePayload(
+            $lines,
+            round((float) $booking->total_amount, 2),
+            round((float) $booking->deposit_amount, 2),
+            round((float) $booking->balance_amount, 2),
+            (string) $booking->deposit_rule_type,
+            $booking->deposit_percentage !== null ? number_format((float) $booking->deposit_percentage, 2, '.', '') : null,
+            $booking->deposit_fixed_amount !== null ? number_format((float) $booking->deposit_fixed_amount, 2, '.', '') : null,
+            $adultUnit,
+            $childUnit,
+            $adults + $children,
+        );
+    }
+
+    /**
      * Local calendar date of a departure in the boat timezone.
      */
     private function localDepartureDate(BoatExperience $experience, BoatDeparture $departure): Carbon
@@ -491,6 +604,32 @@ class WebsiteBookingService
         $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
 
         return $departure->departure_at->copy()->setTimezone($timezone)->startOfDay();
+    }
+
+    /**
+     * Local quote date when a calendar day was chosen.
+     */
+    private function quoteDate(BoatExperience $experience, ?string $date): ?Carbon
+    {
+        if ($date === null || $date === '') {
+            return null;
+        }
+
+        $timezone = (string) ($experience->boat?->timezone ?: config('app.timezone'));
+
+        return Carbon::parse($date, $timezone)->startOfDay();
+    }
+
+    /**
+     * Unit price for a quote, using the month rate when a date is known.
+     */
+    private function quotedUnit(BoatExperienceCategory $category, ?Carbon $localDate): float
+    {
+        if ($localDate === null) {
+            return round((float) $category->base_price, 2);
+        }
+
+        return $this->prices->unitPrice($category, $localDate);
     }
 
     /**
@@ -636,7 +775,7 @@ class WebsiteBookingService
     }
 
     /**
-     * Build priced booking lines for adult and child quantities.
+     * Build priced booking lines for adult and child quantities on an optional local date.
      *
      * @return list<array{category: BoatExperienceCategory, quantity: int, unit_price: float, line_total: float, deposit_allocated: float, consumes_seat: bool}>
      */
@@ -645,12 +784,12 @@ class WebsiteBookingService
         int $adults,
         ?BoatExperienceCategory $childCategory,
         int $children,
-        Carbon $localDate,
+        ?Carbon $localDate,
     ): array {
         $lines = [];
 
         if ($adults > 0) {
-            $unit = $this->prices->unitPrice($adultCategory, $localDate);
+            $unit = $this->quotedUnit($adultCategory, $localDate);
             $lines[] = [
                 'category' => $adultCategory,
                 'quantity' => $adults,
@@ -662,7 +801,7 @@ class WebsiteBookingService
         }
 
         if ($childCategory !== null && $children > 0) {
-            $unit = $this->prices->unitPrice($childCategory, $localDate);
+            $unit = $this->quotedUnit($childCategory, $localDate);
             $lines[] = [
                 'category' => $childCategory,
                 'quantity' => $children,
@@ -744,6 +883,98 @@ class WebsiteBookingService
         }
 
         return $lines;
+    }
+
+    /**
+     * Assemble a website quote payload with integer cents and formatted euros.
+     *
+     * @param  list<array{label: string, quantity: int, unit_price: float, line_total: float}>  $lines
+     * @return array{
+     *     adult: array{cents: int, formatted: string},
+     *     child: array{cents: int, formatted: string},
+     *     guests: int,
+     *     lines: list<array{label: string, detail: string, quantity: int, unit: array{cents: int, formatted: string}, lineTotal: array{cents: int, formatted: string}}>,
+     *     total: array{cents: int, formatted: string},
+     *     deposit: array{cents: int, formatted: string},
+     *     balance: array{cents: int, formatted: string},
+     *     depositLabel: string
+     * }
+     */
+    private function quotePayload(
+        array $lines,
+        float $total,
+        float $deposit,
+        float $balance,
+        string $depositRuleType,
+        ?string $depositPercentage,
+        ?string $depositFixedAmount,
+        float $adultUnit,
+        float $childUnit,
+        int $guests,
+    ): array {
+        $payloadLines = [];
+
+        foreach ($lines as $line) {
+            $unit = $this->money((float) $line['unit_price']);
+            $payloadLines[] = [
+                'label' => $line['label'],
+                'detail' => sprintf('%d × %s', $line['quantity'], $unit['formatted']),
+                'quantity' => $line['quantity'],
+                'unit' => $unit,
+                'lineTotal' => $this->money((float) $line['line_total']),
+            ];
+        }
+
+        return [
+            'adult' => $this->money($adultUnit),
+            'child' => $this->money($childUnit),
+            'guests' => $guests,
+            'lines' => $payloadLines,
+            'total' => $this->money($total),
+            'deposit' => $this->money($deposit),
+            'balance' => $this->money($balance),
+            'depositLabel' => $this->depositLabel($depositRuleType, $depositPercentage, $depositFixedAmount),
+        ];
+    }
+
+    /**
+     * Convert a euro amount into integer cents and a display string that keeps cents.
+     *
+     * @return array{cents: int, formatted: string}
+     */
+    private function money(float $amount): array
+    {
+        $rounded = round($amount, 2);
+
+        return [
+            'cents' => (int) round($rounded * 100),
+            'formatted' => '€'.number_format($rounded, 2, '.', ''),
+        ];
+    }
+
+    /**
+     * Human-readable deposit rule label for booking quotes.
+     */
+    private function depositLabel(string $ruleType, ?string $percentage, ?string $fixedAmount): string
+    {
+        if ($ruleType === 'fixed_per_seat' && $fixedAmount !== null) {
+            return $this->money((float) $fixedAmount)['formatted'].' per guest';
+        }
+
+        $value = $percentage !== null ? (float) $percentage : self::DEFAULT_DEPOSIT_PERCENTAGE;
+        $trimmed = rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
+
+        return $trimmed.'%';
+    }
+
+    /**
+     * Display name for a ticket category in the current locale.
+     */
+    private function categoryDisplayName(BoatExperienceCategory $category): string
+    {
+        $name = trim((string) $category->name);
+
+        return $name !== '' ? $name : 'Adults';
     }
 
     /**

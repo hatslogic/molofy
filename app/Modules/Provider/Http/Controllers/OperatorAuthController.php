@@ -3,7 +3,7 @@
 namespace App\Modules\Provider\Http\Controllers;
 
 use App\Modules\Core\Http\Controllers\Controller;
-use App\Modules\Provider\Http\Requests\OperatorPinLoginRequest;
+use App\Modules\Provider\Http\Requests\LoginOperatorRequest;
 use App\Modules\Provider\Services\OperatorAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,7 +41,7 @@ class OperatorAuthController extends Controller
     /**
      * Authenticate the operator with the shared PIN.
      */
-    public function login(OperatorPinLoginRequest $request, string $scanKey): RedirectResponse
+    public function login(LoginOperatorRequest $request, string $scanKey): RedirectResponse
     {
         $this->auth->login($request, $scanKey, (string) $request->validated('pin'));
 

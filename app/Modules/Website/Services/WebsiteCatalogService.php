@@ -15,6 +15,7 @@ use App\Modules\Setting\Services\BoatDepositSettingService;
 use App\Modules\Website\Models\WebsiteGalleryMedia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -36,6 +37,9 @@ class WebsiteCatalogService
 
     /** Remaining seats at or below this count are shown as limited. */
     private const FEW_PLACES_THRESHOLD = 3;
+
+    /** Seconds public availability maps stay cached between inventory changes. */
+    private const AVAILABILITY_CACHE_SECONDS = 60;
 
     /** Fallback online deposit percentage when no active setting exists. */
     private const DEFAULT_DEPOSIT_PERCENTAGE = 10.0;
@@ -239,6 +243,31 @@ class WebsiteCatalogService
      */
     public function availabilityBySlug(string $slug): array
     {
+        /** @var array<string, WebsiteAvailabilityDay> $availability */
+        $availability = Cache::remember(
+            $this->availabilityCacheKey($slug),
+            self::AVAILABILITY_CACHE_SECONDS,
+            fn (): array => $this->buildAvailabilityBySlug($slug),
+        );
+
+        return $availability;
+    }
+
+    /**
+     * Drop cached public availability after seat inventory changes.
+     */
+    public function forgetAvailabilityBySlug(string $slug): void
+    {
+        Cache::forget($this->availabilityCacheKey($slug));
+    }
+
+    /**
+     * Compute uncached departure availability for a public experience slug.
+     *
+     * @return array<string, WebsiteAvailabilityDay>
+     */
+    private function buildAvailabilityBySlug(string $slug): array
+    {
         $experience = $this->publicExperiences()
             ->where('slug', $slug)
             ->with([
@@ -291,6 +320,14 @@ class WebsiteCatalogService
         }
 
         return $availability;
+    }
+
+    /**
+     * Cache key for a slug's public availability map.
+     */
+    private function availabilityCacheKey(string $slug): string
+    {
+        return 'website.availability.'.$slug;
     }
 
     /**

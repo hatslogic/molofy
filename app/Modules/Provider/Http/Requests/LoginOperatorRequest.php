@@ -5,16 +5,16 @@ namespace App\Modules\Provider\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validate a booking reference (or QR payload) submitted by the operator portal.
+ * Validate the operator portal PIN login payload.
  */
-class OperatorBookingReferenceRequest extends FormRequest
+class LoginOperatorRequest extends FormRequest
 {
     /**
      * Authorize the request.
      */
     public function authorize(): bool
     {
-        // Enforced by operator portal session middleware.
+        // Public scan-link entry; access is resolved by scan key.
         return true;
     }
 
@@ -23,8 +23,10 @@ class OperatorBookingReferenceRequest extends FormRequest
      */
     public function rules(): array
     {
+        $digits = max(1, (int) config('molofy.provider_pin_length'));
+
         return [
-            'booking_reference' => ['required', 'string', 'max:255'],
+            'pin' => ['required', 'string', 'digits:'.$digits],
         ];
     }
 }

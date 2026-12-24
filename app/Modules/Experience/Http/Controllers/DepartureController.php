@@ -6,8 +6,8 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\Experience\Http\Requests\CloseDepartureRequest;
-use App\Modules\Experience\Http\Requests\DepartureIndexRequest;
-use App\Modules\Experience\Http\Requests\DepartureShowRequest;
+use App\Modules\Experience\Http\Requests\ListDepartureBookingsRequest;
+use App\Modules\Experience\Http\Requests\ListDeparturesRequest;
 use App\Modules\Experience\Http\Requests\UpdateDepartureSeatLimitRequest;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Services\DepartureAvailabilityService;
@@ -59,10 +59,10 @@ class DepartureController extends Controller
     /**
      * Return departure calendar or list data for the posted filters.
      *
-     * @param  DepartureIndexRequest  $request  Validated boat, experience, month and view filters.
+     * @param  ListDeparturesRequest  $request  Validated boat, experience, month and view filters.
      * @return Response Inertia response with the requested filter props.
      */
-    public function filter(DepartureIndexRequest $request): Response
+    public function filter(ListDeparturesRequest $request): Response
     {
         $boat = $this->resolveBoat($request->filled('boat') ? $request->integer('boat') : null);
         $month = $request->string('month')->toString()
@@ -109,11 +109,11 @@ class DepartureController extends Controller
     /**
      * Return one page of bookings for a departure via POST.
      *
-     * @param  DepartureShowRequest  $request  Validated booking search and page.
+     * @param  ListDepartureBookingsRequest  $request  Validated booking search and page.
      * @param  BoatDeparture  $departure  The departure resolved from the route.
      * @return Response Inertia response with bookings and the active filters.
      */
-    public function filterBookings(DepartureShowRequest $request, BoatDeparture $departure): Response
+    public function filterBookings(ListDepartureBookingsRequest $request, BoatDeparture $departure): Response
     {
         $search = $request->string('search')->trim()->toString();
 

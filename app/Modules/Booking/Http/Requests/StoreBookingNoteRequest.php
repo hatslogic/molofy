@@ -4,10 +4,7 @@ namespace App\Modules\Booking\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/**
- * Validates a required reason, used when undoing a check-in.
- */
-class BookingReasonValidationRequest extends FormRequest
+class StoreBookingNoteRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -26,8 +23,7 @@ class BookingReasonValidationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => ['required', 'string', 'max:1000'],
-            'note' => ['nullable', 'string', 'max:1000'],
+            'note' => ['required', 'string', 'max:2000'],
         ];
     }
 }

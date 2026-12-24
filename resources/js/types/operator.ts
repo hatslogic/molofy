@@ -15,8 +15,10 @@ export type OperatorPortalBooking = {
         return_time: string;
     };
     items: Array<{
+        id: number;
         name: string;
         quantity: number;
+        checked_in_quantity?: number;
     }>;
     checked_in_at: string | null;
 };
@@ -42,6 +44,13 @@ export type OperatorLoginPageProps = {
 export type OperatorQrScanPageProps = {
     scanKey: string;
     companyName: string;
+    lookupError?: string | null;
+};
+
+export type OperatorBookingPageProps = {
+    scanKey: string;
+    companyName: string;
+    booking: OperatorPortalBooking;
 };
 
 export type OperatorExperiencesPageProps = {
