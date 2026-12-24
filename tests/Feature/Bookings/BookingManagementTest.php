@@ -147,6 +147,18 @@ describe('bookings index and filter', function () {
                     ->etc()));
     });
 
+    test('filter returns german experience titles when the locale is german', function () {
+        makeBooking();
+        $admin = makeBookingAdmin();
+        $admin->update(['locale' => 'de']);
+
+        $this->actingAs($admin)
+            ->post(route('bookings.filter'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bookings.data.0.experience_title', 'Demo-Ausflug'));
+    });
+
     test('a booking row carries payment, entry and balance data', function () {
         $booking = makeBooking();
 
