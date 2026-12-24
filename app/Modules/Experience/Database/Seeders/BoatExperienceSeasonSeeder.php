@@ -16,6 +16,7 @@ class BoatExperienceSeasonSeeder extends Seeder
     {
         DB::transaction(function (): void {
             $year = now()->year;
+            $this->hideRanges();
             $seasons = $this->saveSeasons($year);
             $this->movePrices($seasons, $year);
             $this->hideLastYear($year);
@@ -35,6 +36,8 @@ class BoatExperienceSeasonSeeder extends Seeder
             $season = BoatExperienceSeason::query()
                 ->whereDate('start_date', $data['start_date'])
                 ->whereDate('end_date', $data['end_date'])
+                ->orderByDesc('is_active')
+                ->orderBy('id')
                 ->first();
 
             if ($season instanceof BoatExperienceSeason) {
@@ -72,6 +75,18 @@ class BoatExperienceSeasonSeeder extends Seeder
                 'end_date' => $current->end_date->toDateString(),
             ]);
         }
+    }
+
+    /**
+     * Hide active seasons that are not full calendar months.
+     */
+    private function hideRanges(): void
+    {
+        BoatExperienceSeason::query()
+            ->active()
+            ->get()
+            ->reject(fn (BoatExperienceSeason $season): bool => $season->isMonth())
+            ->each(fn (BoatExperienceSeason $season) => $season->update(['is_active' => false]));
     }
 
     /**

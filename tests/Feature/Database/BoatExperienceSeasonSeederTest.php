@@ -104,6 +104,35 @@ test('season seeder hides last year and keeps prices on the new months', functio
         ->assertInertia(fn (Assert $page) => $page->has('boat.seasons', 12));
 });
 
+test('season seeder hides a year-long season and stores months', function () {
+    $yearSeason = BoatExperienceSeason::factory()->create();
+
+    $this->seed(BoatExperienceSeasonSeeder::class);
+
+    expect($yearSeason->fresh()?->is_active)->toBeFalse()
+        ->and(BoatExperienceSeason::months())->toHaveCount(12);
+});
+
+test('season seeder reuses the active month when a hidden duplicate exists', function () {
+    $this->seed(BoatExperienceSeasonSeeder::class);
+
+    $june = BoatExperienceSeason::month(6);
+    assert($june instanceof BoatExperienceSeason);
+
+    $hiddenJune = BoatExperienceSeason::factory()->create([
+        'name' => $june->getTranslations('name'),
+        'start_date' => $june->start_date->toDateString(),
+        'end_date' => $june->end_date->toDateString(),
+        'is_active' => false,
+    ]);
+
+    $this->seed(BoatExperienceSeasonSeeder::class);
+
+    expect($june->fresh()?->is_active)->toBeTrue()
+        ->and($hiddenJune->fresh()?->is_active)->toBeFalse()
+        ->and(BoatExperienceSeason::months())->toHaveCount(12);
+});
+
 test('demo provider seeder does not create year-long seasons', function () {
     User::factory()->create(['is_platform_admin' => true]);
 
