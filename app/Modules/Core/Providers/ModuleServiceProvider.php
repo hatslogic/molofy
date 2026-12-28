@@ -33,6 +33,12 @@ class ModuleServiceProvider extends ServiceProvider
             if (File::isDirectory($migrationsPath)) {
                 $this->loadMigrationsFrom($migrationsPath);
             }
+
+            $langPath = $modulePath.'/lang';
+
+            if (File::isDirectory($langPath)) {
+                $this->loadJsonTranslationsFrom($langPath);
+            }
         }
 
         $this->app->booted(function () {
