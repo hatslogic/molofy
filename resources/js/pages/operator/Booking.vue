@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useHttp } from '@inertiajs/vue3';
+import { Head, Link, router, useHttp, usePage } from '@inertiajs/vue3';
 import {
     BAlert,
     BButton,
@@ -18,6 +18,8 @@ import type {
 } from '@/types/operator';
 
 const props = defineProps<OperatorBookingPageProps>();
+
+const page = usePage();
 
 const { t } = useTranslations();
 
@@ -68,7 +70,8 @@ const fillQuantities = (nextBooking: OperatorPortalBooking): void => {
 const allowIn = async (): Promise<void> => {
     errorMessage.value = '';
     allowInHttp.clearErrors();
-    allowInHttp.booking_reference = booking.value.booking_reference;
+    allowInHttp.booking_reference =
+        page.url.split(/[?#]/)[0].split('/').pop() ?? '';
     allowInHttp.items = booking.value.items.map((item) => ({
         id: item.id,
         quantity: quantities.value[item.id] ?? item.quantity,

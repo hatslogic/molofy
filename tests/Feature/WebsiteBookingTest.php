@@ -3,7 +3,6 @@
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingTicket;
-use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\SeatInventory;
 use App\Modules\Core\Models\LegalDocument;
 use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
@@ -334,11 +333,10 @@ test('confirm post confirms the pending booking', function () {
         ->and($booking->ticket)->toBeInstanceOf(BoatBookingTicket::class)
         ->and($booking->ticket?->revoked_at)->toBeNull();
 
-    $qrPayload = Crypt::decryptString((string) $booking->ticket?->qr_token_encrypted);
+    $qrPayload = (string) $booking->secure_token_encrypted;
 
     expect($qrPayload)->not->toBe($booking->booking_reference)
-        ->and(app(BookingTicketService::class)->findValidByPayload($qrPayload)?->id)->toBe($booking->ticket?->id)
-        ->and(app(BookingTicketService::class)->findValidByPayload($booking->booking_reference))->toBeNull();
+        ->and(hash('sha256', Crypt::decryptString($qrPayload)))->toBe($booking->secure_token_hash);
 
     $this->get($confirmationUrl)
         ->assertOk()
@@ -531,7 +529,7 @@ test('confirm post rejects missing pending booking session', function () {
     expect(BoatBooking::query()->count())->toBe(0);
 });
 
-test('confirmation page issues a boarding ticket when a confirmed booking has none', function () {
+test('confirmation page shows the boarding qr code when a confirmed booking has no ticket', function () {
     $experience = bookingWebsiteExperience();
     bookingOpenDeparture($experience);
 
@@ -555,11 +553,9 @@ test('confirmation page issues a boarding ticket when a confirmed booking has no
     $this->get(route('booking.confirmation', ['token' => $token]))
         ->assertOk();
 
-    $ticket = $booking->fresh(['ticket'])->ticket;
-    $qrPayload = Crypt::decryptString((string) $ticket?->qr_token_encrypted);
+    $qrPayload = (string) $booking->secure_token_encrypted;
 
-    expect($ticket)->not->toBeNull()
-        ->and($qrPayload)->not->toBe($booking->booking_reference);
+    expect($qrPayload)->not->toBe($booking->booking_reference);
 
     $this->get(route('booking.confirmation', ['token' => $token]))
         ->assertOk()
@@ -609,6 +605,7 @@ test('confirmation page still opens after a partial cancellation', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Confirmation')
             ->where('booking.status', 'partially_cancelled')
+            ->where('booking.qrPayload', (string) $booking->secure_token_encrypted)
             ->where('booking.adults', 1)
             ->where('booking.children', 1)
             ->where('booking.total', 240)

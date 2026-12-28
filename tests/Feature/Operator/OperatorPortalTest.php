@@ -8,6 +8,7 @@ use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingCheckInItem;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
@@ -15,6 +16,7 @@ use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Services\OperatorAuthService;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -128,6 +130,22 @@ function actingAsOperator($test, Provider $provider, string $scanKey, int $versi
     ]);
 
     return $user;
+}
+
+/**
+ * Get the encrypted booking token encoded in its QR code.
+ */
+function operatorToken(BoatBooking $booking): string
+{
+    return (string) $booking->secure_token_encrypted;
+}
+
+/**
+ * Get the URL-safe encrypted token used by the operator details page.
+ */
+function operatorUrlToken(BoatBooking $booking): string
+{
+    return rtrim(strtr(operatorToken($booking), '+/', '-_'), '=');
 }
 
 describe('operator portal login', function () {
@@ -314,7 +332,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertOk()
             ->assertJsonPath('booking.booking_reference', $booking->booking_reference)
@@ -328,7 +346,7 @@ describe('operator portal qr lookup and check-in', function () {
 
         $this->get(route('operator.qr.show', [
             'scanKey' => $key,
-            'bookingReference' => $booking->booking_reference,
+            'bookingReference' => operatorUrlToken($booking),
         ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -356,7 +374,7 @@ describe('operator portal qr lookup and check-in', function () {
 
         $this->get(route('operator.qr.show', [
             'scanKey' => $key,
-            'bookingReference' => $booking->booking_reference,
+            'bookingReference' => operatorUrlToken($booking),
         ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -386,7 +404,7 @@ describe('operator portal qr lookup and check-in', function () {
                 ->where('lookupError', __('No booking was found for this reference.')));
     });
 
-    test('lookup accepts a multiline demo qr payload', function () {
+    test('lookup rejects a multiline demo qr payload', function () {
         [$provider, $key] = makeOperatorScanAccess();
         $booking = makeOperatorBooking($provider);
         actingAsOperator($this, $provider, $key);
@@ -400,8 +418,122 @@ describe('operator portal qr lookup and check-in', function () {
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
             'booking_reference' => $payload,
         ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('No booking was found for this reference.'),
+            );
+    });
+
+    test('lookup succeeds for a boarding ticket qr code', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        app(BookingTicketService::class)->issue($booking);
+        $payload = operatorToken($booking);
+        actingAsOperator($this, $provider, $key);
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
+            'booking_reference' => $payload,
+        ])
             ->assertOk()
             ->assertJsonPath('booking.booking_reference', $booking->booking_reference);
+    });
+
+    test('operator portal checks in a booking using its url-safe encrypted token', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        actingAsOperator($this, $provider, $key);
+
+        expect(operatorToken($booking))->toEndWith('=');
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
+            'booking_reference' => operatorToken($booking),
+        ])->assertOk();
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => operatorUrlToken($booking),
+        ]))->assertOk();
+
+        $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
+            'booking_reference' => operatorUrlToken($booking),
+        ])->assertOk();
+
+        $this->assertDatabaseCount('boat_booking_check_ins', 1);
+    });
+
+    test('operator portal rejects invalid and tampered encrypted qr codes', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        actingAsOperator($this, $provider, $key);
+
+        $payload = json_decode(base64_decode(operatorToken($booking)), true);
+        $payload['mac'] = str_repeat('0', 64);
+
+        foreach ([
+            'invalid',
+            base64_encode(json_encode($payload)),
+            Crypt::decryptString(operatorToken($booking)),
+            Crypt::encryptString('unknown-booking-token'),
+        ] as $invalid) {
+            foreach (['operator.qr.lookup', 'operator.check-in'] as $route) {
+                $this->postJson(route($route, ['scanKey' => $key]), [
+                    'booking_reference' => $invalid,
+                ])
+                    ->assertUnprocessable()
+                    ->assertJsonPath('errors.booking_reference.0', __('No booking was found for this reference.'));
+            }
+
+            $this->get(route('operator.qr.show', [
+                'scanKey' => $key,
+                'bookingReference' => rtrim(strtr($invalid, '+/', '-_'), '='),
+            ]))
+                ->assertRedirect(route('operator.qr', ['scanKey' => $key]))
+                ->assertSessionHas('error', __('No booking was found for this reference.'));
+        }
+
+        $this->assertDatabaseCount('boat_booking_check_ins', 0);
+    });
+
+    test('lookup rejects a cancelled booking', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider, ['booking_status' => 'cancelled']);
+        actingAsOperator($this, $provider, $key);
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
+            'booking_reference' => operatorToken($booking),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.booking_reference.0',
+                __('This booking is not confirmed.'),
+            );
+    });
+
+    test('operator portal rejects a plain booking reference', function () {
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        actingAsOperator($this, $provider, $key);
+
+        foreach (['operator.qr.lookup', 'operator.check-in'] as $route) {
+            $this->postJson(route($route, ['scanKey' => $key]), [
+                'booking_reference' => $booking->booking_reference,
+            ])
+                ->assertUnprocessable()
+                ->assertJsonPath(
+                    'errors.booking_reference.0',
+                    __('No booking was found for this reference.'),
+                );
+        }
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => $booking->booking_reference,
+        ]))
+            ->assertRedirect(route('operator.qr', ['scanKey' => $key]))
+            ->assertSessionHas('error', __('No booking was found for this reference.'));
+
+        $this->assertDatabaseCount('boat_booking_check_ins', 0);
     });
 
     test('lookup rejects bookings for another provider', function () {
@@ -411,7 +543,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertUnprocessable()
             ->assertJsonPath(
@@ -429,7 +561,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertUnprocessable()
             ->assertJsonPath(
@@ -447,7 +579,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertUnprocessable()
             ->assertJsonPath(
@@ -462,7 +594,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertUnprocessable()
             ->assertJsonPath(
@@ -486,7 +618,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertUnprocessable()
             ->assertJsonPath(
@@ -516,7 +648,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
         ])
             ->assertOk()
             ->assertJsonPath('booking.booking_reference', $booking->booking_reference)
@@ -565,7 +697,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $response = $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
             'items' => [
                 ['id' => $adult?->id, 'quantity' => 1],
                 ['id' => $child->id, 'quantity' => 0],
@@ -617,7 +749,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
             'items' => [
                 ['id' => $item?->id, 'quantity' => 3],
             ],
@@ -638,7 +770,7 @@ describe('operator portal qr lookup and check-in', function () {
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
-            'booking_reference' => $booking->booking_reference,
+            'booking_reference' => operatorToken($booking),
             'items' => [
                 ['id' => $item?->id, 'quantity' => 0],
             ],

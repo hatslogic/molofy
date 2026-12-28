@@ -4,7 +4,6 @@ namespace App\Modules\Website\Http\Controllers;
 
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
-use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\WebsiteBookingService;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\Core\Support\Money;
@@ -36,7 +35,6 @@ class BookingController extends Controller
     public function __construct(
         private readonly WebsiteCatalogService $catalog,
         private readonly WebsiteBookingService $bookings,
-        private readonly BookingTicketService $tickets,
     ) {}
 
     /**
@@ -374,7 +372,6 @@ class BookingController extends Controller
             'consents',
             'departure.experience',
             'departure.boat',
-            'ticket',
         ]);
 
         $departure = $booking->departure;
@@ -423,7 +420,7 @@ class BookingController extends Controller
             'quote' => $this->bookings->quoteFromBooking($booking),
             'experience' => $experience,
             'visitor' => $this->visitorFromBooking($booking),
-            'qrPayload' => $this->tickets->payload($booking->ticket ?? $this->tickets->issue($booking)),
+            'qrPayload' => (string) $booking->secure_token_encrypted,
         ];
     }
 }
