@@ -124,7 +124,7 @@ class OperatorCheckInService
 
         $booking = $this->bookings->findByReference($token, $lock);
 
-        if ($booking === null) {
+        if ($booking === null || (int) $booking->provider_id !== (int) $provider->id) {
             throw ValidationException::withMessages([
                 'booking_reference' => __('No booking was found for this reference.'),
             ]);
@@ -133,12 +133,6 @@ class OperatorCheckInService
         if (! $this->state->hasStatus($booking, 'confirmed')) {
             throw ValidationException::withMessages([
                 'booking_reference' => __('This booking is not confirmed.'),
-            ]);
-        }
-
-        if ((int) $booking->provider_id !== (int) $provider->id) {
-            throw ValidationException::withMessages([
-                'booking_reference' => __('This booking is not assigned to your operation.'),
             ]);
         }
 

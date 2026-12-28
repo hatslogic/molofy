@@ -536,20 +536,73 @@ describe('operator portal qr lookup and check-in', function () {
         $this->assertDatabaseCount('boat_booking_check_ins', 0);
     });
 
-    test('lookup rejects bookings for another provider', function () {
+    test('lookup rejects bookings for another provider', function (string $status) {
         [$provider, $key] = makeOperatorScanAccess();
         $other = Provider::factory()->create();
-        $booking = makeOperatorBooking($other);
+        $booking = makeOperatorBooking($other, ['booking_status' => $status]);
+        actingAsOperator($this, $provider, $key);
+
+        foreach (['operator.qr.lookup', 'operator.check-in'] as $route) {
+            $this->postJson(route($route, ['scanKey' => $key]), [
+                'booking_reference' => operatorToken($booking),
+            ])
+                ->assertUnprocessable()
+                ->assertJsonPath(
+                    'errors.booking_reference.0',
+                    __('No booking was found for this reference.'),
+                );
+        }
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => operatorUrlToken($booking),
+        ]))
+            ->assertRedirect(route('operator.qr', ['scanKey' => $key]))
+            ->assertSessionHas('error', __('No booking was found for this reference.'));
+
+        $this->assertDatabaseCount('boat_booking_check_ins', 0);
+    })->with(['confirmed', 'cancelled']);
+
+    test('operator lookup details and check-in share a rate limit per operator', function () {
+        $this->freezeTime();
+        [$provider, $key] = makeOperatorScanAccess();
+        $booking = makeOperatorBooking($provider);
+        [$otherProvider, $otherKey] = makeOperatorScanAccess('mst-other');
         actingAsOperator($this, $provider, $key);
 
         $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
             'booking_reference' => operatorToken($booking),
-        ])
-            ->assertUnprocessable()
-            ->assertJsonPath(
-                'errors.booking_reference.0',
-                __('This booking is not assigned to your operation.'),
-            );
+        ])->assertOk();
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => operatorUrlToken($booking),
+        ]))->assertOk();
+
+        for ($i = 0; $i < 118; $i++) {
+            $this->postJson(route('operator.qr.lookup', ['scanKey' => $key]), [
+                'booking_reference' => 'invalid',
+            ])->assertUnprocessable();
+        }
+
+        foreach (['operator.qr.lookup', 'operator.check-in'] as $route) {
+            $this->postJson(route($route, ['scanKey' => $key]), [
+                'booking_reference' => operatorToken($booking),
+            ])->assertTooManyRequests();
+        }
+
+        $this->get(route('operator.qr.show', [
+            'scanKey' => $key,
+            'bookingReference' => operatorUrlToken($booking),
+        ]))->assertTooManyRequests();
+
+        $this->assertDatabaseCount('boat_booking_check_ins', 0);
+
+        actingAsOperator($this, $otherProvider, $otherKey);
+
+        $this->postJson(route('operator.qr.lookup', ['scanKey' => $otherKey]), [
+            'booking_reference' => 'invalid',
+        ])->assertUnprocessable();
     });
 
     test('lookup rejects bookings that are not for today', function () {
