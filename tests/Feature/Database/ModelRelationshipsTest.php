@@ -77,7 +77,6 @@ test('experience module models define all expected relationships', function () {
         ->and($experience->bringItems())->toBeInstanceOf(HasMany::class)
         ->and($experience->images())->toBeInstanceOf(HasMany::class)
         ->and($experience->categories())->toBeInstanceOf(HasMany::class)
-        ->and($experience->seasons())->toBeInstanceOf(HasMany::class)
         ->and($experience->depositSettings())->toBeInstanceOf(HasMany::class)
         ->and($experience->departures())->toBeInstanceOf(HasMany::class)
         ->and($departure->experience())->toBeInstanceOf(BelongsTo::class)
@@ -96,7 +95,6 @@ test('experience module models define all expected relationships', function () {
         ->and($image->experience())->toBeInstanceOf(BelongsTo::class)
         ->and($itinerary->experience())->toBeInstanceOf(BelongsTo::class)
         ->and($listItem->experience())->toBeInstanceOf(BelongsTo::class)
-        ->and($season->experience())->toBeInstanceOf(BelongsTo::class)
         ->and($season->prices())->toBeInstanceOf(HasMany::class)
         ->and($type->experiences())->toBeInstanceOf(HasMany::class);
 });

@@ -7,14 +7,12 @@ use App\Modules\Boat\Models\Boat;
 use App\Modules\Boat\Models\BoatAmenityCatalog;
 use App\Modules\Boat\Models\BoatImage;
 use App\Modules\Boat\Models\BoatType;
-use App\Modules\Experience\Models\BoatCategoryPrice;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Models\BoatExperienceImage;
 use App\Modules\Experience\Models\BoatExperienceItinerary;
 use App\Modules\Experience\Models\BoatExperienceListItem;
-use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Experience\Models\BoatExperienceType;
 use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
@@ -487,27 +485,13 @@ class DemoProviderBoatSeeder extends Seeder
     private function seedCategoriesAndPrices(BoatExperience $experience, array $operator): void
     {
         $trip = $operator['experience'];
-        $season = BoatExperienceSeason::query()->updateOrCreate(
-            ['experience_id' => $experience->id],
-            [
-                'name' => $this->tr([
-                    'de' => 'Saison '.$operator['code'],
-                    'en' => 'Season '.$operator['code'],
-                    'it' => 'Stagione '.$operator['code'],
-                ]),
-                'start_date' => now()->startOfYear()->toDateString(),
-                'end_date' => now()->endOfYear()->toDateString(),
-                'is_active' => true,
-            ],
-        );
-
         $categories = [
             ['adult', ['de' => 'Erwachsene', 'en' => 'Adult', 'it' => 'Adulto'], 18, null, true, $trip['adult_price'], 0],
             ['child', ['de' => 'Kind', 'en' => 'Child', 'it' => 'Bambino'], 3, 17, true, $trip['child_price'], 1],
         ];
 
         foreach ($categories as [$code, $name, $minAge, $maxAge, $consumesSeat, $price, $sortOrder]) {
-            $category = BoatExperienceCategory::query()->updateOrCreate(
+            BoatExperienceCategory::query()->updateOrCreate(
                 [
                     'experience_id' => $experience->id,
                     'code' => $code,
@@ -520,20 +504,6 @@ class DemoProviderBoatSeeder extends Seeder
                     'base_price' => $price,
                     'is_active' => true,
                     'sort_order' => $sortOrder,
-                ],
-            );
-
-            BoatCategoryPrice::query()->updateOrCreate(
-                [
-                    'experience_category_id' => $category->id,
-                    'period_type' => 'season',
-                    'start_date' => $season->start_date,
-                    'end_date' => $season->end_date,
-                ],
-                [
-                    'season_id' => $season->id,
-                    'price' => $price,
-                    'currency' => 'EUR',
                 ],
             );
         }

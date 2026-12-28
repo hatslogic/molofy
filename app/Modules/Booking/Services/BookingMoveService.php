@@ -4,7 +4,6 @@ namespace App\Modules\Booking\Services;
 
 use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBooking;
-use App\Modules\Booking\Repositories\BookingRepository;
 use App\Modules\Experience\Models\BoatDeparture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +17,8 @@ class BookingMoveService
      * Create a new booking move service instance.
      */
     public function __construct(
-        private BookingRepository $bookingsRepository,
         private BookingStateService $stateService,
+        private readonly SeatInventory $seatInventory,
     ) {}
 
     /**
@@ -79,7 +78,7 @@ class BookingMoveService
             ]);
         }
 
-        if ($this->bookingsRepository->freeSeats($target) < $this->stateService->seatCount($booking)) {
+        if ($this->seatInventory->remaining($target) < $this->stateService->seatCount($booking)) {
             throw ValidationException::withMessages([
                 'departure_id' => __('The selected departure does not have enough free seats.'),
             ]);

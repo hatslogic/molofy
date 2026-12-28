@@ -3,6 +3,7 @@
 namespace App\Modules\Provider\Http\Controllers;
 
 use App\Modules\Core\Http\Controllers\Controller;
+use App\Modules\Provider\Http\Requests\ProviderListRequest;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Services\ProviderScanAccessService;
 use App\Modules\Provider\Services\ProviderService;
@@ -32,7 +33,7 @@ class ProviderController extends Controller
     /**
      * Return the filtered, paginated providers list via POST.
      */
-    public function filter(Request $request): Response
+    public function filter(ProviderListRequest $request): Response
     {
         $filters = [
             'search' => $request->string('search')->trim()->toString(),

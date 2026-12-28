@@ -28,6 +28,25 @@ class CommonFilterRepository
     }
 
     /**
+     * Filter a direct boolean field. Empty values are ignored; false is applied.
+     *
+     * @param  mixed  $query
+     * @param  string  $field
+     * @param  mixed  $value
+     * @return mixed
+     */
+    public function filterWithBooleanFields($query, $field, $value)
+    {
+        if ($value === null || $value === '') {
+            return $query;
+        }
+
+        $boolean = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        return $boolean === null ? $query : $query->where($field, $boolean);
+    }
+
+    /**
      * A function to search for a specific field in the query.
      *
      * @param  mixed  $query
@@ -39,7 +58,7 @@ class CommonFilterRepository
             return $query;
         }
 
-        return $query->whereRaw('LOWER('.$field.') LIKE ?', ['%'.mb_strtolower($searchText).'%']);
+        return $query->whereRaw('LOWER('.$field.') LIKE ? ESCAPE ?', [$this->likeNeedle($searchText), '\\']);
     }
 
     /**
@@ -244,20 +263,28 @@ class CommonFilterRepository
     public function searchToMultipleFields($query, array $fields, string $searchText)
     {
         if ($searchText) {
-            $needle = '%'.mb_strtolower($searchText).'%';
+            $needle = self::likeNeedle($searchText);
 
             $query->where(function ($query) use ($needle, $fields) {
                 foreach ($fields as $key => $field) {
                     if ($key == 0) {
-                        $query->whereRaw('LOWER('.$field.') LIKE ?', [$needle]);
+                        $query->whereRaw('LOWER('.$field.') LIKE ? ESCAPE ?', [$needle, '\\']);
                     } else {
-                        $query->orWhereRaw('LOWER('.$field.') LIKE ?', [$needle]);
+                        $query->orWhereRaw('LOWER('.$field.') LIKE ? ESCAPE ?', [$needle, '\\']);
                     }
                 }
             });
         }
 
         return $query;
+    }
+
+    /**
+     * Build a case-insensitive LIKE needle that treats %, _ and \ as literals.
+     */
+    public static function likeNeedle(string $searchText): string
+    {
+        return '%'.addcslashes(mb_strtolower($searchText), '%_\\').'%';
     }
 
     /**
@@ -272,13 +299,15 @@ class CommonFilterRepository
     public function searchToMultipleFieldsWithRelation($query, string $relation, array $fields, string $searchText)
     {
         if ($searchText) {
-            $query->whereHas($relation, function ($query) use ($searchText, $fields) {
-                $query->where(function ($query) use ($searchText, $fields) {
+            $needle = self::likeNeedle($searchText);
+
+            $query->whereHas($relation, function ($query) use ($needle, $fields) {
+                $query->where(function ($query) use ($needle, $fields) {
                     foreach ($fields as $key => $field) {
                         if ($key == 0) {
-                            $query->where($field, 'like', '%'.$searchText.'%');
+                            $query->whereRaw('LOWER('.$field.') LIKE ? ESCAPE ?', [$needle, '\\']);
                         } else {
-                            $query->orWhere($field, 'like', '%'.$searchText.'%');
+                            $query->orWhereRaw('LOWER('.$field.') LIKE ? ESCAPE ?', [$needle, '\\']);
                         }
                     }
                 });
@@ -303,8 +332,10 @@ class CommonFilterRepository
             return $query;
         }
 
-        return $query->whereHas($whereHasRelation, function ($query) use ($field, $value) {
-            $query->where($field, 'like', '%'.$value.'%');
+        $needle = self::likeNeedle((string) $value);
+
+        return $query->whereHas($whereHasRelation, function ($query) use ($field, $needle) {
+            $query->whereRaw('LOWER('.$field.') LIKE ? ESCAPE ?', [$needle, '\\']);
         });
     }
 

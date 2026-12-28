@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { BButton } from 'bootstrap-vue-next';
+import ProviderBoatController from '@/actions/App/Modules/Provider/Http/Controllers/ProviderBoatController';
 import { useTranslations } from '@/composables/useTranslations';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import type { ProviderBoat, ProviderListItem } from '@/types/provider';
@@ -74,17 +76,30 @@ const boatSubtitle = (boat: ProviderBoat): string =>
                         }}</span>
                     </div>
                 </div>
-                <BButton
-                    v-if="canEditBoats"
-                    variant="light"
-                    size="sm"
-                    class="btn-icon text-warning"
-                    :title="t('Edit Boat Experiences')"
-                    :aria-label="t('Edit Boat Experiences')"
-                    @click="emit('edit-boat', provider, boat)"
-                >
-                    <Icon icon="edit-line" class="fs-lg" />
-                </BButton>
+                <div class="d-flex align-items-center gap-1">
+                    <Link
+                        :href="
+                            ProviderBoatController.show.url({
+                                provider: provider.id,
+                                boat: boat.id,
+                            })
+                        "
+                        class="btn btn-light btn-sm"
+                    >
+                        {{ t('Manage Boat') }}
+                    </Link>
+                    <BButton
+                        v-if="canEditBoats"
+                        variant="light"
+                        size="sm"
+                        class="btn-icon text-warning"
+                        :title="t('Edit Boat Experiences')"
+                        :aria-label="t('Edit Boat Experiences')"
+                        @click="emit('edit-boat', provider, boat)"
+                    >
+                        <Icon icon="edit-line" class="fs-lg" />
+                    </BButton>
+                </div>
             </div>
 
             <div

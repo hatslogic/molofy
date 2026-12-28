@@ -19,17 +19,6 @@ declare module '@lucide/vue' {
     import type { DefineComponent } from 'vue';
     export type LucideIcon = DefineComponent;
 }
-declare module 'choices.js' {
-    export default class Choices {
-        constructor(
-            element: Element | string,
-            options?: Record<string, unknown>,
-        );
-        destroy(): void;
-        removeActiveItems(excludedId?: number): this;
-        setChoiceByValue(value: string | string[]): this;
-    }
-}
 declare module 'vue3-dropzone';
 declare module 'jsvectormap';
 declare module 'jsvectormap/dist/maps/*';

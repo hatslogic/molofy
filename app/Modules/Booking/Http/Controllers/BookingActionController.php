@@ -2,11 +2,11 @@
 
 namespace App\Modules\Booking\Http\Controllers;
 
-use App\Modules\Booking\Http\Requests\BookingCancelValidationRequest;
-use App\Modules\Booking\Http\Requests\BookingContactValidationRequest;
-use App\Modules\Booking\Http\Requests\BookingMoveValidationRequest;
-use App\Modules\Booking\Http\Requests\BookingNoteValidationRequest;
-use App\Modules\Booking\Http\Requests\BookingReasonValidationRequest;
+use App\Modules\Booking\Http\Requests\CancelBookingCheckInRequest;
+use App\Modules\Booking\Http\Requests\CancelBookingRequest;
+use App\Modules\Booking\Http\Requests\MoveBookingRequest;
+use App\Modules\Booking\Http\Requests\StoreBookingNoteRequest;
+use App\Modules\Booking\Http\Requests\UpdateBookingContactRequest;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Services\BookingCancellationService;
 use App\Modules\Booking\Services\BookingMoveService;
@@ -33,7 +33,7 @@ class BookingActionController extends Controller
     /**
      * Update the guest contact details.
      */
-    public function updateContact(BookingContactValidationRequest $request, BoatBooking $booking): RedirectResponse
+    public function updateContact(UpdateBookingContactRequest $request, BoatBooking $booking): RedirectResponse
     {
         $this->bookingService->updateContact($booking, $request->validated());
 
@@ -47,7 +47,7 @@ class BookingActionController extends Controller
     /**
      * Move the booking to another departure of the same experience.
      */
-    public function move(BookingMoveValidationRequest $request, BoatBooking $booking): RedirectResponse
+    public function move(MoveBookingRequest $request, BoatBooking $booking): RedirectResponse
     {
         $this->moveService->move(
             $booking,
@@ -109,7 +109,7 @@ class BookingActionController extends Controller
     /**
      * Add an internal note to the booking.
      */
-    public function storeNote(BookingNoteValidationRequest $request, BoatBooking $booking): RedirectResponse
+    public function storeNote(StoreBookingNoteRequest $request, BoatBooking $booking): RedirectResponse
     {
         $this->bookingService->addNote($booking, $request->user(), $request->string('note')->toString());
 
@@ -123,7 +123,7 @@ class BookingActionController extends Controller
     /**
      * Undo the booking's check-in.
      */
-    public function cancelCheckIn(BookingReasonValidationRequest $request, BoatBooking $booking): RedirectResponse
+    public function cancelCheckIn(CancelBookingCheckInRequest $request, BoatBooking $booking): RedirectResponse
     {
         $this->bookingService->cancelCheckIn(
             $booking,
@@ -142,7 +142,7 @@ class BookingActionController extends Controller
     /**
      * Cancel the booking and queue its refund.
      */
-    public function cancel(BookingCancelValidationRequest $request, BoatBooking $booking): RedirectResponse
+    public function cancel(CancelBookingRequest $request, BoatBooking $booking): RedirectResponse
     {
         $this->cancellationService->cancel($booking, $request->validated(), $request->user());
 

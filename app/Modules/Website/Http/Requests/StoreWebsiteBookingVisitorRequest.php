@@ -9,6 +9,26 @@ use Illuminate\Validation\Rule;
 class StoreWebsiteBookingVisitorRequest extends FormRequest
 {
     /**
+     * Letters, marks, spaces, apostrophes, hyphens, and dots only.
+     */
+    private const NAME_PATTERN = '/^[\pL\pM\s\'’\-.]+$/u';
+
+    /**
+     * Optional leading plus, then digits and common phone separators.
+     */
+    private const PHONE_PATTERN = '/^\+?[0-9\s()\/-]{6,20}$/';
+
+    /**
+     * ASCII control characters, including CR and LF.
+     */
+    private const CONTROL_CHARACTERS = '/[\x00-\x1F\x7F]/';
+
+    /**
+     * ASCII control characters except tab, LF, and CR.
+     */
+    private const CONTROL_CHARACTERS_EXCEPT_WHITESPACE = '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/';
+
+    /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
@@ -28,15 +48,15 @@ class StoreWebsiteBookingVisitorRequest extends FormRequest
             'date' => ['required', 'date_format:Y-m-d'],
             'adults' => ['required', 'integer', 'min:1', 'max:100'],
             'children' => ['required', 'integer', 'min:0', 'max:100'],
-            'firstName' => ['required', 'string', 'max:100'],
-            'lastName' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:40'],
-            'street' => ['required', 'string', 'max:255'],
-            'postalCity' => ['required', 'string', 'max:255'],
+            'firstName' => ['required', 'string', 'max:100', 'regex:'.self::NAME_PATTERN],
+            'lastName' => ['required', 'string', 'max:100', 'regex:'.self::NAME_PATTERN],
+            'email' => ['required', 'email:rfc,strict', 'max:255'],
+            'phone' => ['required', 'string', 'max:40', 'regex:'.self::PHONE_PATTERN],
+            'street' => ['required', 'string', 'max:255', 'not_regex:'.self::CONTROL_CHARACTERS],
+            'postalCity' => ['required', 'string', 'max:255', 'not_regex:'.self::CONTROL_CHARACTERS],
             'country' => ['required', 'string', Rule::in(array_keys(WebsiteBookingService::COUNTRY_CODES))],
             'referral' => ['required', 'string', Rule::in($this->referrals())],
-            'requests' => ['nullable', 'string', 'max:500'],
+            'requests' => ['nullable', 'string', 'max:500', 'not_regex:'.self::CONTROL_CHARACTERS_EXCEPT_WHITESPACE],
             'newsletter' => ['sometimes', 'boolean'],
         ];
     }
@@ -80,12 +100,18 @@ class StoreWebsiteBookingVisitorRequest extends FormRequest
             'adults.min' => __('At least one adult is required.'),
             'children.required' => __('Please choose how many children are joining.'),
             'firstName.required' => __('Please enter your first name.'),
+            'firstName.regex' => __('Please enter a valid first name.'),
             'lastName.required' => __('Please enter your last name.'),
+            'lastName.regex' => __('Please enter a valid last name.'),
             'email.required' => __('Please enter your email address.'),
             'email.email' => __('Please enter a valid email address.'),
             'phone.required' => __('Please enter your phone number.'),
+            'phone.regex' => __('Enter a valid phone number.'),
             'street.required' => __('Please enter your street and house number.'),
+            'street.not_regex' => __('Please enter a valid street and house number.'),
             'postalCity.required' => __('Please enter your postcode and city.'),
+            'postalCity.not_regex' => __('Please enter a valid postcode and city.'),
+            'requests.not_regex' => __('Please enter valid special requests.'),
             'country.required' => __('Please choose your country.'),
             'country.in' => __('Please choose a valid country.'),
             'referral.required' => __('Please tell us how you heard about us.'),
@@ -94,15 +120,39 @@ class StoreWebsiteBookingVisitorRequest extends FormRequest
     }
 
     /**
-     * Normalize checkbox and guest counts before validation.
+     * Normalize checkbox, guest counts, and visitor text before validation.
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $normalized = [
             'newsletter' => $this->boolean('newsletter'),
             'adults' => $this->integer('adults'),
             'children' => $this->integer('children'),
-        ]);
+        ];
+
+        foreach (['firstName', 'lastName', 'phone', 'street', 'postalCity'] as $field) {
+            if (is_string($this->input($field))) {
+                $normalized[$field] = $this->collapsedWhitespace($this->input($field));
+            }
+        }
+
+        if (is_string($this->input('email'))) {
+            $normalized['email'] = mb_strtolower(trim($this->input('email')));
+        }
+
+        if (is_string($this->input('requests'))) {
+            $normalized['requests'] = trim($this->input('requests'));
+        }
+
+        $this->merge($normalized);
+    }
+
+    /**
+     * Trim a text value and collapse internal whitespace.
+     */
+    private function collapsedWhitespace(string $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $value));
     }
 
     /**

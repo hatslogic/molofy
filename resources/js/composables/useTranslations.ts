@@ -7,18 +7,31 @@ type ReplacementValues = Record<string, string | number>;
 
 const fallbackLocale = 'en';
 
-const localeModules = import.meta.glob<TranslationMap>('../../../lang/*.json', {
-    eager: true,
-    import: 'default',
-});
+const localeModules = import.meta.glob<TranslationMap>(
+    '../../../app/Modules/*/lang/*.json',
+    {
+        eager: true,
+        import: 'default',
+    },
+);
 
 const translationsByLocale: Record<string, TranslationMap> = {};
 
-for (const [path, messages] of Object.entries(localeModules)) {
+const localeEntries = Object.entries(localeModules).sort(([left], [right]) => {
+    const leftCore = left.includes('/Core/lang/') ? 0 : 1;
+    const rightCore = right.includes('/Core/lang/') ? 0 : 1;
+
+    return leftCore - rightCore || left.localeCompare(right);
+});
+
+for (const [path, messages] of localeEntries) {
     const match = /\/([^/]+)\.json$/.exec(path);
 
     if (match?.[1]) {
-        translationsByLocale[match[1]] = messages;
+        translationsByLocale[match[1]] = {
+            ...translationsByLocale[match[1]],
+            ...messages,
+        };
     }
 }
 
@@ -91,6 +104,7 @@ export function useTranslations() {
             { locale: targetLocale },
             {
                 preserveScroll: true,
+                preserveState: false,
                 onSuccess: () => {
                     const matched = locales.value.find(
                         (item) => item.code === targetLocale,

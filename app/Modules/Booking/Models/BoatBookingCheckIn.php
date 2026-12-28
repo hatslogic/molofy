@@ -7,6 +7,7 @@ use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Provider\Models\Provider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +30,12 @@ class BoatBookingCheckIn extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(BoatBooking::class, 'booking_id');
+    }
+
+    /** @return HasMany<BoatBookingCheckInItem, $this> */
+    public function items(): HasMany
+    {
+        return $this->hasMany(BoatBookingCheckInItem::class, 'check_in_id');
     }
 
     /** @return BelongsTo<BoatDeparture, $this> */

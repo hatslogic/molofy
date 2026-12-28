@@ -1,0 +1,21 @@
+{
+    "A password reset email will be sent so the user can set their password.": "Verrà inviata un'email di reimpostazione password affinché l'utente possa impostare la propria password.",
+    "Add a new user and send them a password reset email.": "Aggiungi un nuovo utente e inviagli un'email di reimpostazione della password.",
+    "Are You Sure You Want To Delete This User?": "Sei sicuro di voler eliminare questo utente?",
+    "Are you sure you want to delete this user?": "Sei sicuro di voler eliminare questo utente?",
+    "Back To Users": "Torna agli utenti",
+    "Back to users": "Torna agli utenti",
+    "Create User": "Crea utente",
+    "Create user": "Crea utente",
+    "Delete User": "Elimina utente",
+    "Delete user": "Elimina utente",
+    "Edit User": "Modifica utente",
+    "Edit user": "Modifica utente",
+    "Manage users, their status and access.": "Gestisci gli utenti, il loro stato e i loro accessi.",
+    "Search name, email or mobile...": "Cerca nome, email o cellulare...",
+    "Search users...": "Cerca utenti...",
+    "Update the details and status of this user.": "Aggiorna i dettagli e lo stato di questo utente.",
+    "User created successfully. A password reset email has been sent.": "Utente creato con successo. È stata inviata un'email di reimpostazione password.",
+    "User deleted successfully.": "Utente eliminato con successo.",
+    "User updated successfully.": "Utente aggiornato con successo."
+}

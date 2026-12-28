@@ -10,6 +10,10 @@ test('inertia shares german as default locale alongside supported locales', func
         ->assertInertia(fn (Assert $page) => $page
             ->where('locale', 'de')
             ->has('locales', 3)
+            ->where('currency.code', 'EUR')
+            ->where('currency.symbol', '€')
+            ->where('currency.decimals', 2)
+            ->where('currency.display_decimals', 0)
             ->missing('translations')
         );
 });

@@ -6,6 +6,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Boat\Models\Boat;
 use App\Modules\Booking\Database\Factories\BoatBookingFactory;
 use App\Modules\Booking\Observers\BookingPaymentStatusObserver;
+use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Payments\Models\BoatPayment;
@@ -60,14 +61,24 @@ class BoatBooking extends Model
      */
     public function scopeMatching(Builder $query, string $search): Builder
     {
-        $term = '%'.trim($search).'%';
+        $search = trim($search);
 
-        return $query->when(trim($search) !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
-            ->whereLike('booking_reference', $term)
-            ->orWhereHas('contactDetail', fn (Builder $contact) => $contact
-                ->whereLike('first_name', $term)
-                ->orWhereLike('last_name', $term)
-                ->orWhereLike('email', $term))));
+        if ($search === '') {
+            return $query;
+        }
+
+        $needle = CommonFilterRepository::likeNeedle($search);
+
+        return $query->where(function (Builder $query) use ($needle): void {
+            $query->whereRaw('LOWER(booking_reference) LIKE ? ESCAPE ?', [$needle, '\\'])
+                ->orWhereHas('contactDetail', function (Builder $contact) use ($needle): void {
+                    $contact->where(function (Builder $contact) use ($needle): void {
+                        $contact->whereRaw('LOWER(first_name) LIKE ? ESCAPE ?', [$needle, '\\'])
+                            ->orWhereRaw('LOWER(last_name) LIKE ? ESCAPE ?', [$needle, '\\'])
+                            ->orWhereRaw('LOWER(email) LIKE ? ESCAPE ?', [$needle, '\\']);
+                    });
+                });
+        });
     }
 
     /** @return BelongsTo<BoatDeparture, $this> */

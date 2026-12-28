@@ -88,3 +88,60 @@ test('CommonFilterRepository filters and searches direct and relational fields',
     expect($repo->filterWithNestedOrWhere(User::query(), 'locale', ['en', 'null'])->count())->toBe(2)
         ->and($repo->filterWithNestedOrWhere(User::query(), 'company_name', ['Alpha Marine', 'null'], 'providers')->pluck('id')->all())->toBe([$alice->id]);
 });
+
+test('boolean field filters apply false and ignore empty values', function () {
+    $repo = new CommonFilterRepository;
+
+    $active = User::factory()->create([
+        'email' => 'active@example.test',
+    ]);
+    $inactive = User::factory()->inactive()->create([
+        'email' => 'inactive@example.test',
+    ]);
+
+    expect($repo->filterWithBooleanFields(User::query(), 'is_active', false)->pluck('id')->all())
+        ->toBe([$inactive->id])
+        ->and($repo->filterWithBooleanFields(User::query(), 'is_active', '0')->pluck('id')->all())
+        ->toBe([$inactive->id])
+        ->and($repo->filterWithBooleanFields(User::query(), 'is_active', true)->pluck('id')->all())
+        ->toBe([$active->id])
+        ->and($repo->filterWithBooleanFields(User::query(), 'is_active', '1')->pluck('id')->all())
+        ->toBe([$active->id])
+        ->and($repo->filterWithBooleanFields(User::query(), 'is_active', '')->count())->toBe(2)
+        ->and($repo->filterWithBooleanFields(User::query(), 'is_active', 'maybe')->count())->toBe(2);
+});
+
+test('direct field filters ignore false values on non-boolean fields', function () {
+    $repo = new CommonFilterRepository;
+
+    User::factory()->create([
+        'first_name' => 'Alice',
+        'email' => 'alice@example.test',
+    ]);
+    User::factory()->create([
+        'first_name' => 'Bob',
+        'email' => 'bob@example.test',
+    ]);
+
+    expect($repo->filterWithDirectFields(User::query(), 'first_name', false)->count())->toBe(2);
+});
+
+test('search treats LIKE wildcards as literal characters', function () {
+    $repo = new CommonFilterRepository;
+
+    $literal = User::factory()->create([
+        'first_name' => '100%_off',
+        'email' => 'literal@example.test',
+    ]);
+    User::factory()->create([
+        'first_name' => 'Alice',
+        'email' => 'alice@example.test',
+    ]);
+
+    expect($repo->searchToMultipleFields(User::query(), ['first_name'], '%')->pluck('id')->all())->toBe([$literal->id])
+        ->and($repo->searchToMultipleFields(User::query(), ['first_name'], '_')->pluck('id')->all())->toBe([$literal->id])
+        ->and($repo->searchToMultipleFields(User::query(), ['first_name'], '100%')->pluck('id')->all())->toBe([$literal->id])
+        ->and($repo->searchWithDirectFields(User::query(), 'first_name', '%')->pluck('id')->all())->toBe([$literal->id])
+        ->and($repo->searchToMultipleFieldsWithRelation(User::query(), 'providers', ['company_name'], '%')->count())->toBe(0)
+        ->and($repo->filterWithWhereHasRelationLikeFields(User::query(), 'providers', 'company_name', '%')->count())->toBe(0);
+});

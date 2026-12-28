@@ -7,6 +7,7 @@ use App\Modules\Booking\Models\BoatBookingCancellation;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceCategory;
@@ -295,12 +296,24 @@ test('holds and unpaid bookings affect remaining seats correctly', function () {
         ->where('departures.0.remaining', 5));
 });
 
+test('payment unresolved bookings reduce remaining seats', function () {
+    $experience = BoatExperience::factory()->create();
+    $departure = departureAt($experience, '2027-01-05 09:00');
+
+    bookSeats($departure, 3, 'payment_unresolved');
+
+    departuresPage($experience)->assertInertia(fn (Assert $page) => $page
+        ->where('departures.0.remaining', 7));
+});
+
 /**
  * The month window follows the boat timezone, so late-night departures land on the local day.
  */
 test('month window uses the boat timezone', function () {
     $experience = BoatExperience::factory()->create();
-    departureAt($experience, '2027-01-31 23:30');
+    departureAt($experience, '2027-01-31 23:30', [
+        'return_at' => Carbon::parse('2027-02-01 00:15', 'Europe/Rome')->utc(),
+    ]);
     departureAt($experience, '2027-02-01 00:30');
 
     departuresPage($experience, ['month' => '2027-01'])
@@ -496,6 +509,23 @@ test('departure details search filters bookings', function () {
 });
 
 /**
+ * LIKE wildcards in departure booking search are treated as literal characters.
+ */
+test('departure booking search treats LIKE wildcards as literals', function () {
+    $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
+    bookSeats($departure, 1);
+    bookSeats($departure, 1);
+
+    $literal = $departure->bookings()->orderBy('id')->first();
+    $literal->update(['booking_reference' => 'BK-100%OFF']);
+
+    departureBookings($departure, ['search' => '%'])
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('bookings.total', 1)
+            ->where('bookings.data.0.id', $literal->id));
+});
+
+/**
  * Assigned places can be changed within the sold/reserved and boat capacity limits and must be a number.
  */
 test('departure seat limit can be adjusted within limits', function () {
@@ -564,6 +594,16 @@ test('closing a departure cancels and refunds its bookings', function () {
     bookSeats($departure, 3);
     $booking = $departure->bookings()->sole();
     $payment = BoatPayment::factory()->create(['booking_id' => $booking->id, 'amount' => '20.00', 'status' => 'succeeded']);
+    $tickets = app(BookingTicketService::class);
+    $ticket = $tickets->issue($booking);
+    $payload = $tickets->payload($ticket);
+    $hold = BoatBookingHold::query()->create([
+        'booking_id' => $booking->id,
+        'departure_id' => $departure->id,
+        'seat_count' => 3,
+        'expires_at' => now()->addHour(),
+        'status' => 'active',
+    ]);
 
     $this->actingAs($this->user)->post(route('departures.close', $departure), closePayload(true))
         ->assertSessionHasNoErrors()
@@ -574,6 +614,9 @@ test('closing a departure cancels and refunds its bookings', function () {
     expect($booking->cancellations()->sole()->reason)->toBe('Bad weather');
     expect($booking->items()->sole()->cancelled_quantity)->toBe(3);
     expect($payment->refunds()->sole())->amount->toBe('20.00')->status->toBe('pending');
+    expect($ticket->fresh()->revoked_at)->not->toBeNull();
+    expect($tickets->findValidByPayload($payload))->toBeNull();
+    expect($hold->fresh()->status)->toBe('released');
 
     $this->actingAs($this->user)->get(route('departures.show', $departure))
         ->assertInertia(fn (Assert $page) => $page
@@ -581,6 +624,24 @@ test('closing a departure cancels and refunds its bookings', function () {
             ->where('departure.status', 'closed')
             ->where('bookings.data.0.status', 'refund_pending')
             ->where('bookings.data.0.refund_amount', '20.00'));
+});
+
+/**
+ * Closing with cancel and refund also cancels unresolved-payment bookings that still occupy seats.
+ */
+test('closing a departure cancels unresolved payment bookings', function () {
+    $departure = departureAt(BoatExperience::factory()->create(), '2027-01-05 09:00');
+    bookSeats($departure, 3, 'payment_unresolved');
+    $booking = $departure->bookings()->sole();
+    $tickets = app(BookingTicketService::class);
+    $ticket = $tickets->issue($booking);
+
+    $this->actingAs($this->user)->post(route('departures.close', $departure), closePayload(true))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('departures.show', $departure));
+
+    expect($booking->fresh()->booking_status)->toBe('cancelled');
+    expect($ticket->fresh()->revoked_at)->not->toBeNull();
 });
 
 /**

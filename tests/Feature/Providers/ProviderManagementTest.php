@@ -211,20 +211,28 @@ describe('providers index', function () {
                 ->where('providers.total', 0));
     });
 
-    test('filter paginates with a bounded page size of :dataset', function (int $requested, int $expected) {
+    test('filter paginates with the requested page size', function () {
         Provider::factory()->count(7)->create();
 
         $this->actingAs(makeProviderAdmin())
-            ->post(route('providers.filter'), ['per_page' => $requested])
+            ->post(route('providers.filter'), ['per_page' => 5])
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('providers.data', min(7, $expected))
+                ->has('providers.data', 5)
                 ->where('providers.total', 7)
-                ->where('providers.per_page', $expected));
+                ->where('providers.per_page', 5));
+    });
+
+    test('filter rejects invalid list filters', function (array $payload, string $error) {
+        $this->actingAs(makeProviderAdmin())
+            ->from(route('providers.index'))
+            ->post(route('providers.filter'), $payload)
+            ->assertRedirect(route('providers.index'))
+            ->assertSessionHasErrors($error);
     })->with([
-        'below the minimum' => [1, 5],
-        'inside the allowed range' => [5, 5],
-        'above the maximum' => [100, 50],
+        'search over 100 characters' => [['search' => str_repeat('a', 101)], 'search'],
+        'page size below the minimum' => [['per_page' => 1], 'per_page'],
+        'page size above the maximum' => [['per_page' => 100], 'per_page'],
     ]);
 
     test('filter returns the second page of providers', function () {

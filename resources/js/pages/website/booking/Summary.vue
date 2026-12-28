@@ -7,12 +7,7 @@ import { privacy, terms } from '@/routes/legal';
 import { create as bookingCreate, visitorInformation } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
-import {
-    calcPrice,
-    formatBookingDate,
-    formatMoney,
-    guestText,
-} from '@/website/utils/bookingPrice';
+import { formatBookingDate, guestText } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
 const { t } = useTranslations();
@@ -26,31 +21,21 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     adults: null,
     children: null,
     visitor: null,
+    quote: null,
 });
 
 const boat = computed(() => props.experience ?? undefined);
 const draft = computed(() => draftFromProps(props));
 const visitor = computed(() => props.visitor ?? null);
-
-const price = computed(() => {
-    if (!boat.value) {
-        return null;
-    }
-
-    return calcPrice(
-        boat.value.priceAdult,
-        boat.value.priceChild,
-        draft.value,
-        boat.value.deposit,
-        boat.value,
-    );
-});
+const price = computed(() => props.quote ?? null);
 
 const form = useForm({
     boat: props.boat ?? '',
     date: draft.value.date ?? '',
     adults: draft.value.adults,
     children: draft.value.children,
+    accept_terms: false,
+    accept_withdrawal: false,
     // Present so server/client "visitor" validation errors are typed.
     visitor: '',
 });
@@ -365,13 +350,13 @@ const confirmBooking = (): void => {
                                         {{ line.label }}
                                         <small>{{ line.detail }}</small>
                                     </dt>
-                                    <dd>{{ formatMoney(line.amount) }}</dd>
+                                    <dd>{{ line.lineTotal.formatted }}</dd>
                                 </div>
                             </dl>
                             <dl v-if="price" class="sum-totals">
                                 <div class="sum-row sum-row--total">
                                     <dt>{{ t('Total Price') }}</dt>
-                                    <dd>{{ formatMoney(price.total) }}</dd>
+                                    <dd>{{ price.total.formatted }}</dd>
                                 </div>
                                 <div class="sum-row">
                                     <dt>
@@ -382,7 +367,7 @@ const confirmBooking = (): void => {
                                         }}
                                     </dt>
                                     <dd>
-                                        {{ formatMoney(price.deposit) }}
+                                        {{ price.deposit.formatted }}
                                     </dd>
                                 </div>
                                 <div class="sum-row">
@@ -390,15 +375,13 @@ const confirmBooking = (): void => {
                                         {{ t('Pay on Board (Cash or Card)') }}
                                     </dt>
                                     <dd>
-                                        {{ formatMoney(price.onBoard) }}
+                                        {{ price.balance.formatted }}
                                     </dd>
                                 </div>
                             </dl>
                             <div v-if="price" class="sum-today">
                                 <span>{{ t('Due Today') }}</span>
-                                <strong>{{
-                                    formatMoney(price.deposit)
-                                }}</strong>
+                                <strong>{{ price.deposit.formatted }}</strong>
                             </div>
                             <button
                                 type="button"
@@ -411,23 +394,64 @@ const confirmBooking = (): void => {
                             <p v-if="confirmError" class="legal field-error">
                                 {{ confirmError }}
                             </p>
-                            <p class="legal">
-                                {{ t('By booking you accept our') }}
-                                <Link :href="terms()" class="link-btn">{{
-                                    t('Terms and Conditions')
-                                }}</Link>
-                                {{ t('and our') }}
-                                <Link :href="privacy()" class="link-btn">{{
-                                    t('Privacy Policy')
-                                }}</Link
-                                >.
+                            <div class="form-check mt-3">
+                                <input
+                                    id="accept_terms"
+                                    v-model="form.accept_terms"
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="accept_terms"
+                                />
+                                <label
+                                    class="form-check-label"
+                                    for="accept_terms"
+                                >
+                                    {{ t('I accept the') }}
+                                    <Link
+                                        :href="terms()"
+                                        class="link-btn"
+                                        @click.stop
+                                        >{{ t('Terms and Conditions') }}</Link
+                                    >
+                                    {{ t('and our') }}
+                                    <Link
+                                        :href="privacy()"
+                                        class="link-btn"
+                                        @click.stop
+                                        >{{ t('Privacy Policy') }}</Link
+                                    >.
+                                </label>
+                            </div>
+                            <p
+                                v-if="form.errors.accept_terms"
+                                class="legal field-error"
+                            >
+                                {{ form.errors.accept_terms }}
                             </p>
-                            <p class="legal">
-                                {{
-                                    t(
-                                        'Leisure services with a fixed date have no 14-day withdrawal right. By continuing you agree that booking and intermediary services start immediately.',
-                                    )
-                                }}
+                            <div class="form-check mt-3">
+                                <input
+                                    id="accept_withdrawal"
+                                    v-model="form.accept_withdrawal"
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="accept_withdrawal"
+                                />
+                                <label
+                                    class="form-check-label"
+                                    for="accept_withdrawal"
+                                >
+                                    {{
+                                        t(
+                                            'I acknowledge that leisure services with a fixed date have no 14-day withdrawal right and agree that booking and intermediary services start immediately.',
+                                        )
+                                    }}
+                                </label>
+                            </div>
+                            <p
+                                v-if="form.errors.accept_withdrawal"
+                                class="legal field-error"
+                            >
+                                {{ form.errors.accept_withdrawal }}
                             </p>
                         </div>
                     </div>

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Provider\Repositories;
 
+use App\Modules\Booking\Enums\BookingStatus;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Provider\Models\Provider;
@@ -26,7 +27,7 @@ class OperatorDepartureRepository
             ->withCount([
                 'bookings as bookings_count' => fn ($query) => $query->whereIn(
                     'booking_status',
-                    config('booking.groups.confirmed'),
+                    BookingStatus::confirmed(),
                 ),
             ])
             ->whereHas('boat', fn ($query) => $query->where('provider_id', $provider->id))

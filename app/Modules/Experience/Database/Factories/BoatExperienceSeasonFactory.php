@@ -2,7 +2,6 @@
 
 namespace App\Modules\Experience\Database\Factories;
 
-use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Models\BoatExperienceSeason;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -16,7 +15,6 @@ class BoatExperienceSeasonFactory extends Factory
     public function definition(): array
     {
         return [
-            'experience_id' => BoatExperience::factory(),
             'name' => [
                 'de' => 'Hauptsaison',
                 'en' => 'Main Season',

@@ -187,4 +187,18 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return Attribute::make(set: fn (string $value) => mb_strtolower($value));
     }
+
+    /**
+     * Send the password reset notification only while the account is active.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        if (! $this->is_active) {
+            return;
+        }
+
+        parent::sendPasswordResetNotification($token);
+    }
 }

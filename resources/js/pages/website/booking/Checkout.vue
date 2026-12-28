@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { confirmation, summary } from '@/routes/booking';
 import type { WebsiteBookingPageProps } from '@/types';
-import { toISODate } from '@/website/utils/availability';
-import { generateBookingReference } from '@/website/utils/boardingQr';
-import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
-const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
+withDefaults(defineProps<WebsiteBookingPageProps>(), {
     boat: null,
     experience: null,
     experiences: () => [],
@@ -20,17 +16,7 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
 
 const { t } = useTranslations();
 
-const draft = computed(() => draftFromProps(props));
-
-const confirmationHref = computed(() => {
-    const date = draft.value.date ?? toISODate(new Date());
-
-    return confirmation.url({
-        query: {
-            ref: generateBookingReference(date),
-        },
-    });
-});
+const confirmationHref = confirmation.url();
 </script>
 
 <template>

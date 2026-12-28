@@ -3,11 +3,12 @@
 namespace App\Modules\Booking\Repositories;
 
 use App\Modules\Boat\Models\Boat;
+use App\Modules\Booking\Enums\BookingStatus;
+use App\Modules\Booking\Enums\PaymentStatus;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingContactDetail;
-use App\Modules\Booking\Models\BoatBookingHold;
-use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\SeatInventory;
 use App\Modules\Core\Repositories\CommonFilterRepository;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
@@ -30,7 +31,7 @@ class BookingRepository
      *
      * @var list<string>
      */
-    private const SORTABLE = [
+    public const SORTABLE = [
         'booking_reference',
         'departure_at',
         'guest_name',
@@ -79,7 +80,10 @@ class BookingRepository
     /**
      * Create a new booking repository instance.
      */
-    public function __construct(private readonly CommonFilterRepository $commonFilter) {}
+    public function __construct(
+        private readonly CommonFilterRepository $commonFilter,
+        private readonly SeatInventory $seatInventory,
+    ) {}
 
     /**
      * Paginate bookings with filters, search and sorting.
@@ -167,44 +171,25 @@ class BookingRepository
      */
     public function moveCandidates(BoatBooking $booking): array
     {
-        return BoatDeparture::query()
+        $departures = BoatDeparture::query()
             ->where('experience_id', $booking->departure->experience_id)
             ->where('status', 'open')
             ->where('departure_at', '>', now())
             ->whereKeyNot($booking->departure_id)
             ->orderBy('departure_at')
             ->limit(50)
-            ->get()
+            ->get();
+
+        /** @var list<int> $ids */
+        $ids = $departures->modelKeys();
+        $counts = $this->seatInventory->forDepartures($ids);
+
+        return $departures
             ->map(fn (BoatDeparture $departure): array => [
                 'departure' => $departure,
-                'free_seats' => $this->freeSeats($departure),
+                'free_seats' => $counts[$departure->id]->remaining,
             ])
             ->all();
-    }
-
-    /**
-     * Count the seats still free on a departure.
-     */
-    public function freeSeats(BoatDeparture $departure): int
-    {
-        $booked = (int) BoatBookingItem::query()
-            ->where('consumes_seat_snapshot', true)
-            ->whereHas(
-                'booking',
-                fn (Builder $booking): Builder => $booking
-                    ->where('departure_id', $departure->id)
-                    ->whereIn('booking_status', config('booking.groups.seat_taking')),
-            )
-            ->selectRaw('COALESCE(SUM(quantity - cancelled_quantity), 0) AS seats')
-            ->value('seats');
-
-        $held = (int) BoatBookingHold::query()
-            ->where('departure_id', $departure->id)
-            ->where('status', 'active')
-            ->where('expires_at', '>', now())
-            ->sum('seat_count');
-
-        return max(0, $departure->seat_limit - $booked - $held);
     }
 
     /**
@@ -270,7 +255,12 @@ class BookingRepository
      */
     private function applySearch(Builder $query, string $search): Builder
     {
-        return $query->where(function (Builder $query) use ($search): void {
+        $titleFields = array_map(
+            static fn (int|string $locale): string => "title->>'{$locale}'",
+            array_keys(config('localization.supported_locales', [])),
+        );
+
+        return $query->where(function (Builder $query) use ($search, $titleFields): void {
             $this->commonFilter->searchToMultipleFields($query, ['booking_reference'], $search);
 
             $query->orWhereHas('contactDetail', function (Builder $contact) use ($search): void {
@@ -281,8 +271,8 @@ class BookingRepository
                 );
             });
 
-            $query->orWhereHas('departure.experience', function (Builder $experience) use ($search): void {
-                $this->commonFilter->searchToMultipleFields($experience, ['title'], $search);
+            $query->orWhereHas('departure.experience', function (Builder $experience) use ($search, $titleFields): void {
+                $this->commonFilter->searchToMultipleFields($experience, $titleFields, $search);
             });
         });
     }
@@ -334,8 +324,8 @@ class BookingRepository
     private function applyUnresolvedPayment(Builder $query): Builder
     {
         return $query
-            ->whereNotIn('booking_status', config('booking.groups.closed'))
-            ->whereIn('payment_status', config('booking.groups.unresolved_payment'));
+            ->whereNotIn('booking_status', BookingStatus::closed())
+            ->whereIn('payment_status', PaymentStatus::unresolved());
     }
 
     /**

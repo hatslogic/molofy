@@ -12,6 +12,7 @@ import BoatMobileBookBar from '@/website/components/BoatMobileBookBar.vue';
 import BoatRelatedSection from '@/website/components/BoatRelatedSection.vue';
 import Breadcrumbs from '@/website/components/Breadcrumbs.vue';
 import { firstAvailableDate, toISODate } from '@/website/utils/availability';
+import { pricesForDate } from '@/website/utils/bookingPrice';
 
 const props = defineProps<WebsiteBoatShowPageProps>();
 
@@ -31,6 +32,20 @@ const crumbs = computed(() => [
     { label: 'Our Boats', href: boatsIndex.url() },
     { label: boat.value.name },
 ]);
+
+const pricedBoat = computed(() => {
+    const prices = pricesForDate(
+        boat.value,
+        props.availability,
+        selectedDate.value,
+    );
+
+    return {
+        ...boat.value,
+        priceAdult: prices.adultPrice,
+        priceChild: prices.childPrice,
+    };
+});
 
 watch(
     bookingCard,
@@ -53,13 +68,13 @@ watch(
             <BoatDetailGallery :images="boat.gallery" :name="boat.name" />
 
             <div class="container detail-layout">
-                <BoatDetailMain :boat="boat" />
+                <BoatDetailMain :boat="pricedBoat" />
 
                 <aside class="detail-aside">
                     <BoatBookingCard
                         ref="bookingCard"
                         v-model:date="selectedDate"
-                        :boat="boat"
+                        :boat="pricedBoat"
                         :availability="availability"
                     />
                 </aside>
@@ -69,7 +84,7 @@ watch(
         <BoatRelatedSection :boats="related" />
 
         <BoatMobileBookBar
-            :price="boat.priceAdult"
+            :price="pricedBoat.priceAdult"
             :target="bookCardEl"
             @book="bookingCard?.book()"
         />

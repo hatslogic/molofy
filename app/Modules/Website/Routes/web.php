@@ -22,6 +22,7 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
 
     Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/', [BookingController::class, 'create'])->name('create');
+        Route::get('quote', [BookingController::class, 'quote'])->name('quote');
         Route::post('start', [BookingController::class, 'start'])->name('start');
         Route::post('draft', [BookingController::class, 'storeDraft'])->name('draft');
         Route::get('visitor-information', [BookingController::class, 'visitorInformation'])->name('visitor-information');
@@ -29,7 +30,10 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
         Route::get('summary', [BookingController::class, 'summary'])->name('summary');
         Route::post('summary', [BookingController::class, 'store'])->name('store');
         Route::get('checkout', [BookingController::class, 'checkout'])->name('checkout');
-        Route::get('confirmation', [BookingController::class, 'confirmation'])->name('confirmation');
+        Route::get('confirmation/{token?}', [BookingController::class, 'confirmation'])
+            ->where('token', '[A-Za-z0-9]{40}')
+            ->middleware('throttle:30,1')
+            ->name('confirmation');
     });
 
     Route::get('terms', [LegalController::class, 'terms'])->name('legal.terms');
