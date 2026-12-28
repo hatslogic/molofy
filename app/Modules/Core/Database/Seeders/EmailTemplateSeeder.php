@@ -20,6 +20,11 @@ class EmailTemplateSeeder extends Seeder
                 'en' => ['subject' => 'Meeting Point For {{ booking_reference }}', 'body' => 'Boat, skipper and exact meeting point for {{ booking_reference }}.'],
                 'it' => ['subject' => 'Punto d\'incontro per {{ booking_reference }}', 'body' => 'Barca, skipper e punto d\'incontro esatto per {{ booking_reference }}.'],
             ],
+            'boat_boarding_details' => [
+                'de' => ['subject' => 'Boarding-Details für {{ booking_reference }}', 'body' => 'Hier sind die Boarding-Details für Ihre Buchung {{ booking_reference }}.'],
+                'en' => ['subject' => 'Boarding Details for {{ booking_reference }}', 'body' => 'Here are the boarding details for your booking {{ booking_reference }}.'],
+                'it' => ['subject' => "Dettagli dell'imbarco per {{ booking_reference }}", 'body' => "Ecco i dettagli dell'imbarco per la prenotazione {{ booking_reference }}."],
+            ],
             'boat_booking_cancellation' => [
                 'de' => ['subject' => 'Stornierung {{ booking_reference }}', 'body' => 'Die Buchung {{ booking_reference }} wurde storniert.'],
                 'en' => ['subject' => 'Cancellation {{ booking_reference }}', 'body' => 'Booking {{ booking_reference }} has been cancelled.'],
