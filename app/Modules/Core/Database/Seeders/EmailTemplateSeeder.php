@@ -16,11 +16,6 @@ class EmailTemplateSeeder extends Seeder
                 'it' => ['subject' => 'Conferma prenotazione {{ booking_reference }}', 'body' => 'La prenotazione {{ booking_reference }} è stata confermata.'],
             ],
             'boat_booking_second_confirmation' => [
-                'de' => ['subject' => 'Treffpunkt für {{ booking_reference }}', 'body' => 'Boot, Skipper und genauer Treffpunkt für {{ booking_reference }}.'],
-                'en' => ['subject' => 'Meeting Point For {{ booking_reference }}', 'body' => 'Boat, skipper and exact meeting point for {{ booking_reference }}.'],
-                'it' => ['subject' => 'Punto d\'incontro per {{ booking_reference }}', 'body' => 'Barca, skipper e punto d\'incontro esatto per {{ booking_reference }}.'],
-            ],
-            'boat_boarding_details' => [
                 'de' => ['subject' => 'Boarding-Details für {{ booking_reference }}', 'body' => 'Hier sind die Boarding-Details für Ihre Buchung {{ booking_reference }}.'],
                 'en' => ['subject' => 'Boarding Details for {{ booking_reference }}', 'body' => 'Here are the boarding details for your booking {{ booking_reference }}.'],
                 'it' => ['subject' => "Dettagli dell'imbarco per {{ booking_reference }}", 'body' => "Ecco i dettagli dell'imbarco per la prenotazione {{ booking_reference }}."],

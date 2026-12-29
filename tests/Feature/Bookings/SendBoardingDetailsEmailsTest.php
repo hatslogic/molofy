@@ -76,7 +76,7 @@ test('boarding details are sent once at midnight for departures on that day', fu
 
     $this->assertDatabaseHas('boat_email_notifications', [
         'booking_id' => $booking->id,
-        'template_id' => EmailTemplate::query()->where('template_code', BookingNotificationService::BOARDING_DETAILS)->where('locale', 'it')->value('id'),
+        'template_id' => EmailTemplate::query()->where('template_code', BookingNotificationService::SECOND_CONFIRMATION)->where('locale', 'it')->value('id'),
         'deduplication_key' => "boarding-details:{$booking->id}:{$booking->departure_id}",
         'status' => 'queued',
     ]);
@@ -127,19 +127,19 @@ test('moved bookings receive boarding details for their new departure', function
     Notification::assertSentOnDemandTimes(BookingTemplateNotification::class, 3);
     Notification::assertSentOnDemand(
         BookingTemplateNotification::class,
-        fn (BookingTemplateNotification $notification): bool => $notification->subjectLine === "Punto d'incontro per {$booking->booking_reference}"
-            && $notification->body === "Barca, skipper e punto d'incontro esatto per {$booking->booking_reference}.",
+        fn (BookingTemplateNotification $notification): bool => $notification->subjectLine === "Dettagli dell'imbarco per {$booking->booking_reference}"
+            && str_contains($notification->body, 'Molo demo 1'),
     );
 });
 
 test('boarding details are sent on a later run when the template becomes available', function () {
     $booking = boardingBooking(120);
-    EmailTemplate::query()->where('template_code', BookingNotificationService::BOARDING_DETAILS)->update(['is_active' => false]);
+    EmailTemplate::query()->where('template_code', BookingNotificationService::SECOND_CONFIRMATION)->update(['is_active' => false]);
 
     $this->artisan('bookings:send-boarding-details')->assertSuccessful();
     Notification::assertNothingSent();
 
-    EmailTemplate::query()->where('template_code', BookingNotificationService::BOARDING_DETAILS)->update(['is_active' => true]);
+    EmailTemplate::query()->where('template_code', BookingNotificationService::SECOND_CONFIRMATION)->update(['is_active' => true]);
 
     $this->artisan('bookings:send-boarding-details')->assertSuccessful();
     Notification::assertSentOnDemandTimes(BookingTemplateNotification::class, 1);

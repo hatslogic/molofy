@@ -22,14 +22,9 @@ class BookingNotificationService
     public const FIRST_CONFIRMATION = 'boat_booking_confirmation';
 
     /**
-     * Template code of the second confirmation email with the meeting point.
+     * Template code of the second confirmation email with the boarding details.
      */
     public const SECOND_CONFIRMATION = 'boat_booking_second_confirmation';
-
-    /**
-     * Template code of the boarding details email sent on the day of departure.
-     */
-    public const BOARDING_DETAILS = 'boat_boarding_details';
 
     /**
      * Use Italy's local timezone instead of UTC so boarding details are sent at midnight
@@ -72,7 +67,7 @@ class BookingNotificationService
         try {
             return $this->send(
                 $booking,
-                self::BOARDING_DETAILS,
+                self::SECOND_CONFIRMATION,
                 'guest',
                 $booking->contactDetail?->email,
                 deduplicationKey: "boarding-details:{$booking->id}:{$booking->departure_id}",
@@ -130,7 +125,7 @@ class BookingNotificationService
         try {
             $body = $this->render($template->body, $booking);
 
-            if ($templateCode === self::BOARDING_DETAILS) {
+            if ($templateCode === self::SECOND_CONFIRMATION) {
                 $body .= "\n\n".$this->boardingDetails($booking, $template->locale);
             }
 
