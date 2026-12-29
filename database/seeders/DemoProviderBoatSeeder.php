@@ -545,11 +545,11 @@ class DemoProviderBoatSeeder extends Seeder
             BoatDeparture::query()->updateOrCreate(
                 [
                     'experience_id' => $experience->id,
-                    'departure_at' => $departureAt,
+                    'departure_at' => $departureAt->copy()->utc(),
                 ],
                 [
                     'boat_id' => $boat->id,
-                    'return_at' => $departureAt->copy()->setTime($endHour, $endMinute),
+                    'return_at' => $departureAt->copy()->setTime($endHour, $endMinute)->utc(),
                     'physical_capacity' => $operator['boat']['capacity'],
                     'seat_limit' => $operator['boat']['online'],
                     'status' => 'open',

@@ -36,10 +36,20 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     children: null,
 });
 
-const boat = computed(() => props.experience ?? undefined);
-
 const bookingDraft = useBookingDraft();
 const { date: selectedDate, adults, children } = storeToRefs(bookingDraft);
+
+const boat = computed(() => {
+    if (!props.experience) {
+        return undefined;
+    }
+
+    const day = selectedDate.value
+        ? props.availability[selectedDate.value]
+        : undefined;
+
+    return { ...props.experience, time: day?.time || props.experience.time };
+});
 
 const currentBoatSlug = computed(
     () => props.boat ?? props.experience?.slug ?? null,

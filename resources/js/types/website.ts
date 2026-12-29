@@ -64,6 +64,7 @@ export type WebsiteExperienceDetail = {
 export type WebsiteAvailabilityDay = {
     free: number;
     status: 'past' | 'closed' | 'full' | 'few' | 'available';
+    time?: string;
     adultPrice?: string;
     childPrice?: string;
 };
