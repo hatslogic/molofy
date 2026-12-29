@@ -4,6 +4,7 @@ namespace App\Modules\Website\Http\Controllers;
 
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\BookingNotificationService;
 use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\WebsiteBookingService;
 use App\Modules\Core\Http\Controllers\Controller;
@@ -159,7 +160,7 @@ class BookingController extends Controller
     /**
      * Confirm the pending booking and redirect to the confirmation page.
      */
-    public function store(ConfirmWebsiteBookingRequest $request): RedirectResponse
+    public function store(ConfirmWebsiteBookingRequest $request, BookingNotificationService $notifications): RedirectResponse
     {
         $pending = $this->sessionPendingBooking($request);
 
@@ -174,6 +175,7 @@ class BookingController extends Controller
         }
 
         $booking = $this->bookings->confirmPendingBooking($pending);
+        $notifications->sendConfirmation($booking);
 
         $request->session()->forget(self::BOOKING_SESSION_KEY);
 

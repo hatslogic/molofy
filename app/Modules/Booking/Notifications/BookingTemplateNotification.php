@@ -2,7 +2,9 @@
 
 namespace App\Modules\Booking\Notifications;
 
+use App\Modules\Booking\Enums\BookingStatus;
 use App\Modules\Booking\Models\BoatEmailNotification;
+use App\Modules\Booking\Services\BookingNotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -33,6 +35,47 @@ class BookingTemplateNotification extends Notification implements ShouldQueue
     public function via(object $notifiable): array
     {
         return ['mail'];
+    }
+
+    /**
+     * Send boarding details only to the current guest of an eligible booking.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        $log = BoatEmailNotification::query()->find($this->logId);
+
+        if ($log === null) {
+            return false;
+        }
+
+        if (! str_starts_with((string) $log->deduplication_key, 'boarding-details:')) {
+            return true;
+        }
+
+        $booking = $log->booking()->with(['contactDetail', 'departure'])->first();
+        $departure = $booking === null ? null : $booking->departure;
+        $contact = $booking === null ? null : $booking->contactDetail;
+
+        if (
+            $booking !== null
+            && $departure !== null
+            && $contact !== null
+            && in_array($booking->booking_status, BookingStatus::confirmed(), true)
+            && $departure->status !== 'cancelled'
+            && $log->deduplication_key === "boarding-details:{$booking->id}:{$booking->departure_id}"
+            && $contact->email === $log->recipient_email
+            && $departure->departure_at->isFuture()
+            && $departure->departure_at->lt(now(BookingNotificationService::BOARDING_TIMEZONE)->startOfDay()->addDay())
+        ) {
+            return true;
+        }
+
+        $log->update([
+            'status' => 'cancelled',
+            'deduplication_key' => "{$log->deduplication_key}:cancelled:{$log->id}",
+        ]);
+
+        return false;
     }
 
     /**
