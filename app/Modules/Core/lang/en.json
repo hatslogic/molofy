@@ -208,5 +208,6 @@
     "to": "to",
     "users": "users",
     "{count} Remaining": "{count} Remaining",
-    "{count} remaining": "{count} remaining"
+    "{count} remaining": "{count} remaining",
+    "© :year MOLOFY. All rights reserved.": "© :year MOLOFY. All rights reserved."
 }

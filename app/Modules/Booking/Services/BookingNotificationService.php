@@ -129,11 +129,11 @@ class BookingNotificationService
                 $body .= "\n\n".$this->boardingDetails($booking, $template->locale);
             }
 
-            Notification::route('mail', $email)->notify(new BookingTemplateNotification(
+            Notification::route('mail', $email)->notify((new BookingTemplateNotification(
                 $this->render($template->subject, $booking),
                 $body,
                 $notification->id,
-            ));
+            ))->locale($template->locale));
         } catch (Throwable $exception) {
             report($exception);
             $notification->update(['status' => 'failed', 'failure_reason' => $exception->getMessage()]);
