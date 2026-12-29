@@ -14,6 +14,7 @@ use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\View as BladeView;
 use Symfony\Component\Mime\Email;
@@ -114,6 +115,40 @@ test('the booking overview pdf uses the booked departure time', function () {
     $html = overviewHtml($booking);
 
     expect($html)->toContain('<strong>10:00</strong>', '>10:00 – 16:00 <');
+});
+
+test('the booking overview pdf only embeds safe public gallery images', function (string $path, bool $embedded) {
+    $booking = overviewBooking();
+    $booking->departure->experience->images()->create([
+        'file_path' => $path,
+        'alt_text' => ['en' => 'Boat'],
+        'is_public' => true,
+    ]);
+
+    expect(str_contains(overviewHtml($booking), 'class="photo"'))->toBe($embedded);
+})->with([
+    'public image' => ['/images/website/boat-day-excursion.jpg', true],
+    'image outside public folders' => ['/../vendor/phpoffice/wmf/tests/resources/chicken.png', false],
+    'image outside storage' => ['../../../vendor/phpoffice/wmf/tests/resources/chicken.png', false],
+    'unsupported image type' => ['/images/flags/hn.svg', false],
+    'remote image' => ['https://example.com/images/website/boat-day-excursion.jpg', false],
+]);
+
+test('the booking overview pdf embeds gallery images from public storage', function () {
+    $booking = overviewBooking();
+    $path = 'overview-test-'.uniqid().'.jpg';
+    Storage::disk('public')->put($path, (string) file_get_contents(public_path('images/website/boat-day-excursion.jpg')));
+    $booking->departure->experience->images()->create([
+        'file_path' => $path,
+        'alt_text' => ['en' => 'Boat'],
+        'is_public' => true,
+    ]);
+
+    try {
+        expect(overviewHtml($booking))->toContain($path);
+    } finally {
+        Storage::disk('public')->delete($path);
+    }
 });
 
 test('the boarding email attaches the booking overview pdf', function () {

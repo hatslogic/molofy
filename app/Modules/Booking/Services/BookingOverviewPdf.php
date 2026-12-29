@@ -187,21 +187,23 @@ class BookingOverviewPdf
     }
 
     /**
-     * Local file path of a gallery image that Dompdf can read, or null when it is missing.
+     * Local file path of a public JPEG, PNG or WebP gallery image, or null when it is missing or unsafe.
      */
-    private function localImage(mixed $url): ?string
+    private function localImage(?string $url): ?string
     {
-        if (! is_string($url) || ! str_starts_with($url, '/')) {
+        $url = str_replace("\0", '', (string) $url);
+        $storageUrl = rtrim((string) config('filesystems.disks.public.url'), '/');
+        $stored = str_starts_with($url, "{$storageUrl}/");
+        $root = (string) realpath($stored ? storage_path('app/public') : public_path());
+        $file = realpath($root.($stored ? substr($url, strlen($storageUrl)) : $url));
+
+        if ($root === '' || $file === false || ! is_file($file) || ! str_starts_with($file, $root.DIRECTORY_SEPARATOR)) {
             return null;
         }
 
-        $path = rawurldecode((string) parse_url($url, PHP_URL_PATH));
-        $file = str_starts_with($path, '/storage/')
-            ? storage_path('app/public/'.substr($path, strlen('/storage/')))
-            : public_path(ltrim($path, '/'));
-        $real = realpath($file);
+        $image = @getimagesize($file);
 
-        return $real !== false && is_file($real) ? $real : null;
+        return $image !== false && in_array($image[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) ? $file : null;
     }
 
     /**

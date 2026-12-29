@@ -707,6 +707,14 @@ test('confirmation page is rate limited', function () {
         ->assertTooManyRequests();
 });
 
+test('booking submissions are rate limited', function (string $route) {
+    for ($attempt = 0; $attempt < 20; $attempt++) {
+        $this->post(route($route))->assertRedirect();
+    }
+
+    $this->post(route($route))->assertTooManyRequests();
+})->with(['booking.start', 'booking.draft', 'booking.visitor-information.store', 'booking.store']);
+
 test('june month prices are snapshotted on a reserved booking while july keeps base prices', function () {
     $experience = bookingWebsiteExperience();
     $adult = $experience->categories->firstWhere('code', 'adult');
