@@ -6,12 +6,13 @@ use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatEmailNotification;
 use App\Modules\Booking\Notifications\BookingTemplateNotification;
 use App\Modules\Core\Models\EmailTemplate;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Business logic for sending and logging booking emails from the admin area.
+ * Business logic for sending and logging booking emails.
  */
 class BookingNotificationService
 {
@@ -21,9 +22,15 @@ class BookingNotificationService
     public const FIRST_CONFIRMATION = 'boat_booking_confirmation';
 
     /**
-     * Template code of the second confirmation email with the meeting point.
+     * Template code of the second confirmation email with the boarding details.
      */
     public const SECOND_CONFIRMATION = 'boat_booking_second_confirmation';
+
+    /**
+     * Use Italy's local timezone instead of UTC so boarding details are sent at midnight
+     * for departures on the same local day, including during daylight saving time.
+     */
+    public const BOARDING_TIMEZONE = 'Europe/Rome';
 
     /**
      * Template code of the booking cancellation email.
@@ -36,9 +43,9 @@ class BookingNotificationService
     public const OPERATOR_BOOKING = 'boat_operator_booking';
 
     /**
-     * Send the guest the first or second confirmation again.
+     * Send the guest the first or second confirmation email.
      */
-    public function resendConfirmation(BoatBooking $booking, string $type): bool
+    public function sendConfirmation(BoatBooking $booking, string $type = 'first'): bool
     {
         $booking->loadMissing('contactDetail');
 
@@ -48,6 +55,26 @@ class BookingNotificationService
             'guest',
             $booking->contactDetail?->email,
         );
+    }
+
+    /**
+     * Send the scheduled boarding details email once for the booking's departure.
+     */
+    public function sendBoardingDetails(BoatBooking $booking): bool
+    {
+        $booking->loadMissing('contactDetail');
+
+        try {
+            return $this->send(
+                $booking,
+                self::SECOND_CONFIRMATION,
+                'guest',
+                $booking->contactDetail?->email,
+                deduplicationKey: "boarding-details:{$booking->id}:{$booking->departure_id}",
+            );
+        } catch (UniqueConstraintViolationException) {
+            return false;
+        }
     }
 
     /**
@@ -74,7 +101,7 @@ class BookingNotificationService
     /**
      * Render the template in the booking's language, send it and log the attempt.
      */
-    private function send(BoatBooking $booking, string $templateCode, string $recipientType, ?string $email, ?int $providerId = null): bool
+    private function send(BoatBooking $booking, string $templateCode, string $recipientType, ?string $email, ?int $providerId = null, ?string $deduplicationKey = null): bool
     {
         $template = $this->findTemplate($templateCode, $booking->locale);
 
@@ -89,16 +116,22 @@ class BookingNotificationService
             'recipient_email' => $email,
             'template_id' => $template->id,
             'locale' => $template->locale,
-            'deduplication_key' => "admin-resend:{$templateCode}:{$booking->id}:".Str::uuid(),
+            'deduplication_key' => $deduplicationKey ?? "admin-resend:{$templateCode}:{$booking->id}:".Str::uuid(),
             'scheduled_at' => now(),
             'status' => 'queued',
             'attempt_count' => 1,
         ]);
 
         try {
+            $body = $this->render($template->body, $booking, escape: true);
+
+            if ($templateCode === self::SECOND_CONFIRMATION) {
+                $body .= "\n\n".$this->boardingDetails($booking, $template->locale);
+            }
+
             Notification::route('mail', $email)->notify(new BookingTemplateNotification(
                 $this->render($template->subject, $booking),
-                $this->render($template->body, $booking, escape: true),
+                $body,
                 $notification->id,
             ));
         } catch (Throwable $exception) {
@@ -122,6 +155,36 @@ class BookingNotificationService
             ->whereIn('locale', [$locale, 'en'])
             ->orderByRaw('CASE WHEN locale = ? THEN 0 ELSE 1 END', [$locale])
             ->first();
+    }
+
+    /**
+     * Build the localized boarding details from the booking's departure and boat.
+     */
+    private function boardingDetails(BoatBooking $booking, string $locale): string
+    {
+        $booking->loadMissing(['departure.experience', 'departure.boat']);
+        $departure = $booking->departure;
+        $boat = $departure->boat;
+        $timezone = (string) ($boat->timezone ?: config('app.timezone'));
+
+        $details = [
+            __('Experience', [], $locale) => $departure->experience->getTranslation('title', $locale),
+            __('Departure', [], $locale) => $departure->departure_at->copy()->setTimezone($timezone)->format('Y-m-d H:i')." ({$timezone})",
+            __('Boat', [], $locale) => $boat->getTranslation('name', $locale),
+            __('Meeting point', [], $locale) => $boat->getTranslation('exact_meeting_point', $locale),
+            __('Meeting instructions', [], $locale) => $boat->getTranslation('meeting_instructions', $locale),
+            __('Skipper', [], $locale) => implode(', ', array_filter([(string) $boat->skipper_name, (string) $boat->skipper_phone])),
+        ];
+
+        $lines = [];
+
+        foreach ($details as $label => $value) {
+            if (is_string($value) && filled($value)) {
+                $lines[] = "{$label}: ".addcslashes($value, '\\\\`*_[]');
+            }
+        }
+
+        return implode("\n", $lines)."\n\n".__('Please arrive at the meeting point 20 minutes before departure. The boat cannot wait for late guests.', [], $locale);
     }
 
     /**

@@ -65,7 +65,7 @@ class BookingActionController extends Controller
         );
         $this->logAction('booking.moved', $booking, ['departure_id']);
 
-        if ($request->boolean('notify_guest') && ! $this->notificationService->resendConfirmation($booking->refresh(), 'first')) {
+        if ($request->boolean('notify_guest') && ! $this->notificationService->sendConfirmation($booking->refresh())) {
             return $this->redirectWithToast(
                 'bookings.show',
                 __('Booking moved successfully, but the email could not be sent.'),
@@ -88,7 +88,7 @@ class BookingActionController extends Controller
     {
         $this->assertConfirmed($booking);
         $type = $request->validate(['type' => ['required', 'in:first,second']])['type'];
-        $sent = $this->notificationService->resendConfirmation($booking, $type);
+        $sent = $this->notificationService->sendConfirmation($booking, $type);
 
         return $this->redirectWithToast(
             'bookings.show',

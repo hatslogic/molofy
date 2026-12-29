@@ -841,7 +841,7 @@ describe('resending emails', function () {
             ->and($notification->sent_at)->toBeNull();
     });
 
-    test('the second confirmation uses the meeting point template', function () {
+    test('the second confirmation uses the boarding details template', function () {
         $booking = makeBooking();
 
         $this->actingAs(makeBookingAdmin())
@@ -850,7 +850,8 @@ describe('resending emails', function () {
 
         Notification::assertSentOnDemand(
             BookingTemplateNotification::class,
-            fn (BookingTemplateNotification $notification): bool => str_starts_with($notification->subjectLine, 'Treffpunkt für'),
+            fn (BookingTemplateNotification $notification): bool => $notification->subjectLine === "Boarding-Details für {$booking->booking_reference}"
+                && str_contains($notification->body, 'Demo-Pier 1'),
         );
     });
 
