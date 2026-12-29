@@ -12,6 +12,7 @@ use App\Modules\Website\Http\Requests\QuoteWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StartWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingVisitorRequest;
+use App\Modules\Website\Services\Captcha;
 use App\Modules\Website\Services\WebsiteCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly WebsiteCatalogService $catalog,
         private readonly WebsiteBookingService $bookings,
+        private readonly Captcha $captcha,
     ) {}
 
     /**
@@ -89,7 +91,7 @@ class BookingController extends Controller
     public function storeDraft(StoreWebsiteBookingRequest $request): RedirectResponse
     {
         $draft = $request->draftData();
-        $booking = $this->bookings->reserveDraft($draft, $this->sessionBookingId($request));
+        $booking = $this->bookings->reserveDraft($draft, $this->sessionBookingId($request), ...$this->holdHashes($request));
         $this->catalog->forgetAvailabilityBySlug($draft['boat']);
 
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
@@ -109,6 +111,7 @@ class BookingController extends Controller
             ...$this->bookingProps($request),
             'visitor' => $pending === null ? null : $this->visitorFromBooking($pending),
             'quote' => $pending === null ? null : $this->bookings->quoteFromBooking($pending),
+            'captchaKey' => $this->captcha->siteKey(),
         ]);
     }
 
@@ -121,7 +124,7 @@ class BookingController extends Controller
         $booking = $this->bookings->savePendingBooking([
             ...$draft,
             ...$request->visitorData(),
-        ], $this->sessionBookingId($request));
+        ], $this->sessionBookingId($request), ...$this->holdHashes($request));
         $this->catalog->forgetAvailabilityBySlug($draft['boat']);
 
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
@@ -255,6 +258,21 @@ class BookingController extends Controller
             'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : null,
             'adults' => $adults >= 1 ? $adults : null,
             'children' => $children >= 0 ? $children : null,
+        ];
+    }
+
+    /**
+     * Hash the IP and session for hold limits.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function holdHashes(Request $request): array
+    {
+        $key = (string) config('app.key');
+
+        return [
+            hash_hmac('sha256', (string) $request->ip(), $key),
+            hash_hmac('sha256', $request->session()->getId(), $key),
         ];
     }
 

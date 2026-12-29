@@ -309,5 +309,7 @@
     "{name} – photo {number}": "{name} – foto {number}",
     "{vessel} · up to {count} guests": "{vessel} · fino a {count} ospiti",
     "© 2026 MOLOFY. All rights reserved.": "© 2026 MOLOFY. Tutti i diritti riservati.",
-    "— Please Select —": "— Seleziona —"
+    "— Please Select —": "— Seleziona —",
+    "Please complete the security check.": "Completa il controllo di sicurezza.",
+    "You already have too many unfinished bookings. Please finish one or wait for it to expire.": "Hai già troppe prenotazioni non completate. Completane una o attendi che scada."
 }

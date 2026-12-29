@@ -3,6 +3,8 @@
 namespace App\Modules\Website\Http\Requests;
 
 use App\Modules\Booking\Services\WebsiteBookingService;
+use App\Modules\Website\Services\Captcha;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -58,6 +60,27 @@ class StoreWebsiteBookingVisitorRequest extends FormRequest
             'referral' => ['required', 'string', Rule::in($this->referrals())],
             'requests' => ['nullable', 'string', 'max:500', 'not_regex:'.self::CONTROL_CHARACTERS_EXCEPT_WHITESPACE],
             'newsletter' => ['sometimes', 'boolean'],
+            'captcha' => ['nullable', 'string'],
+        ];
+    }
+
+    /**
+     * Check the captcha.
+     *
+     * @return list<callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if (! app(Captcha::class)->verify($this->string('captcha')->toString(), $this->ip())) {
+                    $validator->errors()->add('captcha', __('Please complete the security check.'));
+                }
+            },
         ];
     }
 

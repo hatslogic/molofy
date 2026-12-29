@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import BookingController from '@/actions/App/Modules/Website/Http/Controllers/BookingController';
 import { create as bookingCreate } from '@/routes/booking';
@@ -15,6 +15,20 @@ import {
 import { guestText } from '@/website/utils/bookingPrice';
 import { draftFromProps } from '@/website/utils/bookingDraftQuery';
 
+type CaptchaApi = {
+    render: (
+        el: HTMLElement,
+        options: { sitekey: string; callback: (token: string) => void },
+    ) => string;
+    remove: (id: string) => void;
+};
+
+declare global {
+    interface Window {
+        turnstile?: CaptchaApi;
+    }
+}
+
 const { t } = useTranslations();
 
 const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
@@ -27,6 +41,7 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     children: null,
     visitor: null,
     quote: null,
+    captchaKey: null,
 });
 
 const boat = computed(() => props.experience ?? undefined);
@@ -75,6 +90,52 @@ const form = useForm({
     referral: bookingDraft.visitor.referral,
     requests: bookingDraft.visitor.requests,
     newsletter: bookingDraft.visitor.newsletter,
+    captcha: '',
+});
+
+const captchaBox = ref<HTMLElement | null>(null);
+let captchaId: string | null = null;
+
+/**
+ * Load the captcha script.
+ */
+const loadCaptcha = (): Promise<CaptchaApi> => {
+    if (window.turnstile) {
+        return Promise.resolve(window.turnstile);
+    }
+
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src =
+            'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.onload = () =>
+            window.turnstile
+                ? resolve(window.turnstile)
+                : reject(new Error('Captcha failed to load'));
+        script.onerror = () => reject(new Error('Captcha failed to load'));
+        document.head.appendChild(script);
+    });
+};
+
+onMounted(async () => {
+    if (!props.captchaKey || !captchaBox.value) {
+        return;
+    }
+
+    const captcha = await loadCaptcha();
+    captchaId = captcha.render(captchaBox.value, {
+        sitekey: props.captchaKey,
+        callback: (token: string) => {
+            form.captcha = token;
+        },
+    });
+});
+
+onBeforeUnmount(() => {
+    if (captchaId && window.turnstile) {
+        window.turnstile.remove(captchaId);
+    }
 });
 
 watch(
@@ -539,6 +600,16 @@ const submit = (): void => {
                                     class="field-error"
                                 >
                                     {{ form.errors.requests }}
+                                </p>
+                            </div>
+
+                            <div v-if="captchaKey" class="field field--full">
+                                <div ref="captchaBox"></div>
+                                <p
+                                    v-if="form.errors.captcha"
+                                    class="field-error"
+                                >
+                                    {{ form.errors.captcha }}
                                 </p>
                             </div>
 
