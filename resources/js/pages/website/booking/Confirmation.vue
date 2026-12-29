@@ -447,7 +447,7 @@ const printSummary = (): void => {
                                 <p>
                                     {{
                                         t(
-                                            'The exact meeting point in {location} is shared 24 hours before departure. Be there before {time} and show your QR code to board.',
+                                            'The exact meeting point in {location} is shared on the day of departure. Be there before {time} and show your QR code to board.',
                                             {
                                                 location: boat.location,
                                                 time: boardingTime,

@@ -3,8 +3,10 @@
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingTicket;
+use App\Modules\Booking\Notifications\BookingTemplateNotification;
 use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\SeatInventory;
+use App\Modules\Core\Database\Seeders\EmailTemplateSeeder;
 use App\Modules\Core\Models\LegalDocument;
 use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
 use App\Modules\Experience\Models\BoatCategoryPrice;
@@ -15,6 +17,7 @@ use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Website\Http\Controllers\BookingController;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -801,4 +804,57 @@ test('draft stores the same cent-accurate quote shown on the summary page', func
             ->where('quote.total.formatted', '€49.50')
             ->where('quote.deposit.cents', $quote['deposit']['cents'])
             ->where('quote.balance.cents', $quote['balance']['cents']));
+});
+
+test('confirming a website booking sends one confirmation email to the guest', function () {
+    $this->seed(EmailTemplateSeeder::class);
+    Notification::fake();
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+    Notification::assertNothingSent();
+
+    $booking = BoatBooking::query()->sole();
+    $response = $this->post(route('booking.store'), bookingConfirmPayload($experience));
+
+    $response->assertRedirect();
+    $this->get((string) $response->headers->get('Location'))->assertOk();
+    $this->withSession([BookingController::BOOKING_SESSION_KEY => $booking->id])
+        ->post(route('booking.store'), bookingConfirmPayload($experience));
+
+    Notification::assertSentOnDemandTimes(BookingTemplateNotification::class, 1);
+    Notification::assertSentOnDemand(
+        BookingTemplateNotification::class,
+        fn (BookingTemplateNotification $notification, array $channels, object $notifiable): bool => ($notifiable->routes['mail'] ?? null) === 'alex@example.com'
+            && $notification->subjectLine === "Booking Confirmation {$booking->booking_reference}",
+    );
+    $this->assertDatabaseHas('boat_email_notifications', [
+        'booking_id' => $booking->id,
+        'recipient_email' => 'alex@example.com',
+        'status' => 'queued',
+    ]);
+});
+
+test('failed booking confirmation does not send an email', function () {
+    $this->seed(EmailTemplateSeeder::class);
+    Notification::fake();
+    $experience = bookingWebsiteExperience();
+    $departure = bookingOpenDeparture($experience);
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+    $departure->update(['status' => 'closed', 'closed_at' => now()]);
+
+    $this->from(route('booking.summary'))
+        ->post(route('booking.store'), bookingConfirmPayload($experience))
+        ->assertSessionHasErrors('date');
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('boat_email_notifications', 0);
 });
