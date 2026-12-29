@@ -8,6 +8,7 @@ import {
     aboutStats,
     depositParams,
 } from '@/website/data/home';
+import EmphasisText from './EmphasisText.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -66,15 +67,15 @@ const stats = computed(() =>
 
             <div class="about__content">
                 <span class="eyebrow">{{ t('About MOLOFY') }}</span>
-                <h2
-                    class="section-title"
-                    id="aboutTitle"
-                    v-html="
-                        t(
-                            'Boat tours with heart in the <em>Caribbean of Europe</em>',
-                        )
-                    "
-                ></h2>
+                <h2 class="section-title" id="aboutTitle">
+                    <EmphasisText
+                        :text="
+                            t(
+                                'Boat tours with heart in the <em>Caribbean of Europe</em>',
+                            )
+                        "
+                    />
+                </h2>
                 <p class="lead">
                     {{
                         t(

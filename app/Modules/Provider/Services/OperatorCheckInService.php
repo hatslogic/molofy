@@ -5,6 +5,7 @@ namespace App\Modules\Provider\Services;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Booking\Services\BookingStateService;
+use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Repositories\OperatorCheckInRepository;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 class OperatorCheckInService
 {
+    use LogsAudit;
+
     /**
      * Create a new operator check-in service instance.
      */
@@ -90,6 +93,7 @@ class OperatorCheckInService
             ));
 
             $booking->setRelation('checkIns', $booking->checkIns->push($checkIn));
+            $this->logAction('booking.checked_in', $booking, ['checked_in_at', 'guest_count', 'seat_count'], 'provider');
 
             return $this->format($booking);
         });

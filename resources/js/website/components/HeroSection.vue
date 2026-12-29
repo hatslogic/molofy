@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { index as boatsIndex } from '@/routes/boats';
 import { toISODate } from '@/website/utils/availability';
+import EmphasisText from './EmphasisText.vue';
 
 const { t } = useTranslations();
 
@@ -77,11 +78,11 @@ function submitSearch(): void {
                     <span class="dot" aria-hidden="true"></span>
                     {{ t('Boat tours with heart') }}
                 </span>
-                <h1
-                    class="hero__title"
-                    id="heroTitle"
-                    v-html="t('Find your <em>experience</em> on the water')"
-                ></h1>
+                <h1 class="hero__title" id="heroTitle">
+                    <EmphasisText
+                        :text="t('Find your <em>experience</em> on the water')"
+                    />
+                </h1>
                 <p class="hero__text">
                     {{
                         t(

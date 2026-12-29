@@ -7,6 +7,7 @@ use App\Modules\Booking\DTOs\CancellationRequest;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCancellation;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Core\Support\Money;
 use App\Modules\Payments\Models\BoatPayment;
 use App\Modules\Payments\Models\BoatRefund;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class BookingCanceller
 {
+    use LogsAudit;
+
     /**
      * Create a new booking canceller instance.
      */
@@ -93,6 +96,7 @@ final class BookingCanceller
         $releasedSeats = $this->cancelItems($locked, $cancellation, $quantities);
         $this->queueRefunds($locked, $cancellation, $refundable, $by);
         $this->finalizeBookingAfterCancel($locked, $type, $releasedSeats);
+        $this->logAction('booking.cancelled', $locked, ['booking_status']);
 
         return $cancellation;
     }

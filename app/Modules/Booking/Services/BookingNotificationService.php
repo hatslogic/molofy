@@ -98,7 +98,7 @@ class BookingNotificationService
         try {
             Notification::route('mail', $email)->notify(new BookingTemplateNotification(
                 $this->render($template->subject, $booking),
-                $this->render($template->body, $booking),
+                $this->render($template->body, $booking, escape: true),
                 $notification->id,
             ));
         } catch (Throwable $exception) {
@@ -125,9 +125,9 @@ class BookingNotificationService
     }
 
     /**
-     * Replace {{ placeholder }} tokens with the booking's values.
+     * Replace {{ placeholder }} tokens with the booking's values, optionally escaping Markdown in them.
      */
-    private function render(string $text, BoatBooking $booking): string
+    private function render(string $text, BoatBooking $booking, bool $escape = false): string
     {
         $booking->loadMissing(['contactDetail', 'departure.experience']);
         $contact = $booking->contactDetail;
@@ -142,7 +142,11 @@ class BookingNotificationService
 
         return (string) preg_replace_callback(
             '/\{\{\s*(\w+)\s*\}\}/',
-            fn (array $match): string => $values[$match[1]] ?? $match[0],
+            function (array $match) use ($values, $escape): string {
+                $value = $values[$match[1]] ?? $match[0];
+
+                return $escape ? addcslashes($value, '\\\\`*_[]') : $value;
+            },
             $text,
         );
     }

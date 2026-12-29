@@ -10,7 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class BoatBookingCheckInItem extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'check_in_id',
+        'booking_item_id',
+        'quantity',
+    ];
 
     protected function casts(): array
     {

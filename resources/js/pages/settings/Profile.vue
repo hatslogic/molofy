@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link } from '@inertiajs/vue3';
 import {
     BButton,
     BCard,
@@ -9,7 +9,7 @@ import {
     BFormInput,
     BRow,
 } from 'bootstrap-vue-next';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import ProfileController from '@/actions/App/Modules/Auth/Http/Controllers/Settings/ProfileController';
 import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/theme/components/InputError.vue';
@@ -20,10 +20,8 @@ import type { ProfileEditPageProps } from '@/types/user';
 
 const props = defineProps<ProfileEditPageProps>();
 
-const page = usePage();
 const { t } = useTranslations();
 
-const user = computed(() => page.props.auth.user);
 const firstName = ref(props.profile.first_name ?? '');
 const lastName = ref(props.profile.last_name ?? '');
 const email = ref(props.profile.email ?? '');
@@ -110,13 +108,7 @@ const phone = ref(props.profile.phone ?? '');
                         </BCol>
                     </BRow>
 
-                    <div
-                        v-if="
-                            page.props.mustVerifyEmail &&
-                            !user?.email_verified_at
-                        "
-                        class="alert alert-warning"
-                    >
+                    <div v-if="mustVerifyEmail" class="alert alert-warning">
                         {{ t('Your email is unverified.') }}
                         <Link
                             :href="send()"

@@ -7,7 +7,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProviderAddress extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'provider_id',
+        'address_type',
+        'address_line_1',
+        'address_line_2',
+        'city',
+        'postal_code',
+        'state',
+        'country_code',
+        'is_primary',
+    ];
 
     protected function casts(): array
     {

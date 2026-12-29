@@ -22,7 +22,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/Profile', [
             'profile' => UserResource::make($request->user())->resolve(),
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail && ! $request->user()->hasVerifiedEmail(),
             'status' => $request->session()->get('status'),
         ]);
     }

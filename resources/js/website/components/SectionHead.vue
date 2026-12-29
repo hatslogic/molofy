@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import EmphasisText from './EmphasisText.vue';
+
 withDefaults(
     defineProps<{
         eyebrow: string;
-        titleHtml: string;
+        title: string;
         text?: string;
         titleId: string;
         headingTag?: 'h1' | 'h2';
@@ -23,12 +25,9 @@ withDefaults(
         <span class="eyebrow" :class="{ 'eyebrow--light': light }">{{
             eyebrow
         }}</span>
-        <component
-            :is="headingTag"
-            class="section-title"
-            :id="titleId"
-            v-html="titleHtml"
-        />
+        <component :is="headingTag" class="section-title" :id="titleId">
+            <EmphasisText :text="title" />
+        </component>
         <p v-if="text" class="section-text">{{ text }}</p>
     </div>
 </template>

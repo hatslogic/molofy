@@ -23,7 +23,19 @@ class BoatPayment extends Model
     /** @use HasFactory<BoatPaymentFactory> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'payment_provider',
+        'payment_type',
+        'external_payment_id',
+        'external_charge_id',
+        'idempotency_key',
+        'amount',
+        'currency',
+        'status',
+        'failure_reason',
+        'paid_at',
+    ];
 
     protected function casts(): array
     {

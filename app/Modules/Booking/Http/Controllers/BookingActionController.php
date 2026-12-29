@@ -13,12 +13,15 @@ use App\Modules\Booking\Services\BookingMoveService;
 use App\Modules\Booking\Services\BookingNotificationService;
 use App\Modules\Booking\Services\BookingService;
 use App\Modules\Booking\Services\BookingStateService;
+use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Core\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class BookingActionController extends Controller
 {
+    use LogsAudit;
+
     /**
      * Create a new controller instance.
      */
@@ -35,7 +38,11 @@ class BookingActionController extends Controller
      */
     public function updateContact(UpdateBookingContactRequest $request, BoatBooking $booking): RedirectResponse
     {
-        $this->bookingService->updateContact($booking, $request->validated());
+        $changed = $this->bookingService->updateContact($booking, $request->validated());
+
+        if ($changed !== []) {
+            $this->logAction('booking.contact_updated', $booking, $changed);
+        }
 
         return $this->redirectWithToast(
             'bookings.show',
@@ -56,6 +63,7 @@ class BookingActionController extends Controller
             $request->user(),
             $request->string('note')->toString() ?: null,
         );
+        $this->logAction('booking.moved', $booking, ['departure_id']);
 
         if ($request->boolean('notify_guest') && ! $this->notificationService->resendConfirmation($booking->refresh(), 'first')) {
             return $this->redirectWithToast(
@@ -131,6 +139,7 @@ class BookingActionController extends Controller
             $request->string('reason')->toString(),
             $request->string('note')->toString() ?: null,
         );
+        $this->logAction('booking.check_in_cancelled', $booking, ['undone_at', 'undone_by', 'undo_reason']);
 
         return $this->redirectWithToast(
             'bookings.show',

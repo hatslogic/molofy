@@ -23,12 +23,14 @@ Route::middleware(UseWebsiteRootView::class)->group(function () {
     Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/', [BookingController::class, 'create'])->name('create');
         Route::get('quote', [BookingController::class, 'quote'])->name('quote');
-        Route::post('start', [BookingController::class, 'start'])->name('start');
-        Route::post('draft', [BookingController::class, 'storeDraft'])->name('draft');
+        Route::middleware('throttle:20,1,booking:')->group(function () { // 20 requests per minute per IP
+            Route::post('start', [BookingController::class, 'start'])->name('start');
+            Route::post('draft', [BookingController::class, 'storeDraft'])->name('draft');
+            Route::post('visitor-information', [BookingController::class, 'storeVisitor'])->name('visitor-information.store');
+            Route::post('summary', [BookingController::class, 'store'])->name('store');
+        });
         Route::get('visitor-information', [BookingController::class, 'visitorInformation'])->name('visitor-information');
-        Route::post('visitor-information', [BookingController::class, 'storeVisitor'])->name('visitor-information.store');
         Route::get('summary', [BookingController::class, 'summary'])->name('summary');
-        Route::post('summary', [BookingController::class, 'store'])->name('store');
         Route::get('checkout', [BookingController::class, 'checkout'])->name('checkout');
         Route::get('confirmation/{token?}', [BookingController::class, 'confirmation'])
             ->where('token', '[A-Za-z0-9]{40}')

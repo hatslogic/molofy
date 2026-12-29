@@ -24,7 +24,33 @@ class Boat extends Model
 
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'provider_id',
+        'name',
+        'boat_type_id',
+        'max_capacity',
+        'online_seat_limit',
+        'length_meters',
+        'width_meters',
+        'cabin_count',
+        'home_port',
+        'description',
+        'general_departure_area',
+        'meeting_instructions',
+        'exact_meeting_point',
+        'meeting_latitude',
+        'meeting_longitude',
+        'skipper_name',
+        'skipper_phone',
+        'onboard_languages',
+        'skipper_included',
+        'pets_allowed',
+        'timezone',
+        'is_active',
+        'base_price',
+        'currency',
+        'deposit',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

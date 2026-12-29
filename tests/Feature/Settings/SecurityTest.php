@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Auth\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
@@ -84,6 +85,29 @@ test('password can be updated', function () {
         ->assertRedirect(route('security.edit'));
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+
+    $this->get(route('profile.edit'))->assertOk();
+});
+
+test('changing the password signs out sessions holding the old password', function () {
+    $user = User::factory()->create();
+    $oldHash = Auth::guard()->hashPasswordForCookie($user->getAuthPassword());
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->put(route('user-password.update'), [
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+
+    Auth::forgetGuards();
+
+    $this->actingAs($user->fresh())
+        ->withSession(['password_hash_web' => $oldHash])
+        ->get(route('dashboard'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
 });
 
 test('password update requires password confirmation', function () {

@@ -28,6 +28,7 @@ export type UserIndexPageProps = {
 
 export type ProfileEditPageProps = {
     profile: Pick<UserListItem, 'first_name' | 'last_name' | 'email' | 'phone'>;
+    mustVerifyEmail: boolean;
 };
 
 export type UserEditPageProps = {

@@ -136,3 +136,19 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('only the id, name and locale of the signed-in user are shared', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('profile.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user', ['id' => $user->id, 'name' => $user->name, 'locale' => $user->locale])
+            ->where('mustVerifyEmail', false));
+});
+
+test('the profile page flags an unverified email', function () {
+    $this->actingAs(User::factory()->unverified()->create())
+        ->get(route('profile.edit'))
+        ->assertInertia(fn (Assert $page) => $page->where('mustVerifyEmail', true));
+});

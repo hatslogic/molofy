@@ -13,7 +13,16 @@ use Illuminate\Support\Carbon;
  */
 class BoatBookingHold extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'departure_id',
+        'seat_count',
+        'expires_at',
+        'status',
+        'released_at',
+        'ip_hash',
+        'session_hash',
+    ];
 
     protected function casts(): array
     {

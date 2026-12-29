@@ -15,7 +15,13 @@ use Illuminate\Support\Carbon;
  */
 class BoatBookingTicket extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'ticket_version',
+        'pdf_storage_path',
+        'issued_at',
+        'revoked_at',
+    ];
 
     protected function casts(): array
     {

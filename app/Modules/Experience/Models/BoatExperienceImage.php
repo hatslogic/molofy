@@ -10,7 +10,14 @@ class BoatExperienceImage extends Model
 {
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'experience_id',
+        'file_path',
+        'alt_text',
+        'is_primary',
+        'is_public',
+        'sort_order',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

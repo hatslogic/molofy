@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Auth\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 
@@ -51,6 +52,17 @@ test('users can not authenticate with invalid password', function () {
     ]);
 
     $this->assertGuest();
+});
+
+test('signing in with an unknown email still does the password hashing work', function () {
+    Hash::spy();
+
+    $this->post(route('login.store'), [
+        'email' => 'unknown@example.com',
+        'password' => 'password',
+    ])->assertSessionHasErrors(['email' => trans('auth.failed')]);
+
+    Hash::shouldHaveReceived('make')->once();
 });
 
 test('users can logout', function () {

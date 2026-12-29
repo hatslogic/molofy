@@ -1,5 +1,5 @@
 <x-mail::message>
-# {{ $subjectLine }}
+# {{ addcslashes($subjectLine, '\\\\`*_[]') }}
 
 {!! nl2br(e($body)) !!}
 </x-mail::message>

@@ -16,6 +16,7 @@ use App\Modules\Provider\Models\BoatProviderScanAccess;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Services\OperatorAuthService;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -124,6 +125,7 @@ function actingAsOperator($test, Provider $provider, string $scanKey, int $versi
         ?? seedOperatorUser($provider);
 
     $test->actingAs($user)->withSession([
+        'password_hash_web' => Auth::guard()->hashPasswordForCookie($user->getAuthPassword()),
         OperatorAuthService::SESSION_PROVIDER_ID => $provider->id,
         OperatorAuthService::SESSION_SCAN_KEY => $scanKey,
         OperatorAuthService::SESSION_CREDENTIAL_VERSION => $version,

@@ -7,7 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BoatBookingCancellationItem extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'cancellation_id',
+        'booking_item_id',
+        'cancelled_quantity',
+        'released_seats',
+        'cancelled_amount',
+        'cancelled_deposit',
+        'cancelled_balance',
+    ];
 
     protected function casts(): array
     {

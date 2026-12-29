@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { useTranslations } from '@/composables/useTranslations';
 import BoatGrid from './BoatGrid.vue';
+import EmphasisText from './EmphasisText.vue';
 import { index as boatsIndex } from '@/routes/boats';
 import type { WebsiteExperienceCard } from '@/types';
 
@@ -22,11 +23,11 @@ const { t } = useTranslations();
             <div class="section-head section-head--split">
                 <div>
                     <span class="eyebrow">{{ t('More Experiences') }}</span>
-                    <h2
-                        class="section-title"
-                        id="relatedTitle"
-                        v-html="t('You might <em>also like</em>')"
-                    ></h2>
+                    <h2 class="section-title" id="relatedTitle">
+                        <EmphasisText
+                            :text="t('You might <em>also like</em>')"
+                        />
+                    </h2>
                 </div>
                 <Link :href="boatsIndex()" class="btn-outline btn-sm">
                     {{ t('View All Boats') }}

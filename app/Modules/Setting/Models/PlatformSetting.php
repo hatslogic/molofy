@@ -21,7 +21,12 @@ class PlatformSetting extends Model
 
     public $timestamps = false;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'key',
+        'value',
+        'updated_by',
+        'updated_at',
+    ];
 
     public const BOOKING_CUTOFF_DAYS_BEFORE = 'booking_cutoff_days_before';
 
