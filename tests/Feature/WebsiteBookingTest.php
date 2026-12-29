@@ -253,6 +253,31 @@ test('summary redirects to visitor information when the pending booking session 
         ->assertRedirect(route('booking.visitor-information'));
 });
 
+test('booking steps show the time of the selected departure', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->withSession([
+        BookingController::DRAFT_SESSION_KEY => [...bookingDraftPayload($experience), 'date' => null],
+    ])->get(route('booking.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.time', '10:00 – 16:00')
+            ->where('experience.time', fn (string $time): bool => str_starts_with($time, '09:00')));
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+
+    foreach (['booking.create', 'booking.visitor-information', 'booking.summary'] as $step) {
+        $this->get(route($step))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('experience.time', '10:00 – 16:00'));
+    }
+});
+
 test('draft post reserves seats with an active hold and continues to visitor information', function () {
     $experience = bookingWebsiteExperience();
     bookingOpenDeparture($experience);
@@ -568,7 +593,8 @@ test('confirmation page issues a boarding ticket when a confirmed booking has no
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Confirmation')
-            ->where('booking.qrPayload', $qrPayload));
+            ->where('booking.qrPayload', $qrPayload)
+            ->where('booking.experience.time', '10:00 – 16:00'));
 });
 
 test('confirmation page returns not found for an unknown booking token', function () {

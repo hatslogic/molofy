@@ -26,7 +26,7 @@
 <tr>
 <td class="header" align="center" bgcolor="#0c2340">
 <a href="{{ route('home') }}">
-<img src="https://molofy.buildsite.in/images/logo.png" class="logo" width="220" height="55" alt="MOLOFY">
+<img src="{{ asset('images/logo.png') }}" class="logo" width="220" height="55" alt="MOLOFY">
 </a>
 </td>
 </tr>
