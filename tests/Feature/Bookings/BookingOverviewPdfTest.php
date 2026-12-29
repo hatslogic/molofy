@@ -99,7 +99,7 @@ test('the booking overview pdf shows the confirmation page details', function ()
     $html = overviewHtml($booking);
 
     expect($html)->toContain($booking->booking_reference, 'Boarding Pass', 'Selected Boat', 'Booking Details', 'Contact Details', 'Price Overview', 'What Happens Next?')
-        ->toContain('1 Adult (1 ', 'data:image/svg+xml;base64,', 'Window seat &lt;b&gt;please&lt;/b&gt;')
+        ->toContain('1 Adult', '1 × ', 'data:image/svg+xml;base64,', 'Window seat &lt;b&gt;please&lt;/b&gt;')
         ->not->toContain('<b>please</b>', '>Boat<', '>Experience<', 'Europe/Rome', $token, (string) $booking->ticket->qr_token_hash);
 });
 
@@ -113,7 +113,7 @@ test('the booking overview pdf uses the booked departure time', function () {
 
     $html = overviewHtml($booking);
 
-    expect($html)->toContain('<td>10:00</td>', '<td>10:00 – 16:00');
+    expect($html)->toContain('<strong>10:00</strong>', '>10:00 – 16:00 <');
 });
 
 test('the boarding email attaches the booking overview pdf', function () {

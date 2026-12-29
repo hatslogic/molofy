@@ -88,15 +88,17 @@ class BookingOverviewPdf
         $prices = [];
 
         foreach ($quote['lines'] as $line) {
-            $prices["{$line['label']} ({$line['detail']})"] = $line['lineTotal']['formatted'];
+            $prices[] = ['label' => $line['label'], 'detail' => $line['detail'], 'amount' => $line['lineTotal']['formatted']];
         }
 
         return [
             'locale' => $locale,
-            'intro' => [
-                $this->translate('Thank you, {name}! Your day on the water is booked.', ['name' => $firstName]),
-                __('We have received your booking for')." {$experience['name']} ".__('on')." {$longDate}. ".__('A confirmation would be sent to')." {$email}.",
-            ],
+            'thankYou' => $this->translate('Thank you, {name}! Your day on the water is booked.', ['name' => $firstName]),
+            'received' => __('We have received your booking for'),
+            'on' => __('on'),
+            'sentTo' => __('A confirmation would be sent to'),
+            'email' => $email,
+            'longDate' => $longDate,
             'reference' => $reference,
             'qr' => $qr === '' ? null : $this->qrImage($qr),
             'pass' => [
@@ -107,39 +109,40 @@ class BookingOverviewPdf
                 __('Lead Guest') => $leadGuest,
             ],
             'experience' => $experience,
+            'image' => $this->localImage($experience['gallery'][0] ?? null),
             'vessel' => $this->translate('{vessel} · up to {count} guests', ['vessel' => $experience['vessel'], 'count' => $experience['capacity']]),
-            'sections' => [
-                __('Booking Details') => [
-                    __('Date') => $longDate,
-                    __('Time') => $experience['time'].($experience['duration'] === '' ? '' : " ({$experience['duration']})"),
-                    __('Guests') => $this->guestSummary($booking, $experience['adultLabel'], $experience['childLabel'])
-                        .' · '.$this->translate('{count} in total', ['count' => $quote['guests']]),
-                    __('Departure') => $experience['departure'],
+            'details' => [
+                __('Date') => [$longDate, ''],
+                __('Time') => [$experience['time'], $experience['duration'] === '' ? '' : "({$experience['duration']})"],
+                __('Guests') => [
+                    $this->guestSummary($booking, $experience['adultLabel'], $experience['childLabel']),
+                    '· '.$this->translate('{count} in total', ['count' => $quote['guests']]),
                 ],
-                __('Contact Details') => array_filter([
-                    __('Name') => $leadGuest,
-                    __('Email') => $email,
-                    __('Phone') => $contact?->mobile_number,
-                    __('Address') => $address,
-                    __('Special Requests') => $booking->special_requests,
-                ]),
-                __('Price Overview') => [
-                    ...$prices,
-                    __('Booking Total') => $quote['total']['formatted'],
-                    __('Deposit (Paid Online)') => $quote['deposit']['formatted'],
-                    __('Pay on Site (Cash or Card)') => $quote['balance']['formatted'],
-                ],
-                __('What Happens Next?') => [
-                    __('Check Your Inbox') => __('Your booking confirmation and meeting-point details would arrive by email.'),
-                    __('Arrive 20 Minutes Early') => $this->translate(
-                        'The exact meeting point in {location} is shared on the day of departure. Be there before {time} and show your QR code to board.',
-                        ['location' => $experience['location'], 'time' => $boardingTime],
-                    ),
-                    __('Pay the Rest on Site') => $this->translate(
-                        '{amount} in cash or by card. Bring swimwear, a towel and sun protection.',
-                        ['amount' => $quote['balance']['formatted']],
-                    ),
-                ],
+                __('Departure') => [$experience['departure'], ''],
+            ],
+            'contact' => array_filter([
+                __('Name') => $leadGuest,
+                __('Email') => $email,
+                __('Phone') => $contact?->mobile_number,
+                __('Address') => $address,
+                __('Special Requests') => $booking->special_requests,
+            ]),
+            'prices' => $prices,
+            'totals' => [
+                [__('Booking Total'), $quote['total']['formatted'], 'total'],
+                [__('Deposit (Paid Online)'), $quote['deposit']['formatted'], ''],
+                [__('Pay on Site (Cash or Card)'), $quote['balance']['formatted'], 'due'],
+            ],
+            'steps' => [
+                __('Check Your Inbox') => __('Your booking confirmation and meeting-point details would arrive by email.'),
+                __('Arrive 20 Minutes Early') => $this->translate(
+                    'The exact meeting point in {location} is shared on the day of departure. Be there before {time} and show your QR code to board.',
+                    ['location' => $experience['location'], 'time' => $boardingTime],
+                ),
+                __('Pay the Rest on Site') => $this->translate(
+                    '{amount} in cash or by card. Bring swimwear, a towel and sun protection.',
+                    ['amount' => $quote['balance']['formatted']],
+                ),
             ],
         ];
     }
@@ -181,6 +184,24 @@ class BookingOverviewPdf
         }
 
         return "{$adults} {$adultLabel}".($children > 0 ? ", {$children} {$childLabel}" : '');
+    }
+
+    /**
+     * Local file path of a gallery image that Dompdf can read, or null when it is missing.
+     */
+    private function localImage(mixed $url): ?string
+    {
+        if (! is_string($url) || ! str_starts_with($url, '/')) {
+            return null;
+        }
+
+        $path = rawurldecode((string) parse_url($url, PHP_URL_PATH));
+        $file = str_starts_with($path, '/storage/')
+            ? storage_path('app/public/'.substr($path, strlen('/storage/')))
+            : public_path(ltrim($path, '/'));
+        $real = realpath($file);
+
+        return $real !== false && is_file($real) ? $real : null;
     }
 
     /**
