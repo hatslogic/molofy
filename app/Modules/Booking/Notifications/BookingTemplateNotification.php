@@ -4,6 +4,7 @@ namespace App\Modules\Booking\Notifications;
 
 use App\Modules\Booking\Enums\BookingStatus;
 use App\Modules\Booking\Models\BoatEmailNotification;
+use App\Modules\Booking\Services\BookingHistory;
 use App\Modules\Booking\Services\BookingNotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -87,6 +88,12 @@ class BookingTemplateNotification extends Notification implements ShouldQueue
             'status' => 'sent',
             'sent_at' => now(),
         ]);
+
+        $log = BoatEmailNotification::query()->with(['booking', 'template'])->find($this->logId);
+
+        if ($log?->booking !== null) {
+            app(BookingHistory::class)->email($log->booking, $log);
+        }
 
         return (new MailMessage)
             ->subject($this->subjectLine)

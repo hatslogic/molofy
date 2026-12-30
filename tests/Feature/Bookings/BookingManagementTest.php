@@ -490,7 +490,7 @@ describe('bookings csv export', function () {
 });
 
 describe('booking details', function () {
-    test('show renders the booking with guest, payment, abilities and timeline', function () {
+    test('show renders the booking with guest, payment, abilities and history', function () {
         $booking = makeBooking();
         $admin = makeBookingAdmin();
         $booking->notes()->create(['user_id' => $admin->id, 'note' => 'Window seat please']);
@@ -509,6 +509,7 @@ describe('booking details', function () {
                 ->where('booking.abilities.can_cancel_check_in', false)
                 ->where('booking.notes.0.note', 'Window seat please')
                 ->where('booking.timeline.0.type', fn (string $type) => in_array($type, ['booking_created', 'payment'], true))
+                ->has('booking.timeline.0.data')
                 ->has('booking.move_options', 0));
     });
 
@@ -722,7 +723,8 @@ describe('moving a booking', function () {
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.move', $booking), ['departure_id' => $target->id, 'reason' => 'Weather', 'notify_guest' => true])
-            ->assertRedirect(route('bookings.show', $booking));
+            ->assertRedirect(route('bookings.show', $booking))
+            ->assertInertiaFlash('refresh_history', true);
 
         Notification::assertSentOnDemand(
             BookingTemplateNotification::class,
@@ -737,7 +739,8 @@ describe('moving a booking', function () {
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.move', $booking), ['departure_id' => $target->id, 'reason' => 'Weather'])
-            ->assertRedirect(route('bookings.show', $booking));
+            ->assertRedirect(route('bookings.show', $booking))
+            ->assertInertiaFlashMissing('refresh_history');
 
         Notification::assertNothingSent();
     });
@@ -827,7 +830,8 @@ describe('resending emails', function () {
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.resend-confirmation', $booking), ['type' => 'first'])
-            ->assertRedirect(route('bookings.show', $booking));
+            ->assertRedirect(route('bookings.show', $booking))
+            ->assertInertiaFlash('refresh_history', true);
 
         Notification::assertSentOnDemand(
             BookingTemplateNotification::class,
@@ -861,7 +865,8 @@ describe('resending emails', function () {
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.resend-operator', $booking))
-            ->assertRedirect(route('bookings.show', $booking));
+            ->assertRedirect(route('bookings.show', $booking))
+            ->assertInertiaFlash('refresh_history', true);
 
         Notification::assertSentOnDemand(
             BookingTemplateNotification::class,
@@ -900,7 +905,8 @@ describe('resending emails', function () {
 
         $this->actingAs(makeBookingAdmin())
             ->post(route('bookings.resend-confirmation', $booking), ['type' => 'first'])
-            ->assertRedirect(route('bookings.show', $booking));
+            ->assertRedirect(route('bookings.show', $booking))
+            ->assertInertiaFlashMissing('refresh_history');
 
         Notification::assertNothingSent();
         expect($booking->notifications()->count())->toBe(0);
@@ -926,7 +932,8 @@ describe('cancelling a booking', function () {
 
         $this->actingAs($admin)
             ->post(route('bookings.cancel', $booking), ['cancellation_source' => 'guest', 'reason' => 'Guest is ill'])
-            ->assertRedirect(route('bookings.show', $booking));
+            ->assertRedirect(route('bookings.show', $booking))
+            ->assertInertiaFlash('refresh_history', true);
 
         $booking->refresh();
         $cancellation = $booking->cancellations()->first();

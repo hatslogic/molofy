@@ -45,7 +45,7 @@ class BookingRepository
      *
      * @var list<string>
      */
-    private const LIST_WITH = [
+    public const LIST_WITH = [
         'contactDetail',
         'departure.experience',
         'departure.boat.provider',
@@ -65,15 +65,10 @@ class BookingRepository
         'departure.boat.boatType',
         'departure.boat.provider',
         'items',
-        'payments.refunds',
-        'checkIns.checkedInBy',
-        'checkIns.undoneBy',
+        'payments.refunds.cancellation',
+        'checkIns',
         'notes.user',
-        'moves.oldDeparture',
-        'moves.newDeparture',
-        'moves.movedBy',
-        'notifications.template',
-        'cancellations.cancelledBy',
+        'cancellations',
         'ticket',
     ];
 
@@ -226,7 +221,7 @@ class BookingRepository
      * @param  BookingFilters  $filters
      * @return Builder<BoatBooking>
      */
-    private function filteredQuery(array $filters): Builder
+    public function filteredQuery(array $filters): Builder
     {
         $search = $filters['search'] ?? '';
         $bookingStatuses = $this->splitFilterValues($filters['booking_status'] ?? '');

@@ -23,7 +23,10 @@ class BookingService
     /**
      * Create a new booking service instance.
      */
-    public function __construct(private readonly BookingRepository $bookingsRepository) {}
+    public function __construct(
+        private readonly BookingRepository $bookingsRepository,
+        private readonly BookingHistory $history,
+    ) {}
 
     /**
      * Get the filtered bookings as frontend-ready arrays.
@@ -82,6 +85,7 @@ class BookingService
     {
         $booking = $this->bookingsRepository->loadDetail($booking);
         $detail = BookingDetailResource::make($booking)->resolve();
+        $detail['timeline'] = $this->history->timeline($booking);
         $detail['move_options'] = $withMoveOptions && $detail['abilities']['can_move']
             ? $this->moveOptions($booking)
             : [];
@@ -94,7 +98,7 @@ class BookingService
      *
      * @param  array<string, mixed>  $data
      */
-    public function updateContact(BoatBooking $booking, array $data): void
+    public function updateContact(BoatBooking $booking, array $data, User $user): void
     {
         $booking->contactDetail()->updateOrCreate([], [
             'first_name' => $data['first_name'],
@@ -102,6 +106,8 @@ class BookingService
             'email' => $data['email'],
             'mobile_number' => $data['mobile_number'],
         ]);
+
+        $this->history->record($booking, 'contact_updated', $user);
     }
 
     /**
@@ -109,7 +115,10 @@ class BookingService
      */
     public function addNote(BoatBooking $booking, User $user, string $note): BoatBookingNote
     {
-        return $booking->notes()->create(['user_id' => $user->id, 'note' => $note]);
+        $created = $booking->notes()->create(['user_id' => $user->id, 'note' => $note]);
+        $this->history->record($booking, 'note', $user, ['note' => $note]);
+
+        return $created;
     }
 
     /**
@@ -127,6 +136,8 @@ class BookingService
             'undone_by' => $user->id,
             'undo_reason' => $reason,
         ]);
+
+        $this->history->checkInCancelled($booking, $checkIn->refresh(), $user);
 
         if (filled($note)) {
             $this->addNote($booking, $user, $note);

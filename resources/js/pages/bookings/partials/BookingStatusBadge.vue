@@ -18,6 +18,7 @@ const labels = computed<Record<string, string>>(() => ({
     pending: t('Pending'),
     failed: t('Failed'),
     refunded: t('Refunded'),
+    refunded_weather: t('Refunded (Weather)'),
     partially_refunded: t('Partially Refunded'),
     refund_pending: t('Refund Pending'),
     examination_required: t('Examination Required'),
@@ -40,6 +41,7 @@ const variants: Record<string, string> = {
     failed: 'danger',
     expired: 'secondary',
     refunded: 'info',
+    refunded_weather: 'warning',
     not_checked_in: 'secondary',
 };
 

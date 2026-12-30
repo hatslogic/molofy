@@ -3,10 +3,13 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { BCard, BCardBody, BCol, BRow } from 'bootstrap-vue-next';
 import { computed } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
+import DashboardOverview from '@/pages/dashboard/partials/DashboardOverview.vue';
 import PageBreadcrumb from '@/theme/components/PageBreadcrumb.vue';
-import StatCard, { type StatItem } from '@/theme/components/StatCard.vue';
 import Icon from '@/theme/components/wrappers/Icon.vue';
 import { experiences, qr } from '@/routes/operator';
+import type { DashboardPageProps } from '@/types/dashboard';
+
+defineProps<DashboardPageProps>();
 
 const page = usePage();
 const { t } = useTranslations();
@@ -16,36 +19,6 @@ const isOperator = computed(() =>
     page.props.auth.permissions.includes('Operator Portal Access'),
 );
 const scanKey = computed(() => page.props.operator?.scan_key ?? null);
-
-const stats = computed<StatItem[]>(() => [
-    {
-        title: t('Sessions'),
-        display: '1',
-        icon: 'pulse-line',
-        bgClass: 'text-bg-primary',
-        change: t('Active'),
-        changeType: 'up',
-        note: t('Current Device'),
-    },
-    {
-        title: t('Security'),
-        display: '2FA',
-        icon: 'shield-check-line',
-        bgClass: 'text-bg-success',
-        change: t('Review'),
-        changeType: 'up',
-        note: t('In Account Settings'),
-    },
-    {
-        title: t('Profile'),
-        display: '100%',
-        icon: 'user-line',
-        bgClass: 'text-bg-info',
-        change: t('Complete'),
-        changeType: 'up',
-        note: t('Keep details up to date'),
-    },
-]);
 </script>
 
 <template>
@@ -129,6 +102,14 @@ const stats = computed<StatItem[]>(() => [
             </BRow>
         </template>
 
+        <DashboardOverview
+            v-else-if="filterOptions"
+            :filter-options="filterOptions"
+            :overview="overview"
+            :operators="operators"
+            :bookings="bookings"
+        />
+
         <template v-else>
             <PageBreadcrumb :title="t('Dashboard')" :parent="t('Welcome')" />
 
@@ -146,12 +127,6 @@ const stats = computed<StatItem[]>(() => [
                     </p>
                 </BCardBody>
             </BCard>
-
-            <BRow class="g-3">
-                <BCol v-for="(item, index) in stats" :key="index" xl="4" md="6">
-                    <StatCard :item="item" />
-                </BCol>
-            </BRow>
         </template>
     </div>
 </template>

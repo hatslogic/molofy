@@ -2,8 +2,10 @@
 
 namespace App\Modules\Provider\Services;
 
+use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
+use App\Modules\Booking\Services\BookingHistory;
 use App\Modules\Booking\Services\BookingStateService;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Repositories\OperatorCheckInRepository;
@@ -23,6 +25,7 @@ class OperatorCheckInService
     public function __construct(
         private readonly BookingStateService $state,
         private readonly OperatorCheckInRepository $bookings,
+        private readonly BookingHistory $history,
     ) {}
 
     /**
@@ -89,6 +92,8 @@ class OperatorCheckInService
             ));
 
             $booking->setRelation('checkIns', $booking->checkIns->push($checkIn));
+            $user = Auth::user();
+            $this->history->checkIn($booking, $checkIn, $user instanceof User ? $user : null);
 
             return $this->format($booking);
         });

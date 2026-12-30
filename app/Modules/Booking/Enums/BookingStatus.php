@@ -80,6 +80,21 @@ enum BookingStatus: string
     }
 
     /**
+     * Statuses reported on the down payment dashboard.
+     *
+     * @return list<string>
+     */
+    public static function reportable(): array
+    {
+        return [
+            self::Confirmed->value,
+            self::PartiallyCancelled->value,
+            self::Cancelled->value,
+            self::PaymentUnresolved->value,
+        ];
+    }
+
+    /**
      * Statuses whose remaining item quantities occupy departure seats.
      *
      * @return list<string>

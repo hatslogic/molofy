@@ -19,6 +19,7 @@ class BookingMoveService
     public function __construct(
         private BookingStateService $stateService,
         private readonly SeatInventory $seatInventory,
+        private readonly BookingHistory $history,
     ) {}
 
     /**
@@ -46,16 +47,18 @@ class BookingMoveService
 
             $booking->update(['departure_id' => $target->id]);
             $booking->holds()->where('status', 'active')->update(['departure_id' => $target->id]);
-            $booking->moves()->create([
+            $move = $booking->moves()->create([
                 'old_departure_id' => $oldDepartureId,
                 'new_departure_id' => $target->id,
                 'seat_count' => $seatCount,
                 'reason' => $reason,
                 'moved_by' => $user->id,
             ]);
+            $this->history->moved($booking, $move, $user);
 
             if (filled($note)) {
                 $booking->notes()->create(['user_id' => $user->id, 'note' => $note]);
+                $this->history->record($booking, 'note', $user, ['note' => $note]);
             }
         });
     }

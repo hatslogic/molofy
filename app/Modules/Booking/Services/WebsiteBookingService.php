@@ -69,6 +69,7 @@ class WebsiteBookingService
         private readonly BoatCancellationSettingService $cancellationSettings,
         private readonly BookingTicketService $tickets,
         private readonly BookingPricer $pricer,
+        private readonly BookingHistory $history,
     ) {}
 
     /**
@@ -705,6 +706,10 @@ class WebsiteBookingService
         }
 
         if (! $hasVisitor) {
+            if ($existing === null) {
+                $this->history->created($booking);
+            }
+
             return $booking;
         }
 
@@ -722,6 +727,10 @@ class WebsiteBookingService
         ]);
 
         $this->syncNewsletterConsent($booking, ($input['newsletter'] ?? false) === true);
+
+        if ($existing === null) {
+            $this->history->created($booking->unsetRelation('contactDetail'));
+        }
 
         return $booking;
     }

@@ -6,6 +6,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCancellation;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
+use App\Modules\Booking\Services\BookingHistory;
 use App\Modules\Experience\Models\BoatDeparture;
 use App\Modules\Experience\Models\BoatExperience;
 use App\Modules\Experience\Services\DepartureClosureService;
@@ -202,6 +203,8 @@ class DemoBookingSeeder extends Seeder
             ]);
         }
 
+        app(BookingHistory::class)->created($booking);
+
         return $booking->load('items');
     }
 
@@ -250,7 +253,7 @@ class DemoBookingSeeder extends Seeder
             $booking->update(['booking_status' => 'cancelled', 'cancelled_at' => now()]);
         }
 
-        BoatRefund::query()->create([
+        $refund = BoatRefund::query()->create([
             'payment_id' => $booking->payments()->sole()->id,
             'cancellation_id' => $cancellation->id,
             'external_refund_id' => $refundStatus === 'succeeded' ? "re_demo_{$booking->booking_reference}" : null,
@@ -261,6 +264,10 @@ class DemoBookingSeeder extends Seeder
             'initiated_by' => $this->admin->id,
             'refunded_at' => $refundStatus === 'succeeded' ? now() : null,
         ]);
+
+        $history = app(BookingHistory::class);
+        $history->cancelled($booking, $cancellation, $this->admin);
+        $history->refund($booking, $refund, $this->admin);
     }
 
     /**
@@ -286,7 +293,7 @@ class DemoBookingSeeder extends Seeder
     {
         $guests = (int) $booking->items->sum('quantity');
 
-        BoatBookingCheckIn::query()->create([
+        $checkIn = BoatBookingCheckIn::query()->create([
             'booking_id' => $booking->id,
             'departure_id' => $departure->id,
             'provider_id' => $departure->boat->provider_id,
@@ -296,5 +303,7 @@ class DemoBookingSeeder extends Seeder
             'seat_count' => $guests,
             'checked_in_at' => now(),
         ]);
+
+        app(BookingHistory::class)->checkIn($booking, $checkIn, $this->admin);
     }
 }
