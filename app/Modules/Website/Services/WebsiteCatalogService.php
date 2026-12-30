@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  * @phpstan-type WebsiteBoatAmenity array{icon: string, label: string}
  * @phpstan-type WebsiteDeposit array{rule_type: string, percentage: float|null, fixed_amount: float|null}
  * @phpstan-type WebsiteExperienceDetail array{id: int, slug: string, name: string, headline: string, typeLabel: string, vessel: string, location: string, departure: string, capacity: int, priceAdult: string, priceChild: string, adultLabel: string, childLabel: string, adultAgeRange: string|null, childAgeRange: string|null, languages: list<string>, included: list<string>, bring: list<string>, itinerary: list<string>, requirements: list<string>, gallery: list<string>, intro: string, description: list<string>, specs: array<string, string>, amenities: list<WebsiteBoatAmenity>, time: string, duration: string, guidelines: list<string>, policy: list<string>, deposit: WebsiteDeposit}
- * @phpstan-type WebsiteAvailabilityDay array{free: int, status: string, adultPrice: string, childPrice: string}
+ * @phpstan-type WebsiteAvailabilityDay array{free: int, status: string, time: string, adultPrice: string, childPrice: string}
  * @phpstan-type WebsiteGalleryItem array{src: string, caption: string, alt: string, wide: bool, tall: bool, path: string, filename: string}
  */
 class WebsiteCatalogService
@@ -252,15 +252,26 @@ class WebsiteCatalogService
         $experience = $departure === null ? null : $departure->experience;
         $slug = $experience === null ? '' : (string) $experience->slug;
 
-        if ($slug !== '') {
-            $detail = $this->findDetailBySlug($slug);
+        $detail = $slug === '' ? null : $this->findDetailBySlug($slug);
 
-            if ($detail !== null) {
-                return $detail;
-            }
+        if ($detail === null) {
+            return $this->minimalDetailForBooking($booking, $slug);
         }
 
-        return $this->minimalDetailForBooking($booking, $slug);
+        $timezone = (string) ($departure->boat->timezone ?: config('app.timezone'));
+
+        return [...$detail, 'time' => $this->departureTime($departure, $timezone)];
+    }
+
+    /**
+     * Departure and return time of a departure in the given timezone.
+     */
+    private function departureTime(BoatDeparture $departure, string $timezone): string
+    {
+        $start = $departure->departure_at->copy()->setTimezone($timezone)->format('H:i');
+        $end = $departure->return_at->copy()->setTimezone($timezone)->format('H:i');
+
+        return "{$start} – {$end}";
     }
 
     /**
@@ -274,8 +285,6 @@ class WebsiteCatalogService
         $experience = $departure === null ? null : $departure->experience;
         $boat = $departure === null ? null : $departure->boat;
         $timezone = (string) (($boat === null ? null : $boat->timezone) ?: config('app.timezone'));
-        $start = $departure === null ? '' : $departure->departure_at->copy()->setTimezone($timezone)->format('H:i');
-        $end = $departure === null ? '' : $departure->return_at->copy()->setTimezone($timezone)->format('H:i');
 
         return [
             'id' => $experience === null ? 0 : (int) $experience->id,
@@ -303,7 +312,7 @@ class WebsiteCatalogService
             'description' => [],
             'specs' => [],
             'amenities' => [],
-            'time' => "{$start} – {$end}",
+            'time' => $departure === null ? '' : $this->departureTime($departure, $timezone),
             'duration' => '',
             'guidelines' => [],
             'policy' => [],
@@ -370,7 +379,7 @@ class WebsiteCatalogService
             ->where('departure_at', '>=', $from->copy()->utc())
             ->where('departure_at', '<', $to->copy()->utc())
             ->orderBy('departure_at')
-            ->get(['id', 'departure_at', 'seat_limit', 'status']);
+            ->get(['id', 'departure_at', 'return_at', 'seat_limit', 'status']);
 
         if ($departures->isEmpty()) {
             return [];
@@ -392,6 +401,7 @@ class WebsiteCatalogService
                 $availability[$date] = [
                     'free' => $free,
                     'status' => $status,
+                    'time' => $this->departureTime($departure, $timezone),
                     'adultPrice' => $this->formatMoney($this->resolvedCategoryPrice($experience, 'adult', $localDate)),
                     'childPrice' => $this->formatMoney($this->resolvedCategoryPrice($experience, 'child', $localDate, true)),
                 ];

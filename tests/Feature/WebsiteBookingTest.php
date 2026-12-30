@@ -120,6 +120,31 @@ test('summary redirects to visitor information when the pending booking session 
         ->assertRedirect(route('booking.visitor-information'));
 });
 
+test('booking steps show the time of the selected departure', function () {
+    $experience = bookingWebsiteExperience();
+    bookingOpenDeparture($experience);
+
+    $this->withSession([
+        BookingController::DRAFT_SESSION_KEY => [...bookingDraftPayload($experience), 'date' => null],
+    ])->get(route('booking.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('availability.2027-06-18.time', '10:00 – 16:00')
+            ->where('experience.time', fn (string $time): bool => str_starts_with($time, '09:00')));
+
+    $this->post(route('booking.visitor-information.store'), [
+        ...bookingDraftPayload($experience),
+        ...bookingVisitorPayload(),
+    ])->assertRedirect(route('booking.summary'));
+
+    foreach (['booking.create', 'booking.visitor-information', 'booking.summary'] as $step) {
+        $this->get(route($step))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('experience.time', '10:00 – 16:00'));
+    }
+});
+
 test('draft post reserves seats with an active hold and continues to visitor information', function () {
     $experience = bookingWebsiteExperience();
     bookingOpenDeparture($experience);
@@ -432,7 +457,8 @@ test('confirmation page shows the boarding qr code when a confirmed booking has 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Confirmation')
-            ->where('booking.qrPayload', $qrPayload));
+            ->where('booking.qrPayload', $qrPayload)
+            ->where('booking.experience.time', '10:00 – 16:00'));
 });
 
 test('confirmation page returns not found for an unknown booking token', function () {
@@ -545,6 +571,14 @@ test('confirmation page is rate limited', function () {
     $this->get(route('booking.confirmation', ['token' => $token]))
         ->assertTooManyRequests();
 });
+
+test('booking submissions are rate limited', function (string $route) {
+    for ($attempt = 0; $attempt < 20; $attempt++) {
+        $this->post(route($route))->assertRedirect();
+    }
+
+    $this->post(route($route))->assertTooManyRequests();
+})->with(['booking.start', 'booking.draft', 'booking.visitor-information.store', 'booking.store']);
 
 test('june month prices are snapshotted on a reserved booking while july keeps base prices', function () {
     $experience = bookingWebsiteExperience();
