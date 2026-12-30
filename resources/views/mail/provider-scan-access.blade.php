@@ -7,7 +7,9 @@
 {{ __('Open scan link') }}
 </x-mail::button>
 
+<x-mail::panel>
 **{{ __('Your PIN') }}:** `{{ $pin }}`
+</x-mail::panel>
 
 {{ __('Open the link and enter the PIN when asked to sign in.') }}
 

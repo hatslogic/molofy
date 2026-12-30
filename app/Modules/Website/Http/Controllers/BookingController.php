@@ -225,6 +225,7 @@ class BookingController extends Controller
             $experience = $this->catalog->findDetailBySlug($slug);
             abort_if($experience === null, 404);
             $availability = $this->catalog->availabilityBySlug($slug);
+            $experience['time'] = $availability[$draft['date'] ?? '']['time'] ?? $experience['time'];
         }
 
         return [

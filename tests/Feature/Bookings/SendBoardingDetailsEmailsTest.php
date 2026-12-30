@@ -195,3 +195,21 @@ test('queued boarding details are delivered only while the booking and recipient
         expect($booking->notifications()->count())->toBe(2);
     }
 })->with(['none', 'cancelled', 'departure cancelled', 'moved', 'contact changed', 'departed', 'postponed']);
+
+test('booking emails use the branded layout in the booking language', function () {
+    $booking = boardingBooking(120, ['locale' => 'de']);
+    app(BookingNotificationService::class)->sendConfirmation($booking, 'second');
+    $notification = Notification::sent(new AnonymousNotifiable, BookingTemplateNotification::class)->sole();
+
+    $messages = [];
+    Event::listen(MessageSent::class, function (MessageSent $event) use (&$messages): void {
+        $messages[] = $event->message;
+    });
+
+    (new ChannelManager(app()))->sendNow((new AnonymousNotifiable)->route('mail', 'guest@example.com'), $notification);
+    $message = $messages[0];
+
+    expect($notification->locale)->toBe('de')
+        ->and($message->getHtmlBody())->toContain('class="panel"', asset('images/logo.png'), 'Treffpunkt', 'Datenschutzerklärung')
+        ->and($message->getTextBody())->toContain('2027 MOLOFY. Alle Rechte vorbehalten.');
+});

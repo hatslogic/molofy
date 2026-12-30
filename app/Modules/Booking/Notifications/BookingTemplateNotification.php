@@ -6,6 +6,7 @@ use App\Modules\Booking\Enums\BookingStatus;
 use App\Modules\Booking\Models\BoatEmailNotification;
 use App\Modules\Booking\Services\BookingHistory;
 use App\Modules\Booking\Services\BookingNotificationService;
+use App\Modules\Booking\Services\BookingOverviewPdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -39,34 +40,38 @@ class BookingTemplateNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * Send boarding details only to the current guest of an eligible booking.
+     * Send guest booking emails only while the booking and recipient are still eligible.
      */
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        $log = BoatEmailNotification::query()->find($this->logId);
+        $log = BoatEmailNotification::query()->with('template')->find($this->logId);
 
         if ($log === null) {
             return false;
         }
 
-        if (! str_starts_with((string) $log->deduplication_key, 'boarding-details:')) {
+        $boarding = str_starts_with((string) $log->deduplication_key, 'boarding-details:');
+        if (! $boarding && ! $this->hasOverview($log)) {
             return true;
         }
 
         $booking = $log->booking()->with(['contactDetail', 'departure'])->first();
         $departure = $booking === null ? null : $booking->departure;
         $contact = $booking === null ? null : $booking->contactDetail;
-
-        if (
-            $booking !== null
-            && $departure !== null
+        $eligible = $booking !== null
             && $contact !== null
             && in_array($booking->booking_status, BookingStatus::confirmed(), true)
-            && $departure->status !== 'cancelled'
-            && $log->deduplication_key === "boarding-details:{$booking->id}:{$booking->departure_id}"
-            && $contact->email === $log->recipient_email
-            && $departure->departure_at->isFuture()
-            && $departure->departure_at->lt(now(BookingNotificationService::BOARDING_TIMEZONE)->startOfDay()->addDay())
+            && $contact->email === $log->recipient_email;
+
+        if (
+            $eligible
+            && (! $boarding || (
+                $departure !== null
+                && $departure->status !== 'cancelled'
+                && $log->deduplication_key === "boarding-details:{$booking->id}:{$booking->departure_id}"
+                && $departure->departure_at->isFuture()
+                && $departure->departure_at->lt(now(BookingNotificationService::BOARDING_TIMEZONE)->startOfDay()->addDay())
+            ))
         ) {
             return true;
         }
@@ -84,23 +89,38 @@ class BookingTemplateNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
-        BoatEmailNotification::query()->whereKey($this->logId)->update([
-            'status' => 'sent',
-            'sent_at' => now(),
-        ]);
-
-        $log = BoatEmailNotification::query()->with(['booking', 'template'])->find($this->logId);
-
-        if ($log?->booking !== null) {
-            app(BookingHistory::class)->email($log->booking, $log);
-        }
-
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject($this->subjectLine)
             ->markdown('mail.booking-template', [
                 'subjectLine' => $this->subjectLine,
                 'body' => $this->body,
             ]);
+
+        $log = BoatEmailNotification::query()->with(['booking', 'template'])->find($this->logId);
+
+        if ($log?->booking !== null && $this->hasOverview($log)) {
+            $pdf = app(BookingOverviewPdf::class);
+            $mail->attachData($pdf->render($log->booking, (string) $log->locale), $pdf->filename($log->booking), ['mime' => 'application/pdf']);
+        }
+
+        $log?->update(['status' => 'sent', 'sent_at' => now()]);
+
+        if ($log?->booking !== null) {
+            app(BookingHistory::class)->email($log->booking, $log);
+        }
+
+        return $mail;
+    }
+
+    /**
+     * Whether the email is a confirmation or boarding email that carries the booking overview.
+     */
+    private function hasOverview(BoatEmailNotification $log): bool
+    {
+        return in_array($log->template?->template_code, [
+            BookingNotificationService::FIRST_CONFIRMATION,
+            BookingNotificationService::SECOND_CONFIRMATION,
+        ], true);
     }
 
     /**

@@ -1,0 +1,248 @@
+/* Colours mirror resources/js/website/scss/_variables.scss. */
+
+body {
+    -webkit-text-size-adjust: 100%;
+    background-color: #ebe2d2;
+    color: #46546a;
+    font-family: 'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+td {
+    color: #46546a;
+    font-family: 'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+    color: #0c2340;
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-weight: 500;
+    line-height: 1.2;
+    margin: 0 0 24px;
+    overflow-wrap: break-word;
+    text-align: center;
+}
+
+h1 {
+    font-size: 36px;
+}
+
+h2 {
+    font-size: 26px;
+}
+
+h3 {
+    font-size: 20px;
+}
+
+p {
+    color: #46546a;
+    font-size: 16px;
+    line-height: 1.7;
+    margin: 0 0 16px;
+    text-align: center;
+}
+
+ul,
+ol {
+    font-size: 16px;
+    line-height: 1.7;
+    margin: 0 0 16px;
+    text-align: left;
+}
+
+blockquote {
+    border-left: 4px solid #d4a63c;
+    margin: 0 0 16px;
+    padding: 4px 20px;
+}
+
+blockquote p,
+th,
+.table td {
+    text-align: left;
+}
+
+strong {
+    color: #0c2340;
+}
+
+a {
+    color: #856314;
+}
+
+img {
+    border: 0;
+    max-width: 100%;
+}
+
+.wrapper {
+    background-color: #ebe2d2;
+    width: 100%;
+}
+
+.wrapper-cell {
+    padding: 32px 0;
+}
+
+.card {
+    background-color: #fcf8f1;
+    margin: 0 auto;
+    width: 600px;
+}
+
+.header {
+    background-color: #0c2340;
+    border-bottom: 3px solid #d4a63c;
+    padding: 36px 20px;
+    text-align: center;
+}
+
+.header a,
+.logo {
+    color: #ffffff;
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    text-decoration: none;
+}
+
+.logo {
+    display: block;
+    height: 55px;
+    margin: 0 auto;
+    width: 220px;
+}
+
+.content-cell {
+    background-color: #fcf8f1;
+    padding: 48px 44px 32px;
+    text-align: center;
+}
+
+.action {
+    margin: 36px auto 28px;
+    text-align: center;
+    width: 100%;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 8px;
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.button-blue,
+.button-primary,
+.button-green,
+.button-success {
+    background-color: #d4a63c;
+    border-bottom: 14px solid #d4a63c;
+    border-left: 28px solid #d4a63c;
+    border-right: 28px solid #d4a63c;
+    border-top: 14px solid #d4a63c;
+    color: #0c2340;
+}
+
+.button-red,
+.button-error {
+    background-color: #b42318;
+    border-bottom: 14px solid #b42318;
+    border-left: 28px solid #b42318;
+    border-right: 28px solid #b42318;
+    border-top: 14px solid #b42318;
+    color: #ffffff;
+}
+
+.panel {
+    border: 1px solid #ddd2c0;
+    border-radius: 12px;
+    border-top: 3px solid #d4a63c;
+    margin: 24px 0;
+}
+
+.panel-content {
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 20px 24px;
+}
+
+.panel-item {
+    padding: 0;
+}
+
+.panel-content p {
+    color: #46546a;
+    font-size: 15px;
+    margin: 0 0 8px;
+    text-align: left;
+}
+
+.panel-item p:last-of-type {
+    margin-bottom: 0;
+}
+
+code {
+    color: #0c2340;
+    font-family: Menlo, Consolas, 'Courier New', monospace;
+}
+
+.table table {
+    margin: 24px auto;
+    width: 100%;
+}
+
+.subcopy {
+    border-top: 1px solid #ddd2c0;
+    margin-top: 32px;
+}
+
+.subcopy td {
+    padding-top: 20px;
+}
+
+.subcopy p {
+    color: #5c6678;
+    font-size: 13px;
+    margin: 0 0 16px;
+}
+
+.break-all,
+.break-all a {
+    word-break: break-all;
+}
+
+.footer {
+    background-color: #f3ebe0;
+    border-top: 1px solid #ddd2c0;
+    padding: 28px 20px;
+    text-align: center;
+}
+
+.footer p {
+    color: #5c6678;
+    font-size: 14px;
+    margin: 0 0 8px;
+}
+
+.footer a {
+    color: #0c2340;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.footer .copyright {
+    font-size: 13px;
+    margin: 0;
+}
