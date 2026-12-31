@@ -5,7 +5,6 @@ namespace App\Modules\Website\Http\Controllers;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Booking\Services\BookingNotificationService;
-use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\WebsiteBookingService;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\Core\Support\Money;
@@ -14,6 +13,7 @@ use App\Modules\Website\Http\Requests\QuoteWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StartWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingVisitorRequest;
+use App\Modules\Website\Services\Captcha;
 use App\Modules\Website\Services\WebsiteCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +37,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly WebsiteCatalogService $catalog,
         private readonly WebsiteBookingService $bookings,
-        private readonly BookingTicketService $tickets,
+        private readonly Captcha $captcha,
     ) {}
 
     /**
@@ -92,7 +92,7 @@ class BookingController extends Controller
     public function storeDraft(StoreWebsiteBookingRequest $request): RedirectResponse
     {
         $draft = $request->draftData();
-        $booking = $this->bookings->reserveDraft($draft, $this->sessionBookingId($request));
+        $booking = $this->bookings->reserveDraft($draft, $this->sessionBookingId($request), ...$this->holdHashes($request));
         $this->catalog->forgetAvailabilityBySlug($draft['boat']);
 
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
@@ -112,6 +112,7 @@ class BookingController extends Controller
             ...$this->bookingProps($request),
             'visitor' => $pending === null ? null : $this->visitorFromBooking($pending),
             'quote' => $pending === null ? null : $this->bookings->quoteFromBooking($pending),
+            'captchaKey' => $this->captcha->siteKey(),
         ]);
     }
 
@@ -124,7 +125,7 @@ class BookingController extends Controller
         $booking = $this->bookings->savePendingBooking([
             ...$draft,
             ...$request->visitorData(),
-        ], $this->sessionBookingId($request));
+        ], $this->sessionBookingId($request), ...$this->holdHashes($request));
         $this->catalog->forgetAvailabilityBySlug($draft['boat']);
 
         $request->session()->put(self::DRAFT_SESSION_KEY, $draft);
@@ -264,6 +265,21 @@ class BookingController extends Controller
     }
 
     /**
+     * Hash the IP and session for hold limits.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function holdHashes(Request $request): array
+    {
+        $key = (string) config('app.key');
+
+        return [
+            hash_hmac('sha256', (string) $request->ip(), $key),
+            hash_hmac('sha256', $request->session()->getId(), $key),
+        ];
+    }
+
+    /**
      * Pending booking id stored for the current wizard session.
      */
     private function sessionBookingId(Request $request): ?int
@@ -377,7 +393,6 @@ class BookingController extends Controller
             'consents',
             'departure.experience',
             'departure.boat',
-            'ticket',
         ]);
 
         $departure = $booking->departure;
@@ -426,7 +441,7 @@ class BookingController extends Controller
             'quote' => $this->bookings->quoteFromBooking($booking),
             'experience' => $experience,
             'visitor' => $this->visitorFromBooking($booking),
-            'qrPayload' => $this->tickets->payload($booking->ticket ?? $this->tickets->issue($booking)),
+            'qrPayload' => (string) $booking->secure_token_encrypted,
         ];
     }
 }

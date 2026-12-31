@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'locale', 'sidebar_state']);
+        $middleware->authenticateSessions();
 
         $middleware->web(append: [
             SetLocale::class,

@@ -17,7 +17,11 @@ class ProviderType extends Model
 
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'code',
+        'name',
+        'is_active',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

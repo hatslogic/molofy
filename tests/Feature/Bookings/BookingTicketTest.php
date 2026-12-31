@@ -46,7 +46,7 @@ function makeTicketBooking(): BoatBooking
     return $booking->refresh();
 }
 
-test('issued boarding payloads validate and booking references do not', function () {
+test('issuing a boarding ticket creates one ticket and returns it on repeated calls', function () {
     $booking = BoatBooking::factory()->create([
         'booking_status' => 'confirmed',
         'confirmed_at' => now(),
@@ -54,12 +54,13 @@ test('issued boarding payloads validate and booking references do not', function
     $tickets = app(BookingTicketService::class);
 
     $ticket = $tickets->issue($booking);
-    $payload = $tickets->payload($ticket);
 
-    expect($payload)->not->toBe($booking->booking_reference)
-        ->and($tickets->findValidByPayload($payload)?->id)->toBe($ticket->id)
-        ->and($tickets->findValidByPayload($booking->booking_reference))->toBeNull()
-        ->and($tickets->findValidByPayload($payload.'x'))->toBeNull();
+    expect($ticket->booking_id)->toBe($booking->id)
+        ->and($ticket->issued_at)->not->toBeNull()
+        ->and($ticket->revoked_at)->toBeNull()
+        ->and($tickets->issue($booking)->id)->toBe($ticket->id);
+
+    $this->assertDatabaseCount('boat_booking_tickets', 1);
 });
 
 test('full cancellation revokes the boarding ticket', function () {
@@ -71,8 +72,6 @@ test('full cancellation revokes the boarding ticket', function () {
     $booking = makeTicketBooking();
     $tickets = app(BookingTicketService::class);
     $ticket = $tickets->issue($booking);
-    $payload = $tickets->payload($ticket);
-
     $admin = User::factory()->create(['is_platform_admin' => true, 'email_verified_at' => now()]);
     $admin->syncRoles(['platform_admin']);
 
@@ -80,6 +79,5 @@ test('full cancellation revokes the boarding ticket', function () {
         ->post(route('bookings.cancel', $booking), ['cancellation_source' => 'guest', 'reason' => 'Guest is ill'])
         ->assertRedirect(route('bookings.show', $booking));
 
-    expect($ticket->fresh()->revoked_at)->not->toBeNull()
-        ->and($tickets->findValidByPayload($payload))->toBeNull();
+    expect($ticket->fresh()->revoked_at)->not->toBeNull();
 });

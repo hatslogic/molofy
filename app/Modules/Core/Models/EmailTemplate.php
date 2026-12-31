@@ -8,7 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EmailTemplate extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'template_code',
+        'locale',
+        'subject',
+        'body',
+        'version',
+        'is_active',
+    ];
 
     protected function casts(): array
     {

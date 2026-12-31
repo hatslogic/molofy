@@ -10,6 +10,7 @@ use App\Modules\Booking\Models\BoatBookingNote;
 use App\Modules\Booking\Repositories\BookingRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -90,18 +91,21 @@ class BookingService
     }
 
     /**
-     * Update the guest contact details of the booking.
+     * Update the guest contact details of the booking and return the changed field names.
      *
      * @param  array<string, mixed>  $data
+     * @return list<string>
      */
-    public function updateContact(BoatBooking $booking, array $data): void
+    public function updateContact(BoatBooking $booking, array $data): array
     {
-        $booking->contactDetail()->updateOrCreate([], [
+        $contact = $booking->contactDetail()->updateOrCreate([], [
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'email' => $data['email'],
             'mobile_number' => $data['mobile_number'],
         ]);
+
+        return array_keys(Arr::except($contact->getChanges(), 'updated_at'));
     }
 
     /**

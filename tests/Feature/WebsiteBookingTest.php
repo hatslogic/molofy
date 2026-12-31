@@ -4,149 +4,16 @@ use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingHold;
 use App\Modules\Booking\Models\BoatBookingTicket;
 use App\Modules\Booking\Notifications\BookingTemplateNotification;
-use App\Modules\Booking\Services\BookingTicketService;
 use App\Modules\Booking\Services\SeatInventory;
 use App\Modules\Core\Database\Seeders\EmailTemplateSeeder;
 use App\Modules\Core\Models\LegalDocument;
 use App\Modules\Experience\Database\Seeders\BoatExperienceSeasonSeeder;
 use App\Modules\Experience\Models\BoatCategoryPrice;
-use App\Modules\Experience\Models\BoatDeparture;
-use App\Modules\Experience\Models\BoatExperience;
-use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Experience\Models\BoatExperienceSeason;
 use App\Modules\Website\Http\Controllers\BookingController;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
-
-/**
- * Create an active public experience with adult/child pricing for booking tests.
- */
-function bookingWebsiteExperience(array $overrides = []): BoatExperience
-{
-    $experience = BoatExperience::factory()->create(array_merge([
-        'slug' => 'booking-island-hop',
-        'is_active' => true,
-        'title' => [
-            'de' => 'Insel-Ausflug',
-            'en' => 'Island hop',
-            'it' => 'Giro delle isole',
-        ],
-        'short_description' => [
-            'de' => 'Tagesausflug.',
-            'en' => 'A day trip.',
-            'it' => 'Gita di un giorno.',
-        ],
-        'description' => [
-            'de' => 'Beschreibung.',
-            'en' => 'Description.',
-            'it' => 'Descrizione.',
-        ],
-    ], $overrides));
-
-    $experience->boat->update([
-        'is_active' => true,
-        'timezone' => 'Europe/Rome',
-    ]);
-
-    BoatExperienceCategory::factory()->create([
-        'experience_id' => $experience->id,
-        'code' => 'adult',
-        'name' => [
-            'de' => 'Erwachsene',
-            'en' => 'Adults',
-            'it' => 'Adulti',
-        ],
-        'base_price' => '150.00',
-        'consumes_seat' => true,
-        'is_active' => true,
-        'sort_order' => 0,
-    ]);
-
-    BoatExperienceCategory::factory()->create([
-        'experience_id' => $experience->id,
-        'code' => 'child',
-        'name' => [
-            'de' => 'Kinder',
-            'en' => 'Children',
-            'it' => 'Bambini',
-        ],
-        'base_price' => '90.00',
-        'consumes_seat' => true,
-        'is_active' => true,
-        'sort_order' => 1,
-    ]);
-
-    return $experience->fresh(['boat', 'categories']);
-}
-
-/**
- * Open a departure on the given local calendar day for an experience.
- */
-function bookingOpenDeparture(BoatExperience $experience, string $localDate = '2027-06-18', int $seatLimit = 10): BoatDeparture
-{
-    $start = Carbon::parse("{$localDate} 10:00:00", 'Europe/Rome')->utc();
-
-    return BoatDeparture::factory()->create([
-        'experience_id' => $experience->id,
-        'boat_id' => $experience->boat_id,
-        'departure_at' => $start,
-        'return_at' => $start->copy()->addHours(6),
-        'status' => 'open',
-        'seat_limit' => $seatLimit,
-        'physical_capacity' => max($seatLimit, 12),
-    ]);
-}
-
-/**
- * Valid visitor payload for website booking posts.
- *
- * @return array<string, mixed>
- */
-function bookingVisitorPayload(array $overrides = []): array
-{
-    return array_merge([
-        'firstName' => 'Alex',
-        'lastName' => 'Example',
-        'email' => 'alex@example.com',
-        'phone' => '+49 170 1234567',
-        'street' => 'Example Street 12',
-        'postalCity' => '80331 Munich',
-        'country' => 'Germany',
-        'referral' => 'Google search',
-        'requests' => 'Window seat please',
-        'newsletter' => true,
-    ], $overrides);
-}
-
-/**
- * Draft query fields for an experience booking.
- *
- * @return array<string, mixed>
- */
-function bookingDraftPayload(BoatExperience $experience, array $overrides = []): array
-{
-    return array_merge([
-        'boat' => $experience->slug,
-        'date' => '2027-06-18',
-        'adults' => 2,
-        'children' => 1,
-    ], $overrides);
-}
-
-/**
- * Confirm payload with the required legal acceptances.
- *
- * @return array<string, mixed>
- */
-function bookingConfirmPayload(BoatExperience $experience, array $overrides = []): array
-{
-    return bookingDraftPayload($experience, array_merge([
-        'accept_terms' => true,
-        'accept_withdrawal' => true,
-    ], $overrides));
-}
 
 beforeEach(function () {
     app()->setLocale('en');
@@ -362,11 +229,10 @@ test('confirm post confirms the pending booking', function () {
         ->and($booking->ticket)->toBeInstanceOf(BoatBookingTicket::class)
         ->and($booking->ticket?->revoked_at)->toBeNull();
 
-    $qrPayload = Crypt::decryptString((string) $booking->ticket?->qr_token_encrypted);
+    $qrPayload = (string) $booking->secure_token_encrypted;
 
     expect($qrPayload)->not->toBe($booking->booking_reference)
-        ->and(app(BookingTicketService::class)->findValidByPayload($qrPayload)?->id)->toBe($booking->ticket?->id)
-        ->and(app(BookingTicketService::class)->findValidByPayload($booking->booking_reference))->toBeNull();
+        ->and(hash('sha256', Crypt::decryptString($qrPayload)))->toBe($booking->secure_token_hash);
 
     $this->get($confirmationUrl)
         ->assertOk()
@@ -559,7 +425,7 @@ test('confirm post rejects missing pending booking session', function () {
     expect(BoatBooking::query()->count())->toBe(0);
 });
 
-test('confirmation page issues a boarding ticket when a confirmed booking has none', function () {
+test('confirmation page shows the boarding qr code when a confirmed booking has no ticket', function () {
     $experience = bookingWebsiteExperience();
     bookingOpenDeparture($experience);
 
@@ -583,11 +449,9 @@ test('confirmation page issues a boarding ticket when a confirmed booking has no
     $this->get(route('booking.confirmation', ['token' => $token]))
         ->assertOk();
 
-    $ticket = $booking->fresh(['ticket'])->ticket;
-    $qrPayload = Crypt::decryptString((string) $ticket?->qr_token_encrypted);
+    $qrPayload = (string) $booking->secure_token_encrypted;
 
-    expect($ticket)->not->toBeNull()
-        ->and($qrPayload)->not->toBe($booking->booking_reference);
+    expect($qrPayload)->not->toBe($booking->booking_reference);
 
     $this->get(route('booking.confirmation', ['token' => $token]))
         ->assertOk()
@@ -638,6 +502,7 @@ test('confirmation page still opens after a partial cancellation', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('website/booking/Confirmation')
             ->where('booking.status', 'partially_cancelled')
+            ->where('booking.qrPayload', (string) $booking->secure_token_encrypted)
             ->where('booking.adults', 1)
             ->where('booking.children', 1)
             ->where('booking.total', 240)

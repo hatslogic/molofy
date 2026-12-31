@@ -2,6 +2,7 @@
 
 namespace App\Modules\Provider\Http\Controllers;
 
+use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Core\Http\Controllers\Controller;
 use App\Modules\Provider\Http\Requests\ProviderListRequest;
 use App\Modules\Provider\Models\Provider;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 class ProviderController extends Controller
 {
+    use LogsAudit;
+
     /**
      * Create a new controller instance.
      */
@@ -51,6 +54,7 @@ class ProviderController extends Controller
     public function regenerateScanAccess(Request $request, Provider $provider): RedirectResponse
     {
         $emailed = $this->scanAccessService->regenerate($provider, $request->user());
+        $this->logAction('provider.pin_renewed', $provider, ['scan_link', 'pin_encrypted']);
 
         return $this->redirectWithToast(
             'providers.index',

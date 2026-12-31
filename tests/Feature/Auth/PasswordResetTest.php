@@ -2,6 +2,7 @@
 
 use App\Modules\Auth\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 
@@ -75,4 +76,58 @@ test('password cannot be reset with invalid token', function () {
     ]);
 
     $response->assertSessionHasErrors('email');
+});
+
+test('the reset link form answers the same for known, throttled and unknown addresses', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+
+    foreach ([$user->email, $user->email, 'unknown@example.com'] as $email) {
+        $this->post(route('password.email'), ['email' => $email])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', trans('passwords.sent'));
+    }
+
+    Notification::assertSentToTimes($user, ResetPassword::class, 1);
+});
+
+test('resetting a password signs out sessions from before the reset', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+    $oldHash = Auth::guard()->hashPasswordForCookie($user->getAuthPassword());
+
+    $this->post(route('password.email'), ['email' => $user->email]);
+
+    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user): bool {
+        $this->post(route('password.update'), [
+            'token' => $notification->token,
+            'email' => $user->email,
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertSessionHasNoErrors();
+
+        return true;
+    });
+
+    Auth::forgetGuards();
+
+    $this->actingAs($user->fresh())
+        ->withSession(['password_hash_web' => $oldHash])
+        ->get(route('dashboard'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+});
+
+test('resetting a password does not reveal whether the address exists', function () {
+    foreach ([User::factory()->create()->email, 'unknown@example.com'] as $email) {
+        $this->post(route('password.update'), [
+            'token' => 'invalid-token',
+            'email' => $email,
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertSessionHasErrors(['email' => trans('passwords.token')]);
+    }
 });

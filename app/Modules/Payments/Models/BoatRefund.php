@@ -16,7 +16,17 @@ use Illuminate\Support\Carbon;
 #[ObservedBy(BookingPaymentStatusObserver::class)]
 class BoatRefund extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'payment_id',
+        'cancellation_id',
+        'external_refund_id',
+        'idempotency_key',
+        'amount',
+        'reason',
+        'status',
+        'initiated_by',
+        'refunded_at',
+    ];
 
     protected function casts(): array
     {

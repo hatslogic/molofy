@@ -46,7 +46,7 @@ const howSteps = computed(() =>
                 light
                 :eyebrow="t('Why MOLOFY')"
                 title-id="whyTitle"
-                :title-html="t('Why book your boat day <em>with us?</em>')"
+                :title="t('Why book your boat day <em>with us?</em>')"
                 :text="
                     t(
                         'We take care of the details so you can simply enjoy the sea.',

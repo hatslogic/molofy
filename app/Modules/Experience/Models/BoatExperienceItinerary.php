@@ -10,7 +10,11 @@ class BoatExperienceItinerary extends Model
 {
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'experience_id',
+        'title',
+        'sort_order',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

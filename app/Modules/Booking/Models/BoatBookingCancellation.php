@@ -11,7 +11,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BoatBookingCancellation extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'cancellation_type',
+        'departure_id',
+        'cancelled_by',
+        'cancellation_source',
+        'reason',
+        'within_free_period',
+        'cancelled_amount',
+        'cancelled_deposit',
+        'cancelled_balance',
+        'refundable_amount',
+        'idempotency_key',
+        'seats_released_at',
+    ];
 
     protected function casts(): array
     {

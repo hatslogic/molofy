@@ -13,7 +13,21 @@ use Illuminate\Support\Carbon;
  */
 class BoatEmailNotification extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'provider_id',
+        'recipient_type',
+        'recipient_email',
+        'template_id',
+        'locale',
+        'deduplication_key',
+        'scheduled_at',
+        'sent_at',
+        'status',
+        'attempt_count',
+        'external_message_id',
+        'failure_reason',
+    ];
 
     protected function casts(): array
     {
