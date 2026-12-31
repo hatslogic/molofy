@@ -144,8 +144,15 @@ export type DepartureBookingTableProps = {
     readonly search: string;
 };
 
+export type DepartureActionPanel = 'adjust' | 'close' | 'reopen';
+
 export type DepartureActionsProps = {
     readonly departure: DepartureDetail;
+    readonly only?: DepartureActionPanel;
+};
+
+export type DepartureActionsEmits = {
+    dismiss: [];
 };
 
 export type DepartureActionItemProps = {
@@ -155,6 +162,7 @@ export type DepartureActionItemProps = {
     readonly submitLabel: string;
     readonly processing: boolean;
     readonly disabled?: boolean;
+    readonly plain?: boolean;
 };
 
 export type DepartureActionItemEmits = {

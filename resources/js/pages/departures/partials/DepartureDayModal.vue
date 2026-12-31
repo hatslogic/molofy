@@ -1,22 +1,24 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { BButton, BModal } from 'bootstrap-vue-next';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { show as departuresShow } from '@/routes/departures';
 import Icon from '@/theme/components/wrappers/Icon.vue';
-import type { DepartureDayModalProps } from '@/types/departures';
-import {
-    formatDepartureDate,
-    formatDepartureTime,
-} from '@/lib/departureFormat';
+import type {
+    DepartureActionPanel,
+    DepartureDayModalProps,
+} from '@/types/departures';
 import { departureStatusMeta } from '@/lib/departureStatus';
 import DepartureActions from './DepartureActions.vue';
 
 const props = defineProps<DepartureDayModalProps>();
 const emit = defineEmits<{ close: [] }>();
 
+const page = usePage();
 const { t, locale } = useTranslations();
+
+const panel = ref<DepartureActionPanel | null>(null);
 
 const open = computed({
     get: () => props.departure !== null,
@@ -26,6 +28,10 @@ const open = computed({
         }
     },
 });
+
+const canEdit = computed(() =>
+    page.props.auth.permissions.includes('Departures Edit'),
+);
 
 const status = computed(() =>
     props.departure ? departureStatusMeta[props.departure.status] : null,
@@ -37,22 +43,59 @@ const stats = computed(() => {
     }
 
     return [
-        { label: t('Online space limit'), value: props.departure.seat_limit },
         { label: t('Assigned seats'), value: props.departure.seat_limit },
         { label: t('Sold seats'), value: props.departure.booked },
-        { label: t('Remaining places'), value: props.departure.remaining },
+        { label: t('Remaining seats'), value: props.departure.remaining },
     ];
 });
+
+const dateLabel = computed(() => {
+    if (!props.departure) {
+        return '';
+    }
+
+    const [year, month, day] = props.departure.date.split('-').map(Number);
+
+    return new Intl.DateTimeFormat(locale.value, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    }).format(new Date(year, month - 1, day));
+});
+
+watch(
+    () => props.departure?.id,
+    () => {
+        panel.value = null;
+    },
+);
+
+/**
+ * Show the selected departure action form in the modal.
+ */
+function openPanel(next: DepartureActionPanel): void {
+    panel.value = next;
+}
 </script>
 
 <template>
-    <BModal v-model="open" size="lg" scrollable centered>
+    <BModal
+        v-model="open"
+        centered
+        modal-class="departure-day-modal"
+        :header-close-label="t('Close')"
+        header-close-variant="light"
+        header-close-class="departure-modal-close ms-auto"
+    >
         <template #title>
             <div class="fw-semibold">{{ t('Departures') }}</div>
             <div v-if="departure" class="text-muted fs-base fw-normal">
-                {{ formatDepartureDate(departure.date, locale) }} ·
-                {{ departure.boat_name }}
+                {{ dateLabel }} · {{ departure.boat_name }}
             </div>
+        </template>
+
+        <template #header-close>
+            <Icon icon="close-line" />
         </template>
 
         <template v-if="departure && status">
@@ -64,9 +107,9 @@ const stats = computed(() => {
                         {{ departure.experience_title }}
                     </div>
                     <div class="text-muted fs-sm">
-                        {{ formatDepartureTime(departure.start_time, locale) }}
+                        {{ departure.start_time }}
                         –
-                        {{ formatDepartureTime(departure.end_time, locale) }} ·
+                        {{ departure.end_time }} ·
                         {{ departure.boat_name }}
                     </div>
                 </div>
@@ -78,31 +121,63 @@ const stats = computed(() => {
                 </span>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-1">
                 <div
                     v-for="row in stats"
                     :key="row.label"
-                    class="d-flex justify-content-between gap-3 py-2 border-bottom"
+                    class="departure-stat-row d-flex justify-content-between gap-3"
                 >
                     <span class="text-muted">{{ row.label }}</span>
                     <span class="fw-semibold">{{ row.value }}</span>
                 </div>
             </div>
 
-            <DepartureActions :key="departure.id" :departure="departure" />
+            <DepartureActions
+                v-if="panel"
+                :key="`${departure.id}-${panel}`"
+                :departure="departure"
+                :only="panel"
+                class="mt-3"
+                @dismiss="panel = null"
+            />
         </template>
 
         <template #footer>
-            <BButton variant="light" @click="open = false">
-                {{ t('Close') }}
-            </BButton>
+            <template
+                v-if="
+                    canEdit &&
+                    departure &&
+                    panel !== 'close' &&
+                    panel !== 'reopen'
+                "
+            >
+                <BButton
+                    v-if="panel !== 'adjust'"
+                    variant="light"
+                    @click="openPanel('adjust')"
+                >
+                    <Icon icon="equalizer-line" class="me-1" />
+                    {{ t('Adjust seating') }}
+                </BButton>
+                <BButton
+                    v-if="departure.status === 'closed'"
+                    variant="warning"
+                    @click="openPanel('reopen')"
+                >
+                    {{ t('Reopen departure') }}
+                </BButton>
+                <BButton v-else variant="danger" @click="openPanel('close')">
+                    <Icon icon="calendar-close-line" class="me-1" />
+                    {{ t('Close departure') }}
+                </BButton>
+            </template>
             <Link
                 v-if="departure"
                 :href="departuresShow.url(departure.id)"
                 class="btn btn-departure-save"
             >
-                <Icon icon="eye-line" class="me-1" />
-                {{ t('Show details') }}
+                <Icon icon="pencil-line" class="me-1" />
+                {{ t('Manage booking') }}
             </Link>
         </template>
     </BModal>
