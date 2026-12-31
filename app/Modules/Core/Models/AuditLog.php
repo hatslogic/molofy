@@ -9,7 +9,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AuditLog extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'user_id',
+        'provider_id',
+        'actor_type',
+        'entity_type',
+        'entity_id',
+        'action',
+        'old_values',
+        'new_values',
+        'reason',
+    ];
 
     protected function casts(): array
     {

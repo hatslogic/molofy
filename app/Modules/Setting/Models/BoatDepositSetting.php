@@ -14,7 +14,17 @@ class BoatDepositSetting extends Model
 {
     use LogsModelActivity;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'scope_type',
+        'boat_id',
+        'experience_id',
+        'rule_type',
+        'percentage',
+        'fixed_amount',
+        'effective_from',
+        'effective_to',
+        'updated_by',
+    ];
 
     /**
      * Get the attribute casts for the model.

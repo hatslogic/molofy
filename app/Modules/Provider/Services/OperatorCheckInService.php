@@ -7,11 +7,13 @@ use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Booking\Services\BookingHistory;
 use App\Modules\Booking\Services\BookingStateService;
+use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Provider\Models\Provider;
 use App\Modules\Provider\Repositories\OperatorCheckInRepository;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class OperatorCheckInService
 {
+    use LogsAudit;
+
     /**
      * Create a new operator check-in service instance.
      */
@@ -94,35 +98,10 @@ class OperatorCheckInService
             $booking->setRelation('checkIns', $booking->checkIns->push($checkIn));
             $user = Auth::user();
             $this->history->checkIn($booking, $checkIn, $user instanceof User ? $user : null);
+            $this->logAction('booking.checked_in', $booking, ['checked_in_at', 'guest_count', 'seat_count'], 'provider');
 
             return $this->format($booking);
         });
-    }
-
-    /**
-     * Read the booking reference from raw QR text when needed.
-     */
-    private function parseReference(string $raw): string
-    {
-        $trimmed = trim($raw);
-
-        if ($trimmed === '') {
-            return '';
-        }
-
-        if (! str_contains($trimmed, "\n") && ! str_contains($trimmed, 'Booking reference:')) {
-            return $trimmed;
-        }
-
-        foreach (preg_split('/\R/', $trimmed) ?: [] as $line) {
-            $line = trim((string) $line);
-
-            if (Str::startsWith($line, 'Booking reference:')) {
-                return trim(Str::after($line, 'Booking reference:'));
-            }
-        }
-
-        return $trimmed;
     }
 
     /**
@@ -136,7 +115,7 @@ class OperatorCheckInService
         bool $lock = false,
         bool $allowCheckedIn = false,
     ): BoatBooking {
-        $reference = $this->parseReference($rawReference);
+        $reference = trim($rawReference);
 
         if ($reference === '') {
             throw ValidationException::withMessages([
@@ -144,9 +123,17 @@ class OperatorCheckInService
             ]);
         }
 
-        $booking = $this->bookings->findByReference($reference, $lock);
+        try {
+            $token = Crypt::decryptString(strtr($reference, '-_', '+/'));
+        } catch (DecryptException) {
+            throw ValidationException::withMessages([
+                'booking_reference' => __('No booking was found for this reference.'),
+            ]);
+        }
 
-        if ($booking === null) {
+        $booking = $this->bookings->findByReference($token, $lock);
+
+        if ($booking === null || (int) $booking->provider_id !== (int) $provider->id) {
             throw ValidationException::withMessages([
                 'booking_reference' => __('No booking was found for this reference.'),
             ]);
@@ -155,12 +142,6 @@ class OperatorCheckInService
         if (! $this->state->hasStatus($booking, 'confirmed')) {
             throw ValidationException::withMessages([
                 'booking_reference' => __('This booking is not confirmed.'),
-            ]);
-        }
-
-        if ((int) $booking->provider_id !== (int) $provider->id) {
-            throw ValidationException::withMessages([
-                'booking_reference' => __('This booking is not assigned to your operation.'),
             ]);
         }
 

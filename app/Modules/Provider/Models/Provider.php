@@ -21,7 +21,18 @@ class Provider extends Model
     /** @use HasFactory<ProviderFactory> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'provider_code',
+        'company_name',
+        'contact_person',
+        'email',
+        'phone',
+        'whatsapp_number',
+        'website_url',
+        'preferred_language',
+        'accepted_payment_methods',
+        'status',
+    ];
 
     protected function casts(): array
     {

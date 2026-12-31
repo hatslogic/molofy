@@ -14,7 +14,15 @@ class BoatProviderScanAccess extends Model
 {
     protected $table = 'boat_provider_scan_access';
 
-    protected $guarded = [];
+    protected $fillable = [
+        'provider_id',
+        'is_active',
+        'credential_version',
+        'renewed_at',
+        'renewed_by',
+        'scan_link',
+        'pin_encrypted',
+    ];
 
     protected $hidden = [
         'pin_encrypted',

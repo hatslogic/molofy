@@ -309,5 +309,6 @@
     "{name} – photo {number}": "{name} – photo {number}",
     "{vessel} · up to {count} guests": "{vessel} · up to {count} guests",
     "© 2026 MOLOFY. All rights reserved.": "© 2026 MOLOFY. All rights reserved.",
-    "— Please Select —": "— Please Select —"
+    "— Please Select —": "— Please Select —",
+    "You already have too many unfinished bookings. Please finish one or wait for it to expire.": "You already have too many unfinished bookings. Please finish one or wait for it to expire."
 }

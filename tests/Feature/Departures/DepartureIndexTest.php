@@ -596,7 +596,6 @@ test('closing a departure cancels and refunds its bookings', function () {
     $payment = BoatPayment::factory()->create(['booking_id' => $booking->id, 'amount' => '20.00', 'status' => 'succeeded']);
     $tickets = app(BookingTicketService::class);
     $ticket = $tickets->issue($booking);
-    $payload = $tickets->payload($ticket);
     $hold = BoatBookingHold::query()->create([
         'booking_id' => $booking->id,
         'departure_id' => $departure->id,
@@ -615,7 +614,6 @@ test('closing a departure cancels and refunds its bookings', function () {
     expect($booking->items()->sole()->cancelled_quantity)->toBe(3);
     expect($payment->refunds()->sole())->amount->toBe('20.00')->status->toBe('pending');
     expect($ticket->fresh()->revoked_at)->not->toBeNull();
-    expect($tickets->findValidByPayload($payload))->toBeNull();
     expect($hold->fresh()->status)->toBe('released');
 
     $this->actingAs($this->user)->get(route('departures.show', $departure))

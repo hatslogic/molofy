@@ -23,7 +23,17 @@ class BoatRefund extends Model
      */
     public const ACTIVE = ['pending', 'succeeded'];
 
-    protected $guarded = [];
+    protected $fillable = [
+        'payment_id',
+        'cancellation_id',
+        'external_refund_id',
+        'idempotency_key',
+        'amount',
+        'reason',
+        'status',
+        'initiated_by',
+        'refunded_at',
+    ];
 
     protected function casts(): array
     {

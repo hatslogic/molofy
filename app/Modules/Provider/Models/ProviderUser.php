@@ -12,7 +12,12 @@ class ProviderUser extends Model
 
     public $incrementing = false;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'provider_id',
+        'user_id',
+        'role',
+        'is_active',
+    ];
 
     protected function casts(): array
     {

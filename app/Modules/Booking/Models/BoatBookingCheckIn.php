@@ -16,7 +16,19 @@ use Illuminate\Support\Carbon;
  */
 class BoatBookingCheckIn extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'departure_id',
+        'provider_id',
+        'checked_in_by_user_id',
+        'scan_method',
+        'guest_count',
+        'seat_count',
+        'checked_in_at',
+        'undone_at',
+        'undone_by',
+        'undo_reason',
+    ];
 
     protected function casts(): array
     {

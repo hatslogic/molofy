@@ -45,7 +45,7 @@ function closeLightbox(): void {
                 center
                 :eyebrow="t('Gallery')"
                 title-id="galleryTitle"
-                :title-html="t('Moments from <em>the archipelago</em>')"
+                :title="t('Moments from <em>the archipelago</em>')"
                 :text="
                     t(
                         'Granite coves, turquoise shallows and long golden evenings – a taste of what awaits on board.',

@@ -122,7 +122,11 @@ const findBooking = async (raw: string): Promise<void> => {
         router.visit(
             showAction.url({
                 scanKey: props.scanKey,
-                bookingReference: response.booking.booking_reference,
+                bookingReference: raw
+                    .trim()
+                    .replaceAll('+', '-')
+                    .replaceAll('/', '_')
+                    .replace(/=+$/, ''),
             }),
         );
     } catch {

@@ -31,7 +31,36 @@ class BoatBooking extends Model
     /** @use HasFactory<BoatBookingFactory> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_reference',
+        'departure_id',
+        'customer_user_id',
+        'referral_source',
+        'special_requests',
+        'allergies',
+        'locale',
+        'booking_status',
+        'total_amount',
+        'deposit_rule_type',
+        'deposit_percentage',
+        'deposit_fixed_amount',
+        'deposit_amount',
+        'balance_amount',
+        'currency',
+        'free_cancel_hours',
+        'free_cancel_until',
+        'secure_token_hash',
+        'secure_token_encrypted',
+        'confirmed_at',
+        'cancelled_at',
+        'payment_status',
+        'provider_id',
+        'boat_id',
+        'experience_id',
+        'provider_name',
+        'boat_name',
+        'experience_name',
+    ];
 
     protected $hidden = [
         'secure_token_hash',

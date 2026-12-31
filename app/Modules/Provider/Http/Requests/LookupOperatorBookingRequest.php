@@ -24,7 +24,7 @@ class LookupOperatorBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'booking_reference' => ['required', 'string', 'max:255'],
+            'booking_reference' => ['required', 'string', 'max:1024'],
             'items' => ['sometimes', 'array'],
             'items.*.id' => ['required', 'integer', 'distinct'],
             'items.*.quantity' => ['required', 'integer', 'min:0'],

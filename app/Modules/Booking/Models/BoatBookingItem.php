@@ -19,7 +19,17 @@ class BoatBookingItem extends Model
 
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'experience_category_id',
+        'category_name_snapshot',
+        'consumes_seat_snapshot',
+        'quantity',
+        'cancelled_quantity',
+        'unit_price',
+        'line_total',
+        'deposit_allocated',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

@@ -885,6 +885,43 @@ describe('resending emails', function () {
         expect($booking->notifications()->count())->toBe(2);
     });
 
+    test('resending is limited to five emails a minute', function () {
+        $booking = makeBooking();
+        $this->actingAs(makeBookingAdmin());
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('bookings.resend-confirmation', $booking), ['type' => 'first'])->assertRedirect();
+        }
+
+        $this->post(route('bookings.resend-operator', $booking))->assertTooManyRequests();
+
+        expect($booking->notifications()->count())->toBe(5);
+    });
+
+    test('Markdown in the guest name is not rendered as a link', function () {
+        $booking = makeBooking();
+        $booking->contactDetail->update(['first_name' => '[Click](https://evil.example)', 'last_name' => '**Bold**']);
+        EmailTemplate::query()->update(['subject' => 'Hello {{ guest_name }}', 'body' => 'Dear {{ guest_name }}, **welcome**']);
+
+        $this->actingAs(makeBookingAdmin())
+            ->post(route('bookings.resend-confirmation', $booking), ['type' => 'first']);
+
+        Notification::assertSentOnDemand(
+            BookingTemplateNotification::class,
+            function (BookingTemplateNotification $notification, array $channels, object $notifiable): bool {
+                $html = (string) $notification->toMail($notifiable)->render();
+
+                expect($html)->not->toContain('href="https://evil.example"')
+                    ->toContain('Hello [Click](https://evil.example) **Bold**')
+                    ->toContain('Dear [Click](https://evil.example) **Bold**')
+                    ->toMatch('/<strong[^>]*>welcome<\/strong>/')
+                    ->and($notification->subjectLine)->toBe('Hello [Click](https://evil.example) **Bold**');
+
+                return true;
+            },
+        );
+    });
+
     test('a type is required and unconfirmed bookings are refused', function () {
         $admin = makeBookingAdmin();
 

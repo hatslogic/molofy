@@ -22,7 +22,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => fn () => [
-                'user' => $request->user(),
+                'user' => $request->user()?->only(['id', 'name', 'locale']),
                 'permissions' => $request->user()?->getAllPermissions()->pluck('name')->values()->all() ?? [],
             ],
             'operator' => function () use ($request): ?array {

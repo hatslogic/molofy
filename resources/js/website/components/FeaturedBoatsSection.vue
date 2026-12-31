@@ -22,7 +22,7 @@ withDefaults(
             <SectionHead
                 :eyebrow="t('Our Boats')"
                 title-id="boatsTitle"
-                :title-html="t('Choose your day <em>on the water</em>')"
+                :title="t('Choose your day <em>on the water</em>')"
                 :text="
                     t(
                         'From full-day island trips to private yacht charters – find the right experience for your day.',

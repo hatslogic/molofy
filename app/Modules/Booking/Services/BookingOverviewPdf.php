@@ -22,7 +22,6 @@ class BookingOverviewPdf
      * Create the booking overview PDF service.
      */
     public function __construct(
-        private readonly BookingTicketService $tickets,
         private readonly WebsiteBookingService $bookings,
         private readonly WebsiteCatalogService $catalog,
     ) {}
@@ -42,7 +41,7 @@ class BookingOverviewPdf
      */
     public function render(BoatBooking $booking, string $locale): string
     {
-        $booking->loadMissing(['contactDetail', 'items.experienceCategory', 'departure.experience', 'departure.boat', 'ticket']);
+        $booking->loadMissing(['contactDetail', 'items.experienceCategory', 'departure.experience', 'departure.boat']);
         $previousLocale = app()->getLocale();
         app()->setLocale($locale);
 
@@ -69,7 +68,7 @@ class BookingOverviewPdf
         $contact = $booking->contactDetail;
         $experience = $this->catalog->detailForBooking($booking);
         $quote = $this->bookings->quoteFromBooking($booking);
-        $qr = $booking->ticket === null ? '' : $this->tickets->payload($booking->ticket);
+        $qr = (string) $booking->secure_token_encrypted;
 
         $date = $departure->departure_at->copy()->setTimezone((string) ($departure->boat->timezone ?: config('app.timezone')));
         $date->locale($locale);

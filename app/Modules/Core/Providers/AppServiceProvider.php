@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Providers;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -14,8 +15,11 @@ class AppServiceProvider extends ServiceProvider
         // Register any core bindings here.
     }
 
+    /**
+     * Report attributes missing from $fillable instead of dropping them silently.
+     */
     public function boot(): void
     {
-        // Core boot logic if needed.
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
     }
 }

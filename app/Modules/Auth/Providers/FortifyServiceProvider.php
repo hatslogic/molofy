@@ -9,13 +9,16 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses;
 use Laravel\Passkeys\Passkeys;
 
 /**
@@ -38,6 +41,10 @@ class FortifyServiceProvider extends ServiceProvider
                     : Inertia::location(url('/'));
             }
         });
+
+        // Hide whether an email address has an account.
+        $this->app->bind(Contracts\FailedPasswordResetLinkRequestResponse::class, fn () => new Responses\SuccessfulPasswordResetLinkRequestResponse(Password::RESET_LINK_SENT));
+        $this->app->bind(Contracts\FailedPasswordResetResponse::class, fn () => new Responses\FailedPasswordResetResponse(Password::INVALID_TOKEN));
     }
 
     /**
@@ -49,6 +56,10 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::where('email', Str::lower($request->email))->first();
+
+            if (! $user) {
+                Hash::make('unknown-user'); // Match the time of a real password check.
+            }
 
             if (! $user || ! Hash::check($request->password, $user->password) || ! $user->is_active) {
                 return null;

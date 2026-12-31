@@ -216,7 +216,7 @@ test('checking a booking in writes one check-in history row', function () {
     ]);
 
     $this->postJson(route('operator.check-in', ['scanKey' => $key]), [
-        'booking_reference' => $booking->booking_reference,
+        'booking_reference' => (string) $booking->secure_token_encrypted,
     ])->assertOk();
 
     expect(historyCount($booking, 'check_in'))->toBe(1);

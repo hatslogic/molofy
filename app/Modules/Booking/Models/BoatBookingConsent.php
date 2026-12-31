@@ -7,7 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BoatBookingConsent extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'consent_type',
+        'document_version',
+        'accepted',
+        'accepted_at',
+    ];
 
     protected function casts(): array
     {
