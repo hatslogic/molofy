@@ -28,6 +28,7 @@ final class BookingCanceller
      */
     public function __construct(
         private BookingStateService $stateService,
+        private readonly BookingHistory $history,
     ) {}
 
     /**
@@ -96,6 +97,7 @@ final class BookingCanceller
         $releasedSeats = $this->cancelItems($locked, $cancellation, $quantities);
         $this->queueRefunds($locked, $cancellation, $refundable, $by);
         $this->finalizeBookingAfterCancel($locked, $type, $releasedSeats);
+        $this->history->cancelled($locked, $cancellation, $by);
         $this->logAction('booking.cancelled', $locked, ['booking_status']);
 
         return $cancellation;
@@ -295,7 +297,7 @@ final class BookingCanceller
                 continue;
             }
 
-            BoatRefund::query()->create([
+            $refund = BoatRefund::query()->create([
                 'payment_id' => $payment->id,
                 'cancellation_id' => $cancellation->id,
                 'idempotency_key' => 'booking-refund:'.$cancellation->id.':'.$payment->id,
@@ -304,6 +306,7 @@ final class BookingCanceller
                 'status' => 'pending',
                 'initiated_by' => $user->id,
             ]);
+            $this->history->refund($booking, $refund, $user);
 
             $left = $left->subtract($amount);
         }

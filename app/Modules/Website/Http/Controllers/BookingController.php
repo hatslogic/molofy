@@ -13,7 +13,6 @@ use App\Modules\Website\Http\Requests\QuoteWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StartWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingRequest;
 use App\Modules\Website\Http\Requests\StoreWebsiteBookingVisitorRequest;
-use App\Modules\Website\Services\Captcha;
 use App\Modules\Website\Services\WebsiteCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +36,6 @@ class BookingController extends Controller
     public function __construct(
         private readonly WebsiteCatalogService $catalog,
         private readonly WebsiteBookingService $bookings,
-        private readonly Captcha $captcha,
     ) {}
 
     /**
@@ -112,7 +110,6 @@ class BookingController extends Controller
             ...$this->bookingProps($request),
             'visitor' => $pending === null ? null : $this->visitorFromBooking($pending),
             'quote' => $pending === null ? null : $this->bookings->quoteFromBooking($pending),
-            'captchaKey' => $this->captcha->siteKey(),
         ]);
     }
 

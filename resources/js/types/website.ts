@@ -176,5 +176,4 @@ export type WebsiteBookingPageProps = {
     visitor?: WebsiteBookingVisitor | null;
     booking?: WebsiteConfirmedBooking | null;
     quote?: WebsiteBookingQuote | null;
-    captchaKey?: string | null;
 };

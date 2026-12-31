@@ -1,19 +1,57 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, watch } from 'vue';
+
 import { useBookingFormat } from '@/composables/bookings/useBookingFormat';
 import { useTranslations } from '@/composables/useTranslations';
+
 import type { BookingTimelineEvent, BookingView } from '@/types/booking';
+
+const REFRESH_DELAY_MS = 10000;
 
 const props = defineProps<{
     booking: BookingView;
 }>();
 
+const page = usePage();
 const { t } = useTranslations();
 const { formatMoney, formatDateTime, formatDeparture } = useBookingFormat();
 
 const guestName = computed(() =>
     `${props.booking.guest.firstName} ${props.booking.guest.lastName}`.trim(),
 );
+
+let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Fetch booking history after the queued email has had time to send.
+ */
+const reloadHistory = (): void => {
+    if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+    }
+
+    timeoutId = setTimeout(() => {
+        timeoutId = null;
+        router.reload({ only: ['booking'] });
+    }, REFRESH_DELAY_MS);
+};
+
+watch(
+    () => Boolean(page.flash.refresh_history),
+    (refresh) => {
+        if (refresh) {
+            reloadHistory();
+        }
+    },
+    { immediate: true },
+);
+
+onBeforeUnmount(() => {
+    if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+    }
+});
 
 /**
  * Read an event value as text.

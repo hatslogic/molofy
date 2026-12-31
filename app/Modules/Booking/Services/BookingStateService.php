@@ -3,11 +3,15 @@
 namespace App\Modules\Booking\Services;
 
 use App\Modules\Booking\Enums\BookingStatus;
+use App\Modules\Booking\Enums\CancellationSource;
 use App\Modules\Booking\Enums\PaymentStatus;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Models\BoatBookingCheckIn;
 use App\Modules\Booking\Models\BoatBookingItem;
 use App\Modules\Core\Support\Money;
+use App\Modules\Payments\Models\BoatPayment;
+use App\Modules\Payments\Models\BoatRefund;
+use Illuminate\Support\Collection;
 
 /**
  * Derive booking presentation and capability state from a loaded booking.
@@ -119,6 +123,43 @@ class BookingStateService
     }
 
     /**
+     * Queued and paid-out refund total from loaded payments.
+     */
+    public function refundAmount(BoatBooking $booking): float
+    {
+        $refunded = Money::zero();
+
+        foreach ($this->refunds($booking) as $refund) {
+            $refunded = $refunded->add(Money::fromDecimal($refund->amount));
+        }
+
+        return $refunded->toFloat();
+    }
+
+    /**
+     * Booking status, replaced by a refund state when a cancelled booking was refunded.
+     */
+    public function displayStatus(BoatBooking $booking): string
+    {
+        $refunds = $this->refunds($booking);
+
+        if ($booking->booking_status !== BookingStatus::Cancelled->value || $refunds->isEmpty()) {
+            return $booking->booking_status;
+        }
+
+        $weather = $refunds->contains(
+            fn (BoatRefund $refund): bool => $refund->cancellation?->cancellation_source === CancellationSource::Weather->value,
+        );
+
+        return match (true) {
+            $weather => 'refunded_weather',
+            $refunds->contains('status', 'pending') => PaymentStatus::RefundPending->value,
+            $this->refundAmount($booking) < $this->depositPaid($booking) => PaymentStatus::PartiallyRefunded->value,
+            default => PaymentStatus::Refunded->value,
+        };
+    }
+
+    /**
      * Amount still due when the booking is open.
      */
     public function balanceDue(BoatBooking $booking): float
@@ -130,6 +171,19 @@ class BookingStateService
         }
 
         return Money::fromDecimal($booking->total_amount)->subtract($paid)->nonNegative()->toFloat();
+    }
+
+    /**
+     * Queued and paid-out refunds from loaded payments.
+     *
+     * @return Collection<int, BoatRefund>
+     */
+    private function refunds(BoatBooking $booking): Collection
+    {
+        return $booking->payments
+            ->flatMap(fn (BoatPayment $payment): Collection => $payment->refunds)
+            ->whereIn('status', BoatRefund::ACTIVE)
+            ->values();
     }
 
     /**

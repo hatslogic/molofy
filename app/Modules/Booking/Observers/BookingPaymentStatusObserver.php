@@ -3,6 +3,7 @@
 namespace App\Modules\Booking\Observers;
 
 use App\Modules\Booking\Models\BoatBooking;
+use App\Modules\Booking\Services\BookingHistory;
 use App\Modules\Payments\Models\BoatPayment;
 use App\Modules\Payments\Models\BoatRefund;
 
@@ -12,10 +13,21 @@ use App\Modules\Payments\Models\BoatRefund;
 class BookingPaymentStatusObserver
 {
     /**
+     * Create a new observer instance.
+     */
+    public function __construct(
+        private readonly BookingHistory $history,
+    ) {}
+
+    /**
      * Sync when a payment, refund, or booking status changes.
      */
     public function saved(BoatPayment|BoatRefund|BoatBooking $model): void
     {
+        if ($model instanceof BoatPayment) {
+            $this->logPayment($model);
+        }
+
         if ($model instanceof BoatBooking && ! $model->wasChanged('booking_status')) {
             return;
         }
@@ -33,6 +45,22 @@ class BookingPaymentStatusObserver
         }
 
         $this->sync($this->bookingFor($model));
+    }
+
+    /**
+     * Record a succeeded or failed payment once.
+     */
+    private function logPayment(BoatPayment $payment): void
+    {
+        if (! in_array($payment->status, ['succeeded', 'failed'], true)) {
+            return;
+        }
+
+        if (! $payment->wasRecentlyCreated && ! $payment->wasChanged('status')) {
+            return;
+        }
+
+        $this->history->payment($payment->booking, $payment);
     }
 
     /**

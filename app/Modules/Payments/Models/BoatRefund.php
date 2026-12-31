@@ -16,6 +16,13 @@ use Illuminate\Support\Carbon;
 #[ObservedBy(BookingPaymentStatusObserver::class)]
 class BoatRefund extends Model
 {
+    /**
+     * Statuses of refunds that are queued or paid out.
+     *
+     * @var list<string>
+     */
+    public const ACTIVE = ['pending', 'succeeded'];
+
     protected $fillable = [
         'payment_id',
         'cancellation_id',

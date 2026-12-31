@@ -17,6 +17,7 @@ use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Core\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class BookingActionController extends Controller
 {
@@ -38,7 +39,7 @@ class BookingActionController extends Controller
      */
     public function updateContact(UpdateBookingContactRequest $request, BoatBooking $booking): RedirectResponse
     {
-        $changed = $this->bookingService->updateContact($booking, $request->validated());
+        $changed = $this->bookingService->updateContact($booking, $request->validated(), $request->user());
 
         if ($changed !== []) {
             $this->logAction('booking.contact_updated', $booking, $changed);
@@ -65,19 +66,21 @@ class BookingActionController extends Controller
         );
         $this->logAction('booking.moved', $booking, ['departure_id']);
 
-        if ($request->boolean('notify_guest') && ! $this->notificationService->sendConfirmation($booking->refresh())) {
-            return $this->redirectWithToast(
-                'bookings.show',
+        $notifyGuest = $request->boolean('notify_guest');
+        $sent = $notifyGuest && $this->notificationService->sendConfirmation($booking->refresh());
+
+        if ($notifyGuest && ! $sent) {
+            return $this->redirectToShow(
+                $booking,
                 __('Booking moved successfully, but the email could not be sent.'),
                 'error',
-                ['booking' => $booking->id],
             );
         }
 
-        return $this->redirectWithToast(
-            'bookings.show',
+        return $this->redirectToShow(
+            $booking,
             __('Booking moved successfully.'),
-            parameters: ['booking' => $booking->id],
+            refreshHistory: $sent,
         );
     }
 
@@ -90,11 +93,11 @@ class BookingActionController extends Controller
         $type = $request->validate(['type' => ['required', 'in:first,second']])['type'];
         $sent = $this->notificationService->sendConfirmation($booking, $type);
 
-        return $this->redirectWithToast(
-            'bookings.show',
+        return $this->redirectToShow(
+            $booking,
             $sent ? __('Confirmation email sent.') : __('The email could not be sent.'),
             $sent ? 'success' : 'error',
-            ['booking' => $booking->id],
+            refreshHistory: $sent,
         );
     }
 
@@ -106,11 +109,11 @@ class BookingActionController extends Controller
         $this->assertConfirmed($booking);
         $sent = $this->notificationService->resendOperatorEmail($booking);
 
-        return $this->redirectWithToast(
-            'bookings.show',
+        return $this->redirectToShow(
+            $booking,
             $sent ? __('Booking email sent to the operator.') : __('The email could not be sent.'),
             $sent ? 'success' : 'error',
-            ['booking' => $booking->id],
+            refreshHistory: $sent,
         );
     }
 
@@ -155,10 +158,10 @@ class BookingActionController extends Controller
     {
         $this->cancellationService->cancel($booking, $request->validated(), $request->user());
 
-        return $this->redirectWithToast(
-            'bookings.show',
+        return $this->redirectToShow(
+            $booking,
             __('Booking cancelled successfully.'),
-            parameters: ['booking' => $booking->id],
+            refreshHistory: true,
         );
     }
 
@@ -168,5 +171,26 @@ class BookingActionController extends Controller
     private function assertConfirmed(BoatBooking $booking): void
     {
         abort_unless($this->stateService->hasStatus($booking, 'confirmed'), 422);
+    }
+
+    /**
+     * Redirect to the booking details page, optionally refreshing history after a queued email.
+     */
+    private function redirectToShow(
+        BoatBooking $booking,
+        string $message,
+        string $type = 'success',
+        bool $refreshHistory = false,
+    ): RedirectResponse {
+        if ($refreshHistory) {
+            Inertia::flash('refresh_history', true);
+        }
+
+        return $this->redirectWithToast(
+            'bookings.show',
+            $message,
+            $type,
+            ['booking' => $booking->id],
+        );
     }
 }
