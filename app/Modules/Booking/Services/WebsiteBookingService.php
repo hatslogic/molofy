@@ -14,8 +14,10 @@ use App\Modules\Experience\Models\BoatExperienceCategory;
 use App\Modules\Setting\Services\BoatCancellationSettingService;
 use App\Modules\Setting\Services\BoatDepositSettingService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +27,9 @@ class WebsiteBookingService
 
     /** Minutes an active website seat hold remains reserved. */
     private const HOLD_MINUTES = 15;
+
+    /** Most active holds allowed per IP. */
+    private const HOLDS_PER_IP = 3;
 
     /** @var list<string> */
     private const BOOKING_RELATIONS = [
@@ -76,9 +81,9 @@ class WebsiteBookingService
      *
      * @param  array{boat: string, date: string, adults: int, children: int}  $draft
      */
-    public function reserveDraft(array $draft, ?int $existingBookingId = null): BoatBooking
+    public function reserveDraft(array $draft, ?int $existingBookingId = null, ?string $ipHash = null, ?string $sessionHash = null): BoatBooking
     {
-        return $this->persistWizardBooking($draft, $existingBookingId);
+        return $this->persistWizardBooking($draft, $existingBookingId, $ipHash, $sessionHash);
     }
 
     /**
@@ -101,9 +106,9 @@ class WebsiteBookingService
      *     newsletter?: bool
      * }  $input
      */
-    public function savePendingBooking(array $input, ?int $existingBookingId = null): BoatBooking
+    public function savePendingBooking(array $input, ?int $existingBookingId = null, ?string $ipHash = null, ?string $sessionHash = null): BoatBooking
     {
-        return $this->persistWizardBooking($input, $existingBookingId);
+        return $this->persistWizardBooking($input, $existingBookingId, $ipHash, $sessionHash);
     }
 
     /**
@@ -111,9 +116,9 @@ class WebsiteBookingService
      *
      * @param  array<string, mixed>  $input
      */
-    private function persistWizardBooking(array $input, ?int $existingBookingId = null): BoatBooking
+    private function persistWizardBooking(array $input, ?int $existingBookingId = null, ?string $ipHash = null, ?string $sessionHash = null): BoatBooking
     {
-        return DB::transaction(function () use ($input, $existingBookingId): BoatBooking {
+        return DB::transaction(function () use ($input, $existingBookingId, $ipHash, $sessionHash): BoatBooking {
             $experience = $this->findPublicExperience((string) $input['boat']);
             $departure = $this->lockOpenDepartureForDate($experience, (string) $input['date']);
             $adults = max(1, (int) $input['adults']);
@@ -159,7 +164,8 @@ class WebsiteBookingService
                 ],
             );
 
-            $this->syncActiveHold($booking, $departure, $seatCount);
+            $this->syncActiveHold($booking, $departure, $seatCount, $ipHash, $sessionHash);
+            $this->warnIfMostlyHeld($departure);
 
             return $booking->load(self::BOOKING_RELATIONS);
         });
@@ -411,14 +417,19 @@ class WebsiteBookingService
     /**
      * Create or refresh the active seat hold for a pending booking.
      */
-    private function syncActiveHold(BoatBooking $booking, BoatDeparture $departure, int $seatCount): void
+    private function syncActiveHold(BoatBooking $booking, BoatDeparture $departure, int $seatCount, ?string $ipHash, ?string $sessionHash): void
     {
+        $this->releaseOldHolds($sessionHash, $booking->id);
+        $this->checkIpLimit($ipHash, $booking->id);
+
         $attributes = [
             'departure_id' => $departure->id,
             'seat_count' => $seatCount,
             'expires_at' => now()->addMinutes(self::HOLD_MINUTES),
             'status' => 'active',
             'released_at' => null,
+            'ip_hash' => $ipHash,
+            'session_hash' => $sessionHash,
         ];
 
         /** @var BoatBookingHold|null $hold */
@@ -431,6 +442,81 @@ class WebsiteBookingService
         }
 
         $hold->update($attributes);
+    }
+
+    /**
+     * Release older holds from this session.
+     */
+    private function releaseOldHolds(?string $sessionHash, int $bookingId): void
+    {
+        if ($sessionHash === null) {
+            return;
+        }
+
+        BoatBookingHold::query()
+            ->where('session_hash', $sessionHash)
+            ->where('booking_id', '!=', $bookingId)
+            ->where('status', 'active')
+            ->where('expires_at', '>', now())
+            ->update([
+                'status' => 'released',
+                'released_at' => now(),
+            ]);
+    }
+
+    /**
+     * Refuse a hold when this IP has too many.
+     */
+    private function checkIpLimit(?string $ipHash, int $bookingId): void
+    {
+        if ($ipHash === null) {
+            return;
+        }
+
+        $active = BoatBookingHold::query()
+            ->where('ip_hash', $ipHash)
+            ->where('booking_id', '!=', $bookingId)
+            ->where('status', 'active')
+            ->where('expires_at', '>', now())
+            ->count();
+
+        if ($active >= self::HOLDS_PER_IP) {
+            throw ValidationException::withMessages([
+                'date' => __('You already have too many unfinished bookings. Please finish one or wait for it to expire.'),
+            ]);
+        }
+    }
+
+    /**
+     * Warn when over half of a departure is held.
+     */
+    private function warnIfMostlyHeld(BoatDeparture $departure): void
+    {
+        $seatLimit = (int) $departure->seat_limit;
+
+        if ($seatLimit < 1) {
+            return;
+        }
+
+        $held = (int) BoatBookingHold::query()
+            ->where('departure_id', $departure->id)
+            ->where('status', 'active')
+            ->where('expires_at', '>', now())
+            ->sum('seat_count');
+
+        if ($held <= intdiv($seatLimit, 2)) {
+            return;
+        }
+
+        if (! Cache::add('hold-alert:'.$departure->id, true, now()->addMinutes(self::HOLD_MINUTES))) {
+            return;
+        }
+
+        Log::warning('More than half of a departure is held but not confirmed.', [
+            'departure_id' => $departure->id,
+            'held_seats' => $held,
+            'seat_limit' => $seatLimit,
+        ]);
     }
 
     /**

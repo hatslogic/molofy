@@ -33,7 +33,17 @@ class BoatDeparture extends Model
     /** Records changes to a departure, such as its seat limit and status, in the activity log. */
     use LogsModelActivity;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'experience_id',
+        'boat_id',
+        'departure_at',
+        'return_at',
+        'physical_capacity',
+        'seat_limit',
+        'status',
+        'closure_reason',
+        'closed_at',
+    ];
 
     protected function casts(): array
     {

@@ -9,7 +9,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BoatBookingMove extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'booking_id',
+        'old_departure_id',
+        'new_departure_id',
+        'seat_count',
+        'reason',
+        'moved_by',
+    ];
 
     /** @return BelongsTo<BoatBooking, $this> */
     public function booking(): BelongsTo

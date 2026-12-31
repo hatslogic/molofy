@@ -11,7 +11,7 @@ use App\Modules\Booking\Models\BoatBookingCheckIn;
 class OperatorCheckInRepository
 {
     /**
-     * Find a booking by reference, optionally locking the row.
+     * Find a booking by QR token, optionally locking the row.
      */
     public function findByReference(string $reference, bool $lock = false): ?BoatBooking
     {
@@ -23,7 +23,7 @@ class OperatorCheckInRepository
                 'departure.boat',
                 'departure.experience',
             ])
-            ->where('booking_reference', $reference);
+            ->where('secure_token_hash', hash('sha256', $reference));
 
         if ($lock) {
             $query->lockForUpdate();

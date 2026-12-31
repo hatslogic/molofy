@@ -64,6 +64,7 @@ export type WebsiteExperienceDetail = {
 export type WebsiteAvailabilityDay = {
     free: number;
     status: 'past' | 'closed' | 'full' | 'few' | 'available';
+    time?: string;
     adultPrice?: string;
     childPrice?: string;
 };
@@ -175,4 +176,5 @@ export type WebsiteBookingPageProps = {
     visitor?: WebsiteBookingVisitor | null;
     booking?: WebsiteConfirmedBooking | null;
     quote?: WebsiteBookingQuote | null;
+    captchaKey?: string | null;
 };

@@ -16,7 +16,12 @@ class BoatExperienceListItem extends Model
     /** Items shown under "You should bring this with you". */
     public const TYPE_BRING = 'bring';
 
-    protected $guarded = [];
+    protected $fillable = [
+        'experience_id',
+        'list_type',
+        'title',
+        'sort_order',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

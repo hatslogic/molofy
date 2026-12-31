@@ -6,14 +6,18 @@ use App\Modules\Booking\Exports\BookingsExport;
 use App\Modules\Booking\Http\Requests\ListBookingsRequest;
 use App\Modules\Booking\Models\BoatBooking;
 use App\Modules\Booking\Services\BookingService;
+use App\Modules\Core\Concerns\LogsAudit;
 use App\Modules\Core\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookingController extends Controller
 {
+    use LogsAudit;
+
     /**
      * Create a new controller instance.
      */
@@ -43,12 +47,17 @@ class BookingController extends Controller
     }
 
     /**
-     * Download every booking matching the filters as a CSV file.
+     * Download every booking matching the filters as a CSV file and log the export.
      */
     public function export(ListBookingsRequest $request): BinaryFileResponse
     {
-        return (new BookingsExport($this->bookingService->exportQuery($this->filters($request))))
-            ->downloadCsv('bookings');
+        $filters = $this->filters($request);
+        $csv = (new BookingsExport($this->bookingService->exportQuery($filters)))->downloadCsv('bookings');
+        $usedFilters = array_filter(Arr::except($filters, ['sort_by', 'sort_order', 'per_page']), filled(...));
+
+        $this->logAction('bookings.exported', null, array_keys($usedFilters));
+
+        return $csv;
     }
 
     /**

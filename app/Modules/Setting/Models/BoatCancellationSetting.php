@@ -12,7 +12,15 @@ class BoatCancellationSetting extends Model
 {
     use LogsModelActivity;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'scope_type',
+        'boat_id',
+        'experience_id',
+        'free_cancellation_hours',
+        'effective_from',
+        'effective_to',
+        'updated_by',
+    ];
 
     protected function casts(): array
     {

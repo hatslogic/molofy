@@ -53,9 +53,7 @@ const { t } = useTranslations();
                     light
                     :eyebrow="t('Contact')"
                     title-id="contactTitle"
-                    :title-html="
-                        t('Let’s plan your <em>perfect day</em> at sea')
-                    "
+                    :title="t('Let’s plan your <em>perfect day</em> at sea')"
                     :text="
                         t(
                             'Have a question about a boat, a special occasion or a larger group? Call or write to us – our team in Palau will get back to you.',

@@ -10,6 +10,7 @@ import AvailabilityCalendar from '@/website/components/AvailabilityCalendar.vue'
 import BoatGrid from '@/website/components/BoatGrid.vue';
 import BookingFlowHero from '@/website/components/BookingFlowHero.vue';
 import BookingSummaryCard from '@/website/components/BookingSummaryCard.vue';
+import EmphasisText from '@/website/components/EmphasisText.vue';
 import {
     categoryLabels,
     type BookingDraft,
@@ -36,10 +37,20 @@ const props = withDefaults(defineProps<WebsiteBookingPageProps>(), {
     children: null,
 });
 
-const boat = computed(() => props.experience ?? undefined);
-
 const bookingDraft = useBookingDraft();
 const { date: selectedDate, adults, children } = storeToRefs(bookingDraft);
+
+const boat = computed(() => {
+    if (!props.experience) {
+        return undefined;
+    }
+
+    const day = selectedDate.value
+        ? props.availability[selectedDate.value]
+        : undefined;
+
+    return { ...props.experience, time: day?.time || props.experience.time };
+});
 
 const currentBoatSlug = computed(
     () => props.boat ?? props.experience?.slug ?? null,
@@ -303,12 +314,13 @@ const continueBooking = (): void => {
             <template v-if="!boat">
                 <div class="section-head chooser-head">
                     <span class="eyebrow">{{ t('Choose a Boat') }}</span>
-                    <h2
-                        class="section-title"
-                        v-html="
-                            t('Which boat would you like to <em>book?</em>')
-                        "
-                    ></h2>
+                    <h2 class="section-title">
+                        <EmphasisText
+                            :text="
+                                t('Which boat would you like to <em>book?</em>')
+                            "
+                        />
+                    </h2>
                     <p class="section-text">
                         {{
                             t(

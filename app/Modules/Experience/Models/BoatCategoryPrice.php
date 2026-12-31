@@ -12,7 +12,15 @@ use Illuminate\Support\Carbon;
  */
 class BoatCategoryPrice extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'experience_category_id',
+        'season_id',
+        'period_type',
+        'start_date',
+        'end_date',
+        'price',
+        'currency',
+    ];
 
     protected function casts(): array
     {

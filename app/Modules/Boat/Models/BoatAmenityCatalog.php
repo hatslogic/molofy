@@ -12,7 +12,12 @@ class BoatAmenityCatalog extends Model
 
     protected $table = 'boat_amenities_catalog';
 
-    protected $guarded = [];
+    protected $fillable = [
+        'code',
+        'name',
+        'icon',
+        'is_active',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

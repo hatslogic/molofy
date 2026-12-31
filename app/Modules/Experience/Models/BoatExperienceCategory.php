@@ -19,7 +19,17 @@ class BoatExperienceCategory extends Model
 
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'experience_id',
+        'code',
+        'name',
+        'min_age',
+        'max_age',
+        'consumes_seat',
+        'base_price',
+        'is_active',
+        'sort_order',
+    ];
 
     /** @var list<string> */
     public array $translatable = [

@@ -9,19 +9,18 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $booking_id
- * @property string $qr_token_hash
- * @property string $qr_token_encrypted
  * @property int $ticket_version
  * @property Carbon $issued_at
  * @property Carbon|null $revoked_at
  */
 class BoatBookingTicket extends Model
 {
-    protected $guarded = [];
-
-    protected $hidden = [
-        'qr_token_hash',
-        'qr_token_encrypted',
+    protected $fillable = [
+        'booking_id',
+        'ticket_version',
+        'pdf_storage_path',
+        'issued_at',
+        'revoked_at',
     ];
 
     protected function casts(): array

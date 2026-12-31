@@ -23,7 +23,15 @@ class WebsiteGalleryMedia extends Model
 {
     protected $table = 'website_gallery_media';
 
-    protected $guarded = [];
+    protected $fillable = [
+        'path',
+        'filename',
+        'caption',
+        'alt',
+        'sort_order',
+        'is_wide',
+        'is_tall',
+    ];
 
     /**
      * @return array<string, string>

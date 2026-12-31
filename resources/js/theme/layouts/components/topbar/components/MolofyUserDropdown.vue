@@ -21,7 +21,7 @@
                 </div>
             </template>
             <BDropdownHeader class="noti-title">
-                <h6 class="text-overflow m-0">{{ user?.email }}</h6>
+                <h6 class="text-overflow m-0">{{ user?.name }}</h6>
             </BDropdownHeader>
 
             <Link
@@ -69,7 +69,5 @@ import { edit as securityEdit } from '@/routes/security';
 const page = usePage();
 const { t } = useTranslations();
 
-const user = computed(
-    () => page.props.auth?.user as { name: string; email: string } | undefined,
-);
+const user = computed(() => page.props.auth?.user);
 </script>

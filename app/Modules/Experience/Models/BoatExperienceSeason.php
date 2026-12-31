@@ -24,7 +24,12 @@ class BoatExperienceSeason extends Model
 
     use HasTranslations;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'start_date',
+        'end_date',
+        'is_active',
+    ];
 
     /** @var list<string> */
     public array $translatable = [
